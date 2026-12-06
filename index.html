@@ -3,73 +3,67 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GlassOS — Liquid Glass Mobile System</title>
+  <title>GlassOS</title>
   <link rel="stylesheet" href="css/liquid-glass.css" />
 </head>
 <body>
-  <div class="phone-frame" id="phoneFrame">
-    <!-- Dynamiczne tło Liquid Glass -->
-    <div class="wallpaper">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="orb orb-3"></div>
+  <div class="device-shell" id="deviceShell">
+    <!-- Głębokie czarne tło z subtelnymi refleksami Liquid Glass -->
+    <div class="ambient-bg" id="ambientBg">
+      <div class="glass-orb orb-a"></div>
+      <div class="glass-orb orb-b"></div>
     </div>
 
-    <!-- Pasek stanu (Status Bar) -->
-    <header class="status-bar">
-      <span id="statusTime">22:38</span>
-      <div class="dynamic-island"></div>
-      <div class="status-icons">
-        <span>5G</span>
-        <span>100%</span>
+    <!-- Nakładka jasności / przyciemnienia sterowana z Ustawień -->
+    <div class="brightness-layer" id="brightnessLayer"></div>
+
+    <!-- Pasek stanu: po lewej godzina, po prawej bateria -->
+    <header class="status-bar" id="statusBar">
+      <span class="status-time" id="statusTime">00:00</span>
+      <div class="status-battery" id="statusBattery" aria-label="Bateria">
+        <span class="battery-pct" id="batteryPct">--%</span>
+        <span class="battery-icon" id="batteryIcon">
+          <span class="battery-body">
+            <span class="battery-fill" id="batteryFill"></span>
+          </span>
+          <span class="battery-cap"></span>
+        </span>
       </div>
     </header>
 
-    <!-- 1. EKRAN BLOKADY (Przesuń w górę, aby odblokować) -->
+    <!-- Ekran blokady -->
     <section class="lock-screen" id="lockScreen">
-      <div class="lock-content">
-        <div class="lock-icon">🔒</div>
-        <div class="lock-clock" id="lockClock">22:38</div>
-        <div class="lock-date" id="lockDate">Niedziela, 6 grudnia</div>
-        <div class="glass-card lock-widget">
-          <span>GlassOS Kernel v1.0</span>
-          <small>Procesy w tle: <b id="lockRamCount">0</b></small>
-        </div>
+      <div class="lock-header">
+        <div class="lock-clock" id="lockClock">00:00</div>
+        <div class="lock-date" id="lockDate"></div>
       </div>
-      <div class="unlock-hint">
-        <span>Przesuń w górę, aby odblokować</span>
+
+      <div class="lock-bottom">
+        <div class="lock-pill" id="lockStatusPill">Przesuń w górę, aby odblokować</div>
       </div>
     </section>
 
-    <!-- 2. EKRAN GŁÓWNY (Pulpit z automatyczną siatką aplikacji) -->
+    <!-- Ekran główny (tylko zarejestrowane aplikacje) -->
     <main class="home-screen" id="homeScreen">
-      <div class="apps-grid" id="appsGrid">
-        <!-- Ikony generowane automatycznie z js/apps-registry.js -->
-      </div>
+      <div class="app-grid" id="appGrid"></div>
     </main>
 
-    <!-- 3. WARSTWA URUCHOMIONYCH APLIKACJI (Izolowane procesy iframe) -->
-    <section class="app-viewport-container" id="appViewportContainer">
-      <!-- Tutaj dynamicznie montowane są otwarte aplikacje -->
+    <!-- Kontener aktywnych i otwartych w tle aplikacji -->
+    <section class="processes-layer" id="processesLayer"></section>
+
+    <!-- Ekran ostatnich aplikacji (tylko faktycznie otwarte) -->
+    <section class="recents-screen" id="recentsScreen">
+      <div class="recents-top">
+        <span class="recents-title">Ostatnie aplikacje</span>
+        <button type="button" class="recents-clear" id="clearAllRecents">Zamknij wszystkie</button>
+      </div>
+      <div class="recents-list" id="recentsList"></div>
+      <div class="recents-empty" id="recentsEmpty">Brak otwartych aplikacji</div>
     </section>
 
-    <!-- 4. MENU OSTATNICH APLIKACJI (Multitasking / Czyszczenie RAM) -->
-    <section class="recents-overlay" id="recentsOverlay">
-      <div class="recents-header">
-        <span>Otwarte aplikacje</span>
-        <button class="glass-pill-btn" id="clearAllBtn">Zamknij wszystkie</button>
-      </div>
-      <div class="recents-track" id="recentsTrack">
-        <!-- Tylko faktycznie otwarte aplikacje -->
-      </div>
-      <div class="recents-empty" id="recentsEmpty">
-        Brak aktywnych aplikacji w pamięci RAM
-      </div>
-    </section>
-
-    <!-- 5. INTERAKTYWNA KRESKA NA DOLE (Zero przycisków) -->
-    <div class="home-bar-zone" id="homeBarZone" title="Przeciągnij w górę (Pulpit) lub przytrzymaj i przeciągnij (Ostatnie aplikacje)">
-      <div class="home-bar-pill" id="homeBarPill"></div>
+    <!-- Interaktywny pasek gestów na dole -->
+    <div class="gesture-bar-zone" id="gestureBarZone">
+      <div class="gesture-bar-indicator" id="gestureBarIndicator"></div>
     </div>
   </div>
 
