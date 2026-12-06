@@ -328,17 +328,101 @@ class SystemKernel {
     const prev = this.appActivity[appId] || {
       view: "menu",
       label: "Menu",
-      state: null
+      state: null,
+      history: []
     };
+    const nextHistory = Array.isArray(patch.history)
+      ? patch.history.slice(-4)
+      : Array.isArray(prev.history)
+      ? prev.history.slice(-4)
+      : [];
+
     this.appActivity[appId] = {
       ...prev,
-      ...patch
+      ...patch,
+      history: nextHistory
     };
     try {
       localStorage.setItem("glassos_app_activity_v1", JSON.stringify(this.appActivity));
     } catch {
       // ignoruj
     }
+  }
+
+  // Zbiera rzeczywisty stan aplikacji (z komunikatu oraz bieżących ustawień/dokumentu jeśli dostępny)
+  snapshotWindowActivity(appId, incomingPayload = {}) {
+    const prev = this.appActivity[appId] || { view: "menu", label: "Menu", state: null, history: [] };
+    const view =
+      incomingPayload.view ||
+      incomingPayload.route ||
+      incomingPayload.screen ||
+      incomingPayload.tab ||
+      prev.view ||
+      "menu";
+
+    const label =
+      incomingPayload.label ||
+      incomingPayload.title ||
+      prev.label ||
+      (view === "menu" ? "Menu" : String(view));
+
+    let liveState = {
+      ...(prev.state && typeof prev.state === "object" ? prev.state : {})
+    };
+
+    if (appId === "settings") {
+      liveState = {
+        ...liveState,
+        "Wi-Fi": this.settings.virtualWifi ? "Połączono" : "Wył.",
+        "Bluetooth": this.settings.virtualBluetooth ? "Wł." : "Wył.",
+        "Jasność": `${this.settings.brightness}%`,
+        "Szkło": `${this.settings.barGlassBlur}px`,
+        "Tapeta": this.settings.wallpaper ? this.settings.wallpaper.split("/").pop() : "Domyślna"
+      };
+    }
+
+    if (incomingPayload.state && typeof incomingPayload.state === "object") {
+      liveState = { ...liveState, ...incomingPayload.state };
+    }
+
+    const proc = this.processes.get(appId);
+    const iframe = proc?.element?.querySelector("iframe");
+    try {
+      const doc = iframe?.contentDocument;
+      if (doc) {
+        const activeHeading =
+          doc.querySelector("h1, h2, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim();
+        if (activeHeading && !incomingPayload.label) {
+          liveState["Sekcja"] = activeHeading.slice(0, 28);
+        }
+        const checkedInputs = Array.from(doc.querySelectorAll("input:checked"))
+          .slice(0, 2)
+          .map((el) => el.name || el.id || el.closest("label")?.textContent?.trim())
+          .filter(Boolean);
+        if (checkedInputs.length) {
+          liveState["Aktywne"] = checkedInputs.join(", ").slice(0, 28);
+        }
+      }
+    } catch {
+      // brak dostępu do dokumentu iframe
+    }
+
+    const actionText =
+      incomingPayload.action ||
+      incomingPayload.lastAction ||
+      (view !== prev.view ? `Przejście: ${label}` : null);
+
+    const history = Array.isArray(prev.history) ? [...prev.history] : [];
+    if (actionText && history[history.length - 1] !== actionText) {
+      history.push(actionText);
+    }
+
+    return {
+      view,
+      label,
+      state: Object.keys(liveState).length ? liveState : null,
+      history: history.slice(-3)
+    };
   }
 
   recordActivityEvent(event, data) {
@@ -354,29 +438,15 @@ class SystemKernel {
     if (!matchedAppId) return;
 
     const payload = data?.payload || data || {};
-    const prev = this.appActivity[matchedAppId] || { view: "menu", label: "Menu", state: null };
-    const view = payload.view || payload.route || payload.screen || payload.tab || prev.view || "menu";
-    const label =
-      payload.label ||
-      payload.title ||
-      (view === "menu" ? "Menu" : String(view));
-    const mergedState =
-      payload.state && typeof payload.state === "object"
-        ? { ...(prev.state || {}), ...payload.state }
-        : prev.state;
-
-    this.saveAppActivity(matchedAppId, {
-      view,
-      label,
-      state: mergedState
-    });
+    const nextAct = this.snapshotWindowActivity(matchedAppId, payload);
+    this.saveAppActivity(matchedAppId, nextAct);
 
     const proc = this.processes.get(matchedAppId);
     if (proc) {
       proc.activity = this.appActivity[matchedAppId];
       const titleEl = proc.element.querySelector(".floating-title");
       if (titleEl) {
-        titleEl.textContent = `${proc.config.name} · ${label}`;
+        titleEl.textContent = `${proc.config.name} · ${nextAct.label}`;
       }
     }
   }
@@ -427,6 +497,17 @@ class SystemKernel {
     }
     this.applySystemSettings();
     this.updateClockDisplay();
+
+    const changedKeys = Object.keys(partial || {});
+    const actionLabel = changedKeys.length ? `Zmiana: ${changedKeys.join(", ")}` : null;
+    const updatedAct = this.snapshotWindowActivity("settings", {
+      action: actionLabel
+    });
+    this.saveAppActivity("settings", updatedAct);
+    if (this.processes.has("settings")) {
+      this.processes.get("settings").activity = this.appActivity["settings"];
+    }
+
     this.broadcastToApps("SETTINGS_UPDATED", this.getSystemSnapshot());
   }
 
@@ -750,7 +831,7 @@ class SystemKernel {
       if (!active || !this.isLocked) return;
       active = false;
       this.lockScreen.style.transition = "";
-      if (deltaY < -85) {
+      if (deltaY < -95) {
         if (this.settings.securityType !== "none" && this.settings.securitySecret) {
           this.showLockAuth();
         } else {
@@ -773,7 +854,8 @@ class SystemKernel {
   enableFloatingWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    const activity = proc.activity || this.appActivity[appId] || { view: "menu", label: "Menu", state: null };
+    const activity = this.snapshotWindowActivity(appId, {});
+    proc.activity = activity;
     this.saveAppActivity(appId, activity);
 
     const winEl = proc.element;
@@ -802,7 +884,8 @@ class SystemKernel {
   restoreFullscreenWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    const activity = proc.activity || this.appActivity[appId] || { view: "menu", label: "Menu", state: null };
+    const activity = this.snapshotWindowActivity(appId, {});
+    proc.activity = activity;
     this.saveAppActivity(appId, activity);
 
     const winEl = proc.element;
@@ -893,13 +976,14 @@ class SystemKernel {
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const prevProc = this.processes.get(this.activeAppId);
-      const prevAct = prevProc.activity || this.appActivity[this.activeAppId] || { view: "menu", label: "Menu", state: null };
+      const prevAct = this.snapshotWindowActivity(this.activeAppId, {});
+      prevProc.activity = prevAct;
       this.saveAppActivity(this.activeAppId, prevAct);
       prevProc.element.classList.remove("active");
       this.resetWindowTransform(prevProc.element);
     }
 
-    const savedAct = this.appActivity[appId] || { view: "menu", label: "Menu", state: null };
+    const savedAct = this.snapshotWindowActivity(appId, {});
 
     if (!this.processes.has(appId)) {
       const winEl = document.createElement("div");
@@ -910,13 +994,15 @@ class SystemKernel {
       iframe.src = config.entry;
       iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
       iframe.addEventListener("load", () => {
+        const refreshed = this.snapshotWindowActivity(appId, {});
+        this.saveAppActivity(appId, refreshed);
         iframe.contentWindow?.postMessage(
           {
             source: "GLASS_OS",
             type: "INIT_STATE",
             payload: {
               ...this.getSystemSnapshot(),
-              restoredActivity: savedAct
+              restoredActivity: refreshed
             }
           },
           "*"
@@ -963,7 +1049,8 @@ class SystemKernel {
     this.closeRecents();
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const proc = this.processes.get(this.activeAppId);
-      const act = proc.activity || this.appActivity[this.activeAppId] || { view: "menu", label: "Menu", state: null };
+      const act = this.snapshotWindowActivity(this.activeAppId, {});
+      proc.activity = act;
       this.saveAppActivity(this.activeAppId, act);
 
       proc.element.querySelector("iframe")?.contentWindow?.postMessage(
@@ -1005,6 +1092,11 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
+    if (this.activeAppId && this.processes.has(this.activeAppId)) {
+      const act = this.snapshotWindowActivity(this.activeAppId, {});
+      this.processes.get(this.activeAppId).activity = act;
+      this.saveAppActivity(this.activeAppId, act);
+    }
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
@@ -1042,10 +1134,16 @@ class SystemKernel {
 
     this.recentsEmpty.style.display = "none";
 
-    list.forEach(({ config, activity }) => {
-      const act = activity || this.appActivity[config.id] || { view: "menu", label: "Menu", state: null };
-      const entries = act.state && typeof act.state === "object" ? Object.entries(act.state).slice(0, 6) : [];
-      const rowsHtml = entries.length
+    list.forEach((proc) => {
+      const { config } = proc;
+      const act = this.snapshotWindowActivity(config.id, {});
+      proc.activity = act;
+      this.saveAppActivity(config.id, act);
+
+      const entries = act.state && typeof act.state === "object" ? Object.entries(act.state).slice(0, 5) : [];
+      const historyItems = Array.isArray(act.history) ? act.history.slice(-2) : [];
+
+      const stateRowsHtml = entries.length
         ? entries
             .map(
               ([k, v]) => `
@@ -1063,6 +1161,10 @@ class SystemKernel {
             </div>
           `;
 
+      const historyHtml = historyItems
+        .map((item) => `<div class="recent-action-chip">${item}</div>`)
+        .join("");
+
       const slot = document.createElement("div");
       slot.className = "recent-slot";
       slot.innerHTML = `
@@ -1076,7 +1178,8 @@ class SystemKernel {
             <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
           </div>
           <div class="recent-state-box">
-            ${rowsHtml}
+            ${stateRowsHtml}
+            ${historyHtml}
           </div>
         </div>
       `;
@@ -1112,14 +1215,14 @@ class SystemKernel {
         if (!cDragging) return;
         cDeltaY = Math.min(0, e.clientY - cStartY);
         card.style.transform = `translateY(${cDeltaY}px)`;
-        card.style.opacity = String(Math.max(0.2, 1 + cDeltaY / 160));
+        card.style.opacity = String(Math.max(0.2, 1 + cDeltaY / 180));
       });
 
       const finishCardDrag = () => {
         if (!cDragging) return;
         cDragging = false;
         card.style.transition = "";
-        if (cDeltaY < -65) {
+        if (cDeltaY < -82) {
           this.terminateProcess(config.id);
         } else {
           card.style.transform = "";
@@ -1135,7 +1238,7 @@ class SystemKernel {
     });
   }
 
-  // Szybka reakcja: krótkie przytrzymanie (110 ms) i krótki ruch w górę (-28 px)
+  // Lekko wydłużone i płynniejsze gesty: przytrzymanie 180 ms, ruch w górę -36 px
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -1166,7 +1269,7 @@ class SystemKernel {
           winEl.style.transform = "";
           winEl.style.borderRadius = "";
         }
-      }, 160);
+      }, 240);
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
@@ -1190,7 +1293,7 @@ class SystemKernel {
         if (tracking) {
           recentsArmed = true;
         }
-      }, 110);
+      }, 180);
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
@@ -1201,18 +1304,18 @@ class SystemKernel {
       const dx = currentX - startX;
       const dy = currentY - startY;
       const upwardTravel = Math.max(0, -dy);
-      const progress = Math.min(1, upwardTravel / 110);
+      const progress = Math.min(1, upwardTravel / 140);
 
       const winEl = getActiveWin();
       if (winEl && !this.isRecentsOpen) {
-        const scale = Math.max(0.62, 1 - progress * 0.32);
-        const radius = Math.round(progress * 34);
-        const tiltDeg = Math.max(-10, Math.min(10, dx * 0.05));
+        const scale = Math.max(0.6, 1 - progress * 0.34);
+        const radius = Math.round(progress * 36);
+        const tiltDeg = Math.max(-10, Math.min(10, dx * 0.045));
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
       }
 
-      if (dy < -12) {
+      if (dy < -18) {
         recentsArmed = true;
       }
     });
@@ -1223,7 +1326,7 @@ class SystemKernel {
       const totalDy = currentY - startY;
       const winEl = getActiveWin();
 
-      if (totalDy < -28) {
+      if (totalDy < -36) {
         this.resetWindowTransform(winEl);
         if (recentsArmed && this.processes.size > 0) {
           this.openRecents();
@@ -1261,7 +1364,7 @@ class SystemKernel {
     window.addEventListener("pointerup", (e) => {
       if (!trackingEdge) return;
       trackingEdge = false;
-      if (Math.abs(e.clientX - edgeStartX) > 48) {
+      if (Math.abs(e.clientX - edgeStartX) > 58) {
         if (this.isRecentsOpen) {
           this.closeRecents();
         } else if (this.activeAppId) {
