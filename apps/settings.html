@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ustawienia</title>
+  <style>
+    :root {
+      --bg: #050608;
+      --card: rgba(23, 25, 31, 0.72);
+      --card-hover: rgba(34, 37, 46, 0.85);
+      --border: rgba(255, 255, 255, 0.13);
+      --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --divider: rgba(255, 255, 255, 0.08);
+      --text: #f5f7fa;
+      --muted: rgba(245, 247, 250, 0.58);
+      --blue: #0a84ff;
+      --green: #30d158;
+      --orange: #ff9f0a;
+      --red: #ff453a;
+      --slate: #636366;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(8, 10, 14, 0.92) 0%, rgba(5, 6, 8, 0.96) 100%);
+    }
+
+    .top-header {
+      padding: 12px 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .sub-header {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sub-title {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px 86px;
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .group-card {
+      background: var(--card);
+      backdrop-filter: blur(22px) saturate(135%);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border: 1px solid var(--border);
+      box-shadow: var(--highlight);
+      border-radius: 22px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .row {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 14px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .row:last-child {
+      border-bottom: 0;
+    }
+
+    .row.static {
+      cursor: default;
+    }
+
+    .row.clickable:active {
+      background: var(--card-hover);
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .icon-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+    }
+
+    .icon-badge svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+    }
+
+    .b-blue { background: var(--blue); }
+    .b-green { background: var(--green); }
+    .b-orange { background: var(--orange); }
+    .b-slate { background: var(--slate); }
+    .b-red { background: var(--red); }
+
+    .row-labels {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .chevron {
+      color: rgba(255, 255, 255, 0.36);
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* Przełącznik */
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .switch.on {
+      background: var(--blue);
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch.on::after {
+      transform: translateX(18px);
+    }
+
+    /* Suwak */
+    .slider-wrap {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .note-box {
+      padding: 14px 16px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .danger-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      background: rgba(255, 69, 58, 0.14);
+      color: var(--red);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Pasek wyszukiwania na dole (jak na zrzucie) */
+    .bottom-search-bar {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 10px;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(28, 31, 39, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+    }
+
+    .bottom-search-bar input {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .bottom-search-bar input::placeholder {
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <!-- Widok główny Ustawień -->
+    <div id="mainView" style="display:flex;flex-direction:column;height:100%;">
+      <div class="top-header">
+        <h1 class="page-title">Ustawienia</h1>
+      </div>
+
+      <div class="scroll-area" id="mainScroll">
+        <!-- Grupa 1: Łączność i bateria -->
+        <div class="group-card" id="groupConnectivity">
+          <button type="button" class="row clickable" data-open="wifi">
+            <div class="row-left">
+              <span class="icon-badge b-blue">
+                <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"></path></svg>
+              </span>
+              <span class="row-title">Wi-Fi</span>
+            </div>
+            <div class="row-right">
+              <span id="valWifi">Sprawdzanie...</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="bluetooth">
+            <div class="row-left">
+              <span class="icon-badge b-blue">
+                <svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
+              </span>
+              <span class="row-title">Bluetooth</span>
+            </div>
+            <div class="row-right">
+              <span id="valBluetooth">Wył.</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="network">
+            <div class="row-left">
+              <span class="icon-badge b-green">
+                <svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="9"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
+              </span>
+              <span class="row-title">Sieć i połączenia</span>
+            </div>
+            <div class="row-right">
+              <span id="valNetwork">—</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="battery">
+            <div class="row-left">
+              <span class="icon-badge b-green">
+                <svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg>
+              </span>
+              <span class="row-title">Bateria</span>
+            </div>
+            <div class="row-right">
+              <span id="valBattery">—</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Grupa 2: System, ekran i czas -->
+        <div class="group-card" id="groupSystem">
+          <button type="button" class="row clickable" data-open="display">
+            <div class="row-left">
+              <span class="icon-badge b-blue">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+              </span>
+              <span class="row-title">Ekran i Liquid Glass</span>
+            </div>
+            <div class="row-right">
+              <span id="valBrightness">100%</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="time">
+            <div class="row-left">
+              <span class="icon-badge b-slate">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg>
+              </span>
+              <span class="row-title">Czas i blokada</span>
+            </div>
+            <div class="row-right">
+              <span id="valFormat24">24h</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <div class="row static">
+            <div class="row-left">
+              <span class="icon-badge b-orange">
+                <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+              </span>
+              <div class="row-labels">
+                <span class="row-title">Tryb skupienia</span>
+                <span class="row-desc">Oznaczenie na ekranie blokady</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swFocus" role="switch" aria-checked="false"></button>
+          </div>
+
+          <button type="button" class="row clickable" data-open="about">
+            <div class="row-left">
+              <span class="icon-badge b-slate">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              </span>
+              <span class="row-title">Informacje o systemie</span>
+            </div>
+            <div class="row-right">
+              <span id="valProcCount">0 procesów</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="bottom-search-bar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Szukaj" autocomplete="off" />
+      </div>
+    </div>
+
+    <!-- Podstrona: Wi-Fi -->
+    <div id="page-wifi" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Wi-Fi</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <div class="row-left">
+              <div class="row-labels">
+                <span class="row-title">Stan sieci w przeglądarce</span>
+                <span class="row-desc" id="wifiBrowserStatus">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="row static">
+            <div class="row-left">
+              <div class="row-labels">
+                <span class="row-title">Przełącznik w systemie GlassOS</span>
+                <span class="row-desc">Przeglądarka nie ma uprawnień do włączania/wyłączania fizycznego Wi-Fi w urządzeniu</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swVirtualWifi" role="switch" aria-checked="true"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podstrona: Bluetooth -->
+    <div id="page-bluetooth" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Bluetooth</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <div class="row-left">
+              <div class="row-labels">
+                <span class="row-title">Stan w GlassOS</span>
+                <span class="row-desc">Przeglądarka WWW na GitHubie nie steruje bezpośrednio modułem Bluetooth urządzenia; przełącznik zapisuje stan w systemie</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swVirtualBt" role="switch" aria-checked="false"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podstrona: Sieć i połączenia -->
+    <div id="page-network" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Sieć i połączenia</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title">Połączenie z siecią</span>
+            <span class="row-right" id="netOnlineText">—</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Typ połączenia</span>
+            <span class="row-right" id="netTypeText">Brak danych API</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Szacowana przepustowość</span>
+            <span class="row-right" id="netDownlinkText">Brak danych API</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podstrona: Bateria -->
+    <div id="page-battery" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Bateria</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title">Poziom naładowania</span>
+            <span class="row-right" id="batDetailLevel">Niedostępne</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Ładowanie</span>
+            <span class="row-right" id="batDetailCharging">Niedostępne</span>
+          </div>
+        </div>
+        <div class="group-card">
+          <div class="note-box" id="batApiNote">
+            Sprawdzanie wsparcia Battery Status API...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podstrona: Ekran i Liquid Glass -->
+    <div id="page-display" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Ekran i Liquid Glass</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="slider-wrap">
+            <div class="slider-top">
+              <span>Jasność ekranu</span>
+              <span id="brightnessLabel">100%</span>
+            </div>
+            <input type="range" id="rngBrightness" min="30" max="100" step="1" value="100" />
+          </div>
+          <div class="slider-wrap" style="border-top:1px solid var(--divider)">
+            <div class="slider-top">
+              <span>Rozmycie Liquid Glass</span>
+              <span id="blurLabel">24px</span>
+            </div>
+            <input type="range" id="rngBlur" min="0" max="40" step="2" value="24" />
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="row static">
+            <div class="row-left">
+              <div class="row-labels">
+                <span class="row-title">Animacje interfejsu</span>
+                <span class="row-desc">Przejścia i refleksy tła</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swAnimations" role="switch" aria-checked="true"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podstrona: Czas i blokada -->
+    <div id="page-time" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Czas i blokada</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <div class="row-left">
+              <div class="row-labels">
+                <span class="row-title">Format 24-godzinny</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swHour24" role="switch" aria-checked="true"></button>
+          </div>
+          <div class="row static">
+            <div class="row-left">
+              <div class="row-labels">
+                <span class="row-title">Ekran blokady przy starcie</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swLockOnStart" role="switch" aria-checked="true"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Podstrona: Informacje o systemie -->
+    <div id="page-about" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Informacje o systemie</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title">System</span>
+            <span class="row-right">GlassOS</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Otwarte procesy</span>
+            <span class="row-right" id="aboutProcList">0</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Przeglądarka</span>
+            <span class="row-right" id="aboutPlatform">—</span>
+          </div>
+        </div>
+
+        <button type="button" class="danger-btn" id="btnResetSettings">Przywróć domyślne ustawienia</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPage = null;
+    let latestSnapshot = null;
+
+    const mainView = document.getElementById("mainView");
+    const pages = {
+      wifi: document.getElementById("page-wifi"),
+      bluetooth: document.getElementById("page-bluetooth"),
+      network: document.getElementById("page-network"),
+      battery: document.getElementById("page-battery"),
+      display: document.getElementById("page-display"),
+      time: document.getElementById("page-time"),
+      about: document.getElementById("page-about")
+    };
+
+    function openSubpage(name) {
+      if (!pages[name]) return;
+      currentPage = name;
+      mainView.classList.add("hidden");
+      Object.values(pages).forEach((el) => el.classList.add("hidden"));
+      pages[name].classList.remove("hidden");
+    }
+
+    function goBackInApp() {
+      if (!currentPage) return;
+      currentPage = null;
+      Object.values(pages).forEach((el) => el.classList.add("hidden"));
+      mainView.classList.remove("hidden");
+    }
+
+    function sendSettingPatch(patch) {
+      window.parent.postMessage({ source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch }, "*");
+    }
+
+    function setSwitchState(btn, isOn) {
+      btn.classList.toggle("on", Boolean(isOn));
+      btn.setAttribute("aria-checked", String(Boolean(isOn)));
+    }
+
+    function renderSnapshot(snap) {
+      if (!snap) return;
+      latestSnapshot = snap;
+      const { settings, battery, network, runningApps } = snap;
+
+      // Podsumowania na ekranie głównym Ustawień
+      document.getElementById("valWifi").textContent = network.online ? "Połączono" : "Brak sieci";
+      document.getElementById("valBluetooth").textContent = settings.virtualBluetooth ? "Wł." : "Wył.";
+      document.getElementById("valNetwork").textContent = network.online
+        ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online")
+        : "Offline";
+
+      if (battery.supported && battery.level !== null) {
+        document.getElementById("valBattery").textContent = `${battery.level}%`;
+        document.getElementById("batDetailLevel").textContent = `${battery.level}%`;
+        document.getElementById("batDetailCharging").textContent = battery.charging ? "Tak (ładowanie)" : "Nie";
+        document.getElementById("batApiNote").textContent =
+          "Odczyt na żywo z Battery Status API w przeglądarce.";
+      } else {
+        document.getElementById("valBattery").textContent = "Brak API";
+        document.getElementById("batDetailLevel").textContent = "Niedostępne w tej przeglądarce";
+        document.getElementById("batDetailCharging").textContent = "Niedostępne w tej przeglądarce";
+        document.getElementById("batApiNote").textContent =
+          "Ta przeglądarka lub platforma nie udostępnia Battery Status API (navigator.getBattery). Wartości nie są symulowane.";
+      }
+
+      document.getElementById("valBrightness").textContent = `${settings.brightness}%`;
+      document.getElementById("valFormat24").textContent = settings.hour24 ? "24h" : "12h";
+      document.getElementById("valProcCount").textContent = `${runningApps.length} otwarte`;
+
+      // Podstrony
+      document.getElementById("wifiBrowserStatus").textContent = network.online
+        ? "Przeglądarka zgłasza dostęp do sieci (online)"
+        : "Przeglądarka zgłasza brak połączenia (offline)";
+
+      document.getElementById("netOnlineText").textContent = network.online ? "Online" : "Offline";
+      document.getElementById("netTypeText").textContent = network.effectiveType || "Brak danych API";
+      document.getElementById("netDownlinkText").textContent =
+        typeof network.downlink === "number" ? `${network.downlink} Mb/s` : "Brak danych API";
+
+      document.getElementById("rngBrightness").value = settings.brightness;
+      document.getElementById("brightnessLabel").textContent = `${settings.brightness}%`;
+
+      document.getElementById("rngBlur").value = settings.glassBlur;
+      document.getElementById("blurLabel").textContent = `${settings.glassBlur}px`;
+
+      setSwitchState(document.getElementById("swFocus"), settings.focusMode);
+      setSwitchState(document.getElementById("swVirtualWifi"), settings.virtualWifi);
+      setSwitchState(document.getElementById("swVirtualBt"), settings.virtualBluetooth);
+      setSwitchState(document.getElementById("swAnimations"), settings.animations);
+      setSwitchState(document.getElementById("swHour24"), settings.hour24);
+      setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart);
+
+      document.getElementById("aboutProcList").textContent = runningApps.length
+        ? runningApps.map((a) => a.name).join(", ")
+        : "Brak";
+      document.getElementById("aboutPlatform").textContent = navigator.platform || "Nieznana";
+    }
+
+    // Obsługa kliknięć podstron i powrotów
+    document.querySelectorAll("[data-open]").forEach((btn) => {
+      btn.addEventListener("click", () => openSubpage(btn.dataset.open));
+    });
+
+    document.querySelectorAll("[data-back]").forEach((btn) => {
+      btn.addEventListener("click", goBackInApp);
+    });
+
+    // Przełączniki i suwaki
+    document.getElementById("swFocus").addEventListener("click", () => {
+      sendSettingPatch({ focusMode: !latestSnapshot?.settings.focusMode });
+    });
+
+    document.getElementById("swVirtualWifi").addEventListener("click", () => {
+      sendSettingPatch({ virtualWifi: !latestSnapshot?.settings.virtualWifi });
+    });
+
+    document.getElementById("swVirtualBt").addEventListener("click", () => {
+      sendSettingPatch({ virtualBluetooth: !latestSnapshot?.settings.virtualBluetooth });
+    });
+
+    document.getElementById("swAnimations").addEventListener("click", () => {
+      sendSettingPatch({ animations: !latestSnapshot?.settings.animations });
+    });
+
+    document.getElementById("swHour24").addEventListener("click", () => {
+      sendSettingPatch({ hour24: !latestSnapshot?.settings.hour24 });
+    });
+
+    document.getElementById("swLockOnStart").addEventListener("click", () => {
+      sendSettingPatch({ lockOnStart: !latestSnapshot?.settings.lockOnStart });
+    });
+
+    document.getElementById("rngBrightness").addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      document.getElementById("brightnessLabel").textContent = `${val}%`;
+      sendSettingPatch({ brightness: val });
+    });
+
+    document.getElementById("rngBlur").addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      document.getElementById("blurLabel").textContent = `${val}px`;
+      sendSettingPatch({ glassBlur: val });
+    });
+
+    document.getElementById("btnResetSettings").addEventListener("click", () => {
+      window.parent.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*");
+    });
+
+    // Filtrowanie opcji wyszukiwaniem
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll("#mainScroll .row").forEach((row) => {
+        const text = row.textContent.toLowerCase();
+        row.classList.toggle("hidden", Boolean(q) && !text.includes(q));
+      });
+    });
+
+    // Komunikacja z jądrem systemu
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data || data.source !== "GLASS_OS") return;
+
+      if (
+        data.type === "INIT_STATE" ||
+        data.type === "SETTINGS_UPDATED" ||
+        data.type === "PROCESSES_CHANGED"
+      ) {
+        renderSnapshot(data.payload);
+      } else if (data.type === "BATTERY_UPDATED" && latestSnapshot) {
+        renderSnapshot({ ...latestSnapshot, battery: data.payload });
+      } else if (data.type === "NETWORK_UPDATED" && latestSnapshot) {
+        renderSnapshot({ ...latestSnapshot, network: data.payload });
+      } else if (data.type === "BACK_GESTURE") {
+        goBackInApp();
+      }
+    });
+  </script>
+</body>
+</html>
