@@ -785,8 +785,7 @@ class SystemKernel {
     });
   }
 
-  // Domyślne zachowanie dla każdej aplikacji: pasek stanu stoi w miejscu,
-  // a okno aplikacji podąża płynnie za kursorem/palcem w pełnym ruchu (w tym "kółka").
+  // Pasek gestów i pasek stanu stoją w miejscu; każda aplikacja rusza się za kursorem/palcem.
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -812,7 +811,7 @@ class SystemKernel {
     const snapBackActiveWin = (winEl) => {
       if (!winEl) return;
       winEl.classList.remove("dragging-gesture");
-      winEl.style.transform = "translate3d(0, 0, 0) scale(1)";
+      winEl.style.transform = "translate3d(0, 0, 0) scale(1) rotate(0deg)";
       winEl.style.borderRadius = "0px";
       setTimeout(() => {
         if (!winEl.classList.contains("dragging-gesture")) {
@@ -850,13 +849,14 @@ class SystemKernel {
       const upwardTravel = Math.max(0, -dy);
       const progress = Math.min(1, upwardTravel / 180);
 
-      this.gestureBarIndicator.style.transform = `translate3d(${dx * 0.25}px, ${Math.min(0, dy) * 0.28}px, 0)`;
+      // Pasek gestów pozostaje nieruchomy w swoim miejscu.
+      this.gestureBarIndicator.style.transform = "";
 
       const winEl = getActiveWin();
       if (winEl && !this.isRecentsOpen) {
         const scale = Math.max(0.54, 1 - progress * 0.36);
         const radius = Math.round(progress * 38);
-        const tiltDeg = Math.max(-10, Math.min(10, dx * 0.04));
+        const tiltDeg = Math.max(-12, Math.min(12, dx * 0.045));
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
       }
