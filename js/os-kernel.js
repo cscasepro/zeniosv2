@@ -785,7 +785,8 @@ class SystemKernel {
     });
   }
 
-  // Pasek gestów i pasek stanu stoją w miejscu; każda aplikacja rusza się za kursorem/palcem.
+  // Pasek gestów jest zablokowany na sztywno — nigdy się nie rusza ani nie zmienia.
+  // Każda otwarta aplikacja rusza się swobodnie za kursorem/palcem.
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -804,8 +805,6 @@ class SystemKernel {
       tracking = false;
       recentsArmed = false;
       clearTimeout(holdTimer);
-      this.gestureBarIndicator.style.transform = "";
-      this.gestureBarIndicator.classList.remove("armed-recents");
     };
 
     const snapBackActiveWin = (winEl) => {
@@ -849,9 +848,6 @@ class SystemKernel {
       const upwardTravel = Math.max(0, -dy);
       const progress = Math.min(1, upwardTravel / 180);
 
-      // Pasek gestów pozostaje nieruchomy w swoim miejscu.
-      this.gestureBarIndicator.style.transform = "";
-
       const winEl = getActiveWin();
       if (winEl && !this.isRecentsOpen) {
         const scale = Math.max(0.54, 1 - progress * 0.36);
@@ -866,13 +862,11 @@ class SystemKernel {
         holdTimer = setTimeout(() => {
           if (tracking) {
             recentsArmed = true;
-            this.gestureBarIndicator.classList.add("armed-recents");
           }
         }, 250);
       } else if (dy >= -24) {
         clearTimeout(holdTimer);
         recentsArmed = false;
-        this.gestureBarIndicator.classList.remove("armed-recents");
       }
     });
 
