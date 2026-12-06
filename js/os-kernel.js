@@ -174,7 +174,7 @@ class PatternPad {
 class SystemKernel {
   constructor() {
     this.settings = this.loadSettings();
-    this.appContexts = this.loadAppContexts();
+    this.appActivity = this.loadAppActivity();
     this.processes = new Map();
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
@@ -237,31 +237,36 @@ class SystemKernel {
     this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
   }
 
-  loadAppContexts() {
+  loadAppActivity() {
     try {
-      const raw = localStorage.getItem("glassos_app_contexts_v1");
+      const raw = localStorage.getItem("glassos_app_activity_v1");
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
     }
   }
 
-  saveAppContext(appId, patch) {
+  saveAppActivity(appId, patch) {
     if (!appId) return;
-    const prev = this.appContexts[appId] || { view: "menu", label: "Menu", updatedAt: "" };
-    this.appContexts[appId] = {
+    const prev = this.appActivity[appId] || {
+      view: "menu",
+      label: "Menu",
+      state: null,
+      updatedAt: ""
+    };
+    this.appActivity[appId] = {
       ...prev,
       ...patch,
       updatedAt: new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })
     };
     try {
-      localStorage.setItem("glassos_app_contexts_v1", JSON.stringify(this.appContexts));
+      localStorage.setItem("glassos_app_activity_v1", JSON.stringify(this.appActivity));
     } catch {
       // ignoruj
     }
   }
 
-  captureContextFromEvent(event, data) {
+  recordActivityEvent(event, data) {
     let matchedAppId = data?.appId || null;
     if (!matchedAppId && event.source) {
       for (const [id, proc] of this.processes.entries()) {
@@ -274,16 +279,26 @@ class SystemKernel {
     if (!matchedAppId) return;
 
     const payload = data?.payload || data || {};
-    const view = payload.view || payload.route || payload.screen || payload.tab || payload.section || "menu";
+    const prev = this.appActivity[matchedAppId] || { view: "menu", label: "Menu", state: null };
+    const view = payload.view || payload.route || payload.screen || payload.tab || prev.view || "menu";
     const label =
       payload.label ||
       payload.title ||
-      (view === "menu" ? "Menu główne" : String(view));
+      (view === "menu" ? "Menu" : String(view));
+    const mergedState =
+      payload.state && typeof payload.state === "object"
+        ? { ...(prev.state || {}), ...payload.state }
+        : prev.state;
 
-    this.saveAppContext(matchedAppId, { view, label });
+    this.saveAppActivity(matchedAppId, {
+      view,
+      label,
+      state: mergedState
+    });
+
     const proc = this.processes.get(matchedAppId);
     if (proc) {
-      proc.currentContext = { view, label };
+      proc.activity = this.appActivity[matchedAppId];
       const titleEl = proc.element.querySelector(".floating-title");
       if (titleEl) {
         titleEl.textContent = `${proc.config.name} · ${label}`;
@@ -297,12 +312,13 @@ class SystemKernel {
       if (!data) return;
 
       if (
+        data.type === "ACTIVITY_UPDATED" ||
         data.type === "CONTEXT_CHANGED" ||
         data.type === "ROUTE_CHANGED" ||
         data.type === "VIEW_CHANGED" ||
         data.type === "APP_STATE_CHANGED"
       ) {
-        this.captureContextFromEvent(event, data);
+        this.recordActivityEvent(event, data);
       }
 
       if (data.source !== "SETTINGS_APP") return;
@@ -428,13 +444,13 @@ class SystemKernel {
       settings: { ...this.settings },
       battery: { ...this.batteryState },
       network: this.getNetworkSnapshot(),
-      appContexts: { ...this.appContexts },
+      appActivity: { ...this.appActivity },
       runningApps: Array.from(this.processes.values()).map((p) => ({
         id: p.config.id,
         name: p.config.name,
         openedAt: p.openedAt,
         floating: Boolean(p.isFloating),
-        context: p.currentContext || this.appContexts[p.config.id] || { view: "menu", label: "Menu" }
+        activity: p.activity || this.appActivity[p.config.id] || { view: "menu", label: "Menu", state: null }
       })),
       activeAppId: this.activeAppId
     };
@@ -679,12 +695,11 @@ class SystemKernel {
     winEl.style.borderRadius = "";
   }
 
-  // Przełącza aplikację w pływające okno, zachowując ją żywą w tle i zapisując jej kontekst
   enableFloatingWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    const ctx = proc.currentContext || this.appContexts[appId] || { view: "menu", label: "Menu" };
-    this.saveAppContext(appId, ctx);
+    const activity = proc.activity || this.appActivity[appId] || { view: "menu", label: "Menu", state: null };
+    this.saveAppActivity(appId, activity);
 
     const winEl = proc.element;
     proc.isFloating = true;
@@ -696,12 +711,11 @@ class SystemKernel {
 
     const titleEl = winEl.querySelector(".floating-title");
     if (titleEl) {
-      titleEl.textContent = `${proc.config.name} · ${ctx.label}`;
+      titleEl.textContent = `${proc.config.name} · ${activity.label}`;
     }
 
-    const iframeWin = winEl.querySelector("iframe")?.contentWindow;
-    iframeWin?.postMessage(
-      { source: "GLASS_OS", type: "FLOATING_MODE_ENTERED", payload: { appId, context: ctx } },
+    winEl.querySelector("iframe")?.contentWindow?.postMessage(
+      { source: "GLASS_OS", type: "RESTORE_ACTIVITY", payload: { appId, activity } },
       "*"
     );
 
@@ -710,12 +724,11 @@ class SystemKernel {
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
-  // Przywraca aplikację na pełny ekran z zapisanym miejscem/widokiem (bez ubijania procesu w tle)
   restoreFullscreenWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    const ctx = proc.currentContext || this.appContexts[appId] || { view: "menu", label: "Menu" };
-    this.saveAppContext(appId, ctx);
+    const activity = proc.activity || this.appActivity[appId] || { view: "menu", label: "Menu", state: null };
+    this.saveAppActivity(appId, activity);
 
     const winEl = proc.element;
     proc.isFloating = false;
@@ -725,9 +738,8 @@ class SystemKernel {
     this.resetWindowTransform(winEl);
     winEl.classList.add("active");
 
-    const iframeWin = winEl.querySelector("iframe")?.contentWindow;
-    iframeWin?.postMessage(
-      { source: "GLASS_OS", type: "RESTORE_CONTEXT", payload: { appId, context: ctx } },
+    winEl.querySelector("iframe")?.contentWindow?.postMessage(
+      { source: "GLASS_OS", type: "RESTORE_ACTIVITY", payload: { appId, activity } },
       "*"
     );
 
@@ -738,14 +750,14 @@ class SystemKernel {
 
   attachFloatingHandle(proc) {
     const { config, element: winEl } = proc;
-    const ctx = proc.currentContext || this.appContexts[config.id] || { view: "menu", label: "Menu" };
+    const activity = proc.activity || this.appActivity[config.id] || { view: "menu", label: "Menu", state: null };
     const handle = document.createElement("div");
     handle.className = "floating-handle";
     handle.innerHTML = `
-      <span class="floating-title">${config.name} · ${ctx.label}</span>
+      <span class="floating-title">${config.name} · ${activity.label}</span>
       <span class="floating-pill"></span>
       <span class="floating-actions">
-        <button type="button" class="floating-btn" title="Otwórz na pełnym ekranie">⤢</button>
+        <button type="button" class="floating-btn" title="Pełny ekran">⤢</button>
         <button type="button" class="floating-btn" title="Zamknij">×</button>
       </span>
     `;
@@ -806,13 +818,13 @@ class SystemKernel {
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const prevProc = this.processes.get(this.activeAppId);
-      const prevCtx = prevProc.currentContext || this.appContexts[this.activeAppId] || { view: "menu", label: "Menu" };
-      this.saveAppContext(this.activeAppId, prevCtx);
+      const prevAct = prevProc.activity || this.appActivity[this.activeAppId] || { view: "menu", label: "Menu", state: null };
+      this.saveAppActivity(this.activeAppId, prevAct);
       prevProc.element.classList.remove("active");
       this.resetWindowTransform(prevProc.element);
     }
 
-    const savedCtx = this.appContexts[appId] || { view: "menu", label: "Menu" };
+    const savedAct = this.appActivity[appId] || { view: "menu", label: "Menu", state: null };
 
     if (!this.processes.has(appId)) {
       const winEl = document.createElement("div");
@@ -829,7 +841,7 @@ class SystemKernel {
             type: "INIT_STATE",
             payload: {
               ...this.getSystemSnapshot(),
-              restoredContext: savedCtx
+              restoredActivity: savedAct
             }
           },
           "*"
@@ -844,21 +856,21 @@ class SystemKernel {
         element: winEl,
         openedAt: new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }),
         isFloating: false,
-        currentContext: savedCtx
+        activity: savedAct
       };
       this.attachFloatingHandle(proc);
       this.processes.set(appId, proc);
     }
 
     const target = this.processes.get(appId);
-    target.currentContext = savedCtx;
+    target.activity = savedAct;
     if (target.isFloating) {
       this.restoreFullscreenWindow(appId);
       return;
     }
 
     target.element.querySelector("iframe")?.contentWindow?.postMessage(
-      { source: "GLASS_OS", type: "RESTORE_CONTEXT", payload: { appId, context: savedCtx } },
+      { source: "GLASS_OS", type: "RESTORE_ACTIVITY", payload: { appId, activity: savedAct } },
       "*"
     );
 
@@ -872,16 +884,16 @@ class SystemKernel {
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
-  // Szybki ruch w górę: zapisuje aktualne miejsce (np. menu) i chowa aplikację na pulpit (proces zostaje żywy w tle)
+  // Zapisuje to, co robiłeś w aplikacji i chowa okno na pulpit (proces żyje w tle)
   returnHome() {
     this.closeRecents();
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const proc = this.processes.get(this.activeAppId);
-      const ctx = proc.currentContext || this.appContexts[this.activeAppId] || { view: "menu", label: "Menu" };
-      this.saveAppContext(this.activeAppId, ctx);
+      const act = proc.activity || this.appActivity[this.activeAppId] || { view: "menu", label: "Menu", state: null };
+      this.saveAppActivity(this.activeAppId, act);
 
       proc.element.querySelector("iframe")?.contentWindow?.postMessage(
-        { source: "GLASS_OS", type: "BACKGROUND_SAVED", payload: { appId: this.activeAppId, context: ctx } },
+        { source: "GLASS_OS", type: "BACKGROUND_SAVED", payload: { appId: this.activeAppId, activity: act } },
         "*"
       );
 
@@ -944,8 +956,8 @@ class SystemKernel {
 
     this.recentsEmpty.style.display = "none";
 
-    list.forEach(({ config, openedAt, currentContext }) => {
-      const ctx = currentContext || this.appContexts[config.id] || { view: "menu", label: "Menu" };
+    list.forEach(({ config, openedAt, activity }) => {
+      const act = activity || this.appActivity[config.id] || { view: "menu", label: "Menu", state: null };
       const card = document.createElement("div");
       card.className = "recent-card";
       card.innerHTML = `
@@ -954,11 +966,11 @@ class SystemKernel {
           <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
         </div>
         <div class="recent-card-body">
-          <div>Widok: <strong>${ctx.label}</strong></div>
+          <span class="recent-badge">${act.label}</span>
           <div>Uruchomiono: ${openedAt}</div>
           <div>W tle · Przesuń w górę, aby zamknąć</div>
         </div>
-        <div class="recent-card-foot">Kliknij, aby wrócić w to samo miejsce</div>
+        <div class="recent-card-foot">Kliknij, aby wrócić do pracy</div>
       `;
 
       card.addEventListener("click", (e) => {
@@ -1012,17 +1024,14 @@ class SystemKernel {
     });
   }
 
-  // Dolny pasek gestów stoi nieruchomo w miejscu.
-  // Szybki ruch w górę (< 260 ms) -> chowa/zamyka aplikację na pulpit i zapisuje miejsce (np. menu).
-  // Dłuższe przytrzymanie (>= 260 ms) i przeciągnięcie w górę -> po puszczeniu przełącza w pływające okno.
+  // Mechanika jak na początku: dolny pasek stoi w miejscu, okno reaguje na ruch w górę / przytrzymanie.
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
-    let startTime = 0;
     let currentX = 0;
     let currentY = 0;
     let tracking = false;
-    let longHoldReady = false;
+    let recentsArmed = false;
     let holdTimer = null;
 
     const getActiveWin = () =>
@@ -1032,7 +1041,7 @@ class SystemKernel {
 
     const resetBar = () => {
       tracking = false;
-      longHoldReady = false;
+      recentsArmed = false;
       clearTimeout(holdTimer);
     };
 
@@ -1054,10 +1063,9 @@ class SystemKernel {
       e.preventDefault();
       this.gestureBarZone.setPointerCapture(e.pointerId);
       tracking = true;
-      longHoldReady = false;
+      recentsArmed = false;
       startX = e.clientX;
       startY = e.clientY;
-      startTime = performance.now();
       currentX = e.clientX;
       currentY = e.clientY;
       clearTimeout(holdTimer);
@@ -1066,12 +1074,6 @@ class SystemKernel {
       if (winEl && !this.isRecentsOpen) {
         winEl.classList.add("dragging-gesture");
       }
-
-      holdTimer = setTimeout(() => {
-        if (tracking) {
-          longHoldReady = true;
-        }
-      }, 260);
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
@@ -1092,21 +1094,31 @@ class SystemKernel {
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
       }
+
+      if (dy < -24 && !recentsArmed) {
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          if (tracking) {
+            recentsArmed = true;
+          }
+        }, 250);
+      } else if (dy >= -24) {
+        clearTimeout(holdTimer);
+        recentsArmed = false;
+      }
     });
 
     const handleRelease = () => {
       if (!tracking) return;
       const totalDx = currentX - startX;
       const totalDy = currentY - startY;
-      const elapsed = performance.now() - startTime;
       const winEl = getActiveWin();
 
       if (totalDy < -45) {
-        const isLongHold = longHoldReady || elapsed >= 260;
-        if (isLongHold && this.activeAppId && !this.isRecentsOpen) {
-          this.enableFloatingWindow(this.activeAppId);
+        this.resetWindowTransform(winEl);
+        if (recentsArmed) {
+          this.openRecents();
         } else {
-          this.resetWindowTransform(winEl);
           this.returnHome();
         }
       } else {
