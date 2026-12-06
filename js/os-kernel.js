@@ -204,6 +204,7 @@ class SystemKernel {
     this.shell = document.getElementById("deviceShell");
     this.wallpaperImage = document.getElementById("wallpaperImage");
     this.brightnessLayer = document.getElementById("brightnessLayer");
+    this.statusBar = document.getElementById("statusBar");
     this.statusTime = document.getElementById("statusTime");
     this.batteryPct = document.getElementById("batteryPct");
     this.batteryFill = document.getElementById("batteryFill");
@@ -602,6 +603,13 @@ class SystemKernel {
     });
   }
 
+  resetWindowTransform(winEl) {
+    if (!winEl) return;
+    winEl.classList.remove("dragging-gesture");
+    winEl.style.transform = "";
+    winEl.style.borderRadius = "";
+  }
+
   launchApp(appId) {
     if (this.isLocked) return;
     const config = APPS_REGISTRY.find((item) => item.id === appId);
@@ -611,9 +619,8 @@ class SystemKernel {
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const prevWin = this.processes.get(this.activeAppId).element;
-      prevWin.classList.remove("active", "dragging-gesture");
-      prevWin.style.transform = "";
-      prevWin.style.borderRadius = "";
+      prevWin.classList.remove("active");
+      this.resetWindowTransform(prevWin);
     }
 
     if (!this.processes.has(appId)) {
@@ -642,9 +649,7 @@ class SystemKernel {
     }
 
     const target = this.processes.get(appId);
-    target.element.style.transform = "";
-    target.element.style.borderRadius = "";
-    target.element.classList.remove("dragging-gesture");
+    this.resetWindowTransform(target.element);
     requestAnimationFrame(() => {
       target.element.classList.add("active");
     });
@@ -658,9 +663,8 @@ class SystemKernel {
     this.closeRecents();
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const winEl = this.processes.get(this.activeAppId).element;
-      winEl.classList.remove("active", "dragging-gesture");
-      winEl.style.transform = "";
-      winEl.style.borderRadius = "";
+      winEl.classList.remove("active");
+      this.resetWindowTransform(winEl);
     }
     this.activeAppId = null;
     this.homeScreen.classList.remove("dimmed");
@@ -781,6 +785,8 @@ class SystemKernel {
     });
   }
 
+  // Domyślne zachowanie dla każdej aplikacji: pasek stanu stoi w miejscu,
+  // a okno aplikacji podąża płynnie za kursorem/palcem w pełnym ruchu (w tym "kółka").
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -841,20 +847,21 @@ class SystemKernel {
 
       const dx = currentX - startX;
       const dy = currentY - startY;
-      const clampedUp = Math.min(0, dy);
-      const progress = Math.min(1, Math.abs(clampedUp) / 180);
+      const upwardTravel = Math.max(0, -dy);
+      const progress = Math.min(1, upwardTravel / 180);
 
-      this.gestureBarIndicator.style.transform = `translate3d(${dx * 0.25}px, ${clampedUp * 0.28}px, 0)`;
+      this.gestureBarIndicator.style.transform = `translate3d(${dx * 0.25}px, ${Math.min(0, dy) * 0.28}px, 0)`;
 
       const winEl = getActiveWin();
       if (winEl && !this.isRecentsOpen) {
-        const scale = Math.max(0.58, 1 - progress * 0.34);
-        const radius = Math.round(progress * 36);
-        winEl.style.transform = `translate3d(${dx * 0.72}px, ${clampedUp * 0.78}px, 0) scale(${scale.toFixed(3)})`;
+        const scale = Math.max(0.54, 1 - progress * 0.36);
+        const radius = Math.round(progress * 38);
+        const tiltDeg = Math.max(-10, Math.min(10, dx * 0.04));
+        winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
       }
 
-      if (clampedUp < -24 && !recentsArmed) {
+      if (dy < -24 && !recentsArmed) {
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           if (tracking) {
@@ -862,7 +869,7 @@ class SystemKernel {
             this.gestureBarIndicator.classList.add("armed-recents");
           }
         }, 250);
-      } else if (clampedUp >= -24) {
+      } else if (dy >= -24) {
         clearTimeout(holdTimer);
         recentsArmed = false;
         this.gestureBarIndicator.classList.remove("armed-recents");
@@ -876,11 +883,7 @@ class SystemKernel {
       const winEl = getActiveWin();
 
       if (totalDy < -45) {
-        if (winEl) {
-          winEl.classList.remove("dragging-gesture");
-          winEl.style.transform = "";
-          winEl.style.borderRadius = "";
-        }
+        this.resetWindowTransform(winEl);
         if (recentsArmed) {
           this.openRecents();
         } else {
