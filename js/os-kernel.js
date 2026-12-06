@@ -8,10 +8,10 @@ const DEFAULT_SETTINGS = {
   virtualWifi: true,
   virtualBluetooth: false,
   securityType: "none",   // "none" | "pattern" | "pin"
-  securitySecret: ""      // np. "0-1-2-5-8" dla wzoru lub "1234" dla PIN
+  securitySecret: "",     // np. "0-1-2-5-8" dla wzoru lub "1234" dla PIN
+  wallpaper: null         // null | "WallPapers/Tapeta1.png" | "WallPapers/Tapeta2.png" | "WallPapers/Tapeta3.png"
 };
 
-// Wzór blokady 3x3 obsługujący płynne przeciąganie (bez klikania pojedynczych kropek)
 class PatternPad {
   constructor(container, { onComplete } = {}) {
     this.container = container;
@@ -198,6 +198,7 @@ class SystemKernel {
 
   bindDOM() {
     this.shell = document.getElementById("deviceShell");
+    this.wallpaperImage = document.getElementById("wallpaperImage");
     this.brightnessLayer = document.getElementById("brightnessLayer");
     this.statusTime = document.getElementById("statusTime");
     this.batteryPct = document.getElementById("batteryPct");
@@ -279,7 +280,38 @@ class SystemKernel {
     this.broadcastToApps("SETTINGS_UPDATED", this.getSystemSnapshot());
   }
 
+  applyWallpaper() {
+    if (!this.wallpaperImage) return;
+    const allowed = [
+      "WallPapers/Tapeta1.png",
+      "WallPapers/Tapeta2.png",
+      "WallPapers/Tapeta3.png"
+    ];
+    const target = this.settings.wallpaper;
+
+    if (!target || !allowed.includes(target)) {
+      this.wallpaperImage.classList.remove("visible");
+      this.wallpaperImage.removeAttribute("src");
+      return;
+    }
+
+    const probe = new Image();
+    probe.onload = () => {
+      if (this.settings.wallpaper === target) {
+        this.wallpaperImage.src = target;
+        this.wallpaperImage.classList.add("visible");
+      }
+    };
+    probe.onerror = () => {
+      this.wallpaperImage.classList.remove("visible");
+      this.wallpaperImage.removeAttribute("src");
+    };
+    probe.src = target;
+  }
+
   applySystemSettings() {
+    this.applyWallpaper();
+
     const brightness = Math.max(25, Math.min(100, Number(this.settings.brightness) || 100));
     const overlayOpacity = (100 - brightness) / 108;
     this.brightnessLayer.style.opacity = overlayOpacity.toFixed(3);
@@ -557,7 +589,6 @@ class SystemKernel {
     });
   }
 
-  // Ogólny menedżer procesów
   launchApp(appId) {
     if (this.isLocked) return;
     const config = APPS_REGISTRY.find((item) => item.id === appId);
@@ -728,7 +759,6 @@ class SystemKernel {
     });
   }
 
-  // Dolny pasek gestów w stylu Redmi / HyperOS
   initBottomBarGesture() {
     let startY = 0;
     let currentY = 0;
@@ -761,7 +791,6 @@ class SystemKernel {
       const dy = Math.max(-90, Math.min(0, currentY - startY));
       this.gestureBarIndicator.style.transform = `translateY(${dy * 0.28}px)`;
 
-      // Po przeciągnięciu w górę i zatrzymaniu (pauzie) uzbraja widok ostatnich aplikacji
       if (dy < -24 && !recentsArmed) {
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
