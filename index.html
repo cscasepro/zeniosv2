@@ -14,15 +14,15 @@
       <div class="glass-orb orb-b"></div>
     </div>
 
-    <!-- Nakładka jasności / przyciemnienia sterowana z Ustawień -->
+    <!-- Warstwa jasności ekranu -->
     <div class="brightness-layer" id="brightnessLayer"></div>
 
     <!-- Pasek stanu: po lewej godzina, po prawej bateria -->
     <header class="status-bar" id="statusBar">
       <span class="status-time" id="statusTime">00:00</span>
       <div class="status-battery" id="statusBattery" aria-label="Bateria">
-        <span class="battery-pct" id="batteryPct">--%</span>
-        <span class="battery-icon" id="batteryIcon">
+        <span class="battery-pct" id="batteryPct">—</span>
+        <span class="battery-icon">
           <span class="battery-body">
             <span class="battery-fill" id="batteryFill"></span>
           </span>
@@ -33,25 +33,38 @@
 
     <!-- Ekran blokady -->
     <section class="lock-screen" id="lockScreen">
-      <div class="lock-header">
-        <div class="lock-clock" id="lockClock">00:00</div>
-        <div class="lock-date" id="lockDate"></div>
+      <div class="lock-main-stage" id="lockMainStage">
+        <div class="lock-header">
+          <div class="lock-clock" id="lockClock">00:00</div>
+          <div class="lock-date" id="lockDate"></div>
+        </div>
+        <div class="lock-bottom">
+          <div class="lock-pill" id="lockStatusPill">Przesuń w górę, aby odblokować</div>
+        </div>
       </div>
 
-      <div class="lock-bottom">
-        <div class="lock-pill" id="lockStatusPill">Przesuń w górę, aby odblokować</div>
+      <!-- Ekran wpisywania wzoru / PIN-u na ekranie blokady -->
+      <div class="lock-auth-stage hidden" id="lockAuthStage">
+        <div class="auth-header">
+          <div class="auth-title" id="lockAuthTitle">Narysuj wzór odblokowania</div>
+          <div class="auth-subtitle" id="lockAuthSubtitle">Połącz co najmniej 4 punkty</div>
+        </div>
+
+        <div class="auth-body" id="lockAuthBody"></div>
+
+        <button type="button" class="auth-cancel-btn" id="lockAuthCancel">Wróć</button>
       </div>
     </section>
 
-    <!-- Ekran główny (tylko zarejestrowane aplikacje) -->
+    <!-- Ekran główny -->
     <main class="home-screen" id="homeScreen">
       <div class="app-grid" id="appGrid"></div>
     </main>
 
-    <!-- Kontener aktywnych i otwartych w tle aplikacji -->
+    <!-- Warstwa procesów uruchomionych aplikacji -->
     <section class="processes-layer" id="processesLayer"></section>
 
-    <!-- Ekran ostatnich aplikacji (tylko faktycznie otwarte) -->
+    <!-- Ekran ostatnich aplikacji (tylko otwarte przez użytkownika) -->
     <section class="recents-screen" id="recentsScreen">
       <div class="recents-top">
         <span class="recents-title">Ostatnie aplikacje</span>
