@@ -610,7 +610,10 @@ class SystemKernel {
     this.closeRecents();
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
-      this.processes.get(this.activeAppId).element.classList.remove("active");
+      const prevWin = this.processes.get(this.activeAppId).element;
+      prevWin.classList.remove("active", "dragging-gesture");
+      prevWin.style.transform = "";
+      prevWin.style.borderRadius = "";
     }
 
     if (!this.processes.has(appId)) {
@@ -639,6 +642,9 @@ class SystemKernel {
     }
 
     const target = this.processes.get(appId);
+    target.element.style.transform = "";
+    target.element.style.borderRadius = "";
+    target.element.classList.remove("dragging-gesture");
     requestAnimationFrame(() => {
       target.element.classList.add("active");
     });
@@ -651,7 +657,10 @@ class SystemKernel {
   returnHome() {
     this.closeRecents();
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
-      this.processes.get(this.activeAppId).element.classList.remove("active");
+      const winEl = this.processes.get(this.activeAppId).element;
+      winEl.classList.remove("active", "dragging-gesture");
+      winEl.style.transform = "";
+      winEl.style.borderRadius = "";
     }
     this.activeAppId = null;
     this.homeScreen.classList.remove("dimmed");
@@ -773,11 +782,18 @@ class SystemKernel {
   }
 
   initBottomBarGesture() {
+    let startX = 0;
     let startY = 0;
+    let currentX = 0;
     let currentY = 0;
     let tracking = false;
     let recentsArmed = false;
     let holdTimer = null;
+
+    const getActiveWin = () =>
+      this.activeAppId && this.processes.has(this.activeAppId)
+        ? this.processes.get(this.activeAppId).element
+        : null;
 
     const resetBar = () => {
       tracking = false;
@@ -787,24 +803,58 @@ class SystemKernel {
       this.gestureBarIndicator.classList.remove("armed-recents");
     };
 
+    const snapBackActiveWin = (winEl) => {
+      if (!winEl) return;
+      winEl.classList.remove("dragging-gesture");
+      winEl.style.transform = "translate3d(0, 0, 0) scale(1)";
+      winEl.style.borderRadius = "0px";
+      setTimeout(() => {
+        if (!winEl.classList.contains("dragging-gesture")) {
+          winEl.style.transform = "";
+          winEl.style.borderRadius = "";
+        }
+      }, 240);
+    };
+
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
       if (this.isLocked) return;
       e.preventDefault();
       this.gestureBarZone.setPointerCapture(e.pointerId);
       tracking = true;
       recentsArmed = false;
+      startX = e.clientX;
       startY = e.clientY;
+      currentX = e.clientX;
       currentY = e.clientY;
       clearTimeout(holdTimer);
+
+      const winEl = getActiveWin();
+      if (winEl && !this.isRecentsOpen) {
+        winEl.classList.add("dragging-gesture");
+      }
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
       if (!tracking) return;
+      currentX = e.clientX;
       currentY = e.clientY;
-      const dy = Math.max(-90, Math.min(0, currentY - startY));
-      this.gestureBarIndicator.style.transform = `translateY(${dy * 0.28}px)`;
 
-      if (dy < -24 && !recentsArmed) {
+      const dx = currentX - startX;
+      const dy = currentY - startY;
+      const clampedUp = Math.min(0, dy);
+      const progress = Math.min(1, Math.abs(clampedUp) / 180);
+
+      this.gestureBarIndicator.style.transform = `translate3d(${dx * 0.25}px, ${clampedUp * 0.28}px, 0)`;
+
+      const winEl = getActiveWin();
+      if (winEl && !this.isRecentsOpen) {
+        const scale = Math.max(0.58, 1 - progress * 0.34);
+        const radius = Math.round(progress * 36);
+        winEl.style.transform = `translate3d(${dx * 0.72}px, ${clampedUp * 0.78}px, 0) scale(${scale.toFixed(3)})`;
+        winEl.style.borderRadius = `${radius}px`;
+      }
+
+      if (clampedUp < -24 && !recentsArmed) {
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           if (tracking) {
@@ -812,7 +862,7 @@ class SystemKernel {
             this.gestureBarIndicator.classList.add("armed-recents");
           }
         }, 250);
-      } else if (dy >= -24) {
+      } else if (clampedUp >= -24) {
         clearTimeout(holdTimer);
         recentsArmed = false;
         this.gestureBarIndicator.classList.remove("armed-recents");
@@ -821,16 +871,26 @@ class SystemKernel {
 
     const handleRelease = () => {
       if (!tracking) return;
+      const totalDx = currentX - startX;
       const totalDy = currentY - startY;
+      const winEl = getActiveWin();
 
-      if (totalDy < -28) {
+      if (totalDy < -45) {
+        if (winEl) {
+          winEl.classList.remove("dragging-gesture");
+          winEl.style.transform = "";
+          winEl.style.borderRadius = "";
+        }
         if (recentsArmed) {
           this.openRecents();
         } else {
           this.returnHome();
         }
-      } else if (this.isRecentsOpen && Math.abs(totalDy) < 10) {
-        this.closeRecents();
+      } else {
+        snapBackActiveWin(winEl);
+        if (this.isRecentsOpen && Math.hypot(totalDx, totalDy) < 12) {
+          this.closeRecents();
+        }
       }
 
       resetBar();
