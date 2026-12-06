@@ -7,19 +7,23 @@
   <style>
     :root {
       --bg: #050608;
-      --card: rgba(24, 26, 33, 0.64);
-      --card-hover: rgba(36, 40, 50, 0.82);
-      --border: rgba(255, 255, 255, 0.15);
-      --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      --bar-opacity: 0.62;
+      --bar-blur: 24px;
+      --bar-saturate: 145%;
+      --bar-specular: 0.24;
+
+      --card: rgba(24, 26, 33, var(--bar-opacity));
+      --card-hover: rgba(38, 42, 54, min(0.95, calc(var(--bar-opacity) + 0.16)));
+      --border: rgba(255, 255, 255, calc(0.08 + var(--bar-specular) * 0.35));
+      --highlight: inset 0 1px 0 rgba(255, 255, 255, var(--bar-specular));
       --divider: rgba(255, 255, 255, 0.08);
       --text: #f5f7fa;
-      --muted: rgba(245, 247, 250, 0.58);
+      --muted: rgba(245, 247, 250, 0.62);
       --blue: #0a84ff;
       --green: #30d158;
       --orange: #ff9f0a;
       --red: #ff453a;
       --slate: #636366;
-      --glass-blur: 24px;
     }
 
     * {
@@ -45,9 +49,7 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: rgba(5, 6, 8, 0.72);
-      backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+      background: transparent;
     }
 
     .top-header {
@@ -62,6 +64,7 @@
       font-size: 26px;
       font-weight: 700;
       letter-spacing: -0.5px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
     }
 
     .sub-header {
@@ -70,6 +73,9 @@
       align-items: center;
       gap: 10px;
       border-bottom: 1px solid var(--divider);
+      background: rgba(8, 10, 14, calc(var(--bar-opacity) * 0.75));
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
     }
 
     .back-btn {
@@ -78,6 +84,7 @@
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--card);
+      box-shadow: var(--highlight);
       color: var(--text);
       font-size: 18px;
       cursor: pointer;
@@ -102,11 +109,15 @@
     }
 
     .group-card {
-      background: var(--card);
-      backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, calc(var(--bar-specular) * 0.22)),
+        transparent 45%
+      ), var(--card);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       border: 1px solid var(--border);
-      box-shadow: var(--highlight);
+      box-shadow: var(--highlight), 0 8px 24px rgba(0, 0, 0, 0.35);
       border-radius: 22px;
       margin-bottom: 14px;
       overflow: hidden;
@@ -204,7 +215,6 @@
       line-height: 1;
     }
 
-    /* Przełącznik */
     .switch {
       position: relative;
       width: 44px;
@@ -238,7 +248,6 @@
       transform: translateX(18px);
     }
 
-    /* Szklany suwak kapsułowy (jak w HyperOS) */
     .glass-slider-block {
       padding: 16px;
       display: flex;
@@ -266,7 +275,7 @@
       height: 44px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--border);
       box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
       overflow: hidden;
       touch-action: none;
@@ -279,7 +288,11 @@
       left: 0;
       bottom: 0;
       width: 100%;
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.44));
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.2),
+        rgba(255, 255, 255, calc(0.22 + var(--bar-specular) * 0.6))
+      );
       border-right: 1px solid rgba(255, 255, 255, 0.45);
       pointer-events: none;
     }
@@ -296,7 +309,29 @@
       opacity: 0.9;
     }
 
-    /* Siatka tapet */
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 14px 14px;
+    }
+
+    .preset-btn {
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn:active {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
     .wallpaper-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -356,7 +391,6 @@
       cursor: pointer;
     }
 
-    /* Pasek wyszukiwania na dole */
     .bottom-search-bar {
       position: absolute;
       left: 16px;
@@ -364,9 +398,13 @@
       bottom: 10px;
       height: 44px;
       border-radius: 999px;
-      background: rgba(28, 31, 39, 0.78);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, calc(var(--bar-specular) * 0.25)),
+        transparent 60%
+      ), rgba(28, 31, 39, var(--bar-opacity));
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       border: 1px solid var(--border);
       box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.65);
       display: flex;
@@ -388,7 +426,6 @@
       color: var(--muted);
     }
 
-    /* Modal potwierdzenia i wprowadzania wzoru/PIN */
     .modal-backdrop {
       position: absolute;
       inset: 0;
@@ -493,7 +530,6 @@
       color: #ffffff;
     }
 
-    /* Wzór 3x3 w ustawieniach i modalu */
     .pattern-box {
       position: relative;
       width: 234px;
@@ -543,7 +579,6 @@
       box-shadow: 0 0 0 7px rgba(255, 69, 58, 0.22);
     }
 
-    /* PIN w ustawieniach i modalu */
     .pin-dots {
       display: flex;
       justify-content: center;
@@ -658,17 +693,30 @@
           </button>
         </div>
 
-        <!-- Grupa 2: Ekran, tapety, zabezpieczenia, system -->
+        <!-- Grupa 2: Ekran, paski Liquid Glass, tapety, zabezpieczenia, system -->
         <div class="group-card">
           <button type="button" class="row clickable" data-open="display">
             <div class="row-left">
               <span class="icon-badge b-blue">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
               </span>
-              <span class="row-title">Ekran i Liquid Glass</span>
+              <span class="row-title">Ekran i jasność</span>
             </div>
             <div class="row-right">
               <span id="valBrightness">100%</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="glassbars">
+            <div class="row-left">
+              <span class="icon-badge b-blue">
+                <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+              </span>
+              <span class="row-title">Paski i Liquid Glass</span>
+            </div>
+            <div class="row-right">
+              <span id="valBarGlass">24px</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -846,11 +894,11 @@
       </div>
     </div>
 
-    <!-- Podstrona: Ekran i Liquid Glass -->
+    <!-- Podstrona: Ekran i jasność -->
     <div id="page-display" class="hidden" style="display:flex;flex-direction:column;height:100%;">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Ekran i Liquid Glass</span>
+        <span class="sub-title">Ekran i jasność</span>
       </div>
       <div class="scroll-area">
         <div class="group-card">
@@ -864,19 +912,6 @@
               <svg class="pill-slider-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="4"></circle>
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-              </svg>
-            </div>
-          </div>
-
-          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
-            <div class="glass-slider-head">
-              <span>Rozmycie Liquid Glass</span>
-              <span class="glass-slider-val" id="blurLabel">24px</span>
-            </div>
-            <div class="pill-slider" id="sliderBlur" data-min="0" data-max="44">
-              <div class="pill-slider-fill" id="fillBlur"></div>
-              <svg class="pill-slider-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
               </svg>
             </div>
           </div>
@@ -896,6 +931,65 @@
       </div>
     </div>
 
+    <!-- Podstrona: Paski i Liquid Glass -->
+    <div id="page-glassbars" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Paski i Liquid Glass</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="glass-slider-block">
+            <div class="glass-slider-head">
+              <span>Przezroczystość pasków</span>
+              <span class="glass-slider-val" id="barOpacityLabel">62%</span>
+            </div>
+            <div class="pill-slider" id="sliderBarOpacity" data-min="15" data-max="92">
+              <div class="pill-slider-fill" id="fillBarOpacity"></div>
+            </div>
+          </div>
+
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head">
+              <span>Rozmycie szkła pasków</span>
+              <span class="glass-slider-val" id="barBlurLabel">24px</span>
+            </div>
+            <div class="pill-slider" id="sliderBarBlur" data-min="0" data-max="48">
+              <div class="pill-slider-fill" id="fillBarBlur"></div>
+            </div>
+          </div>
+
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head">
+              <span>Nasycenie kolorów szkła</span>
+              <span class="glass-slider-val" id="barSaturateLabel">145%</span>
+            </div>
+            <div class="pill-slider" id="sliderBarSaturate" data-min="100" data-max="220">
+              <div class="pill-slider-fill" id="fillBarSaturate"></div>
+            </div>
+          </div>
+
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head">
+              <span>Połysk krawędzi Liquid Glass</span>
+              <span class="glass-slider-val" id="barSpecularLabel">24%</span>
+            </div>
+            <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100">
+              <div class="pill-slider-fill" id="fillBarSpecular"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="preset-row">
+            <button type="button" class="preset-btn" id="presetClearGlass">Przejrzyste szkło</button>
+            <button type="button" class="preset-btn" id="presetFrostedGlass">Rozmyte glass</button>
+            <button type="button" class="preset-btn" id="presetDarkMatte">Ciemne matowe</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Podstrona: Tapety -->
     <div id="page-wallpaper" class="hidden" style="display:flex;flex-direction:column;height:100%;">
       <div class="sub-header">
@@ -906,14 +1000,14 @@
         <div class="group-card">
           <div class="wallpaper-grid" id="wallpaperGrid"></div>
           <div class="note-box">
-            Ładuje pliki z folderu WallPapers/ (Tapeta1.png, Tapeta2.png, Tapeta3.png)[cite: 3].
+            Ładuje pliki z folderu WallPapers/ (Tapeta1.png, Tapeta2.png, Tapeta3.png).
           </div>
         </div>
         <button type="button" class="danger-btn" id="btnClearWallpaper">Usuń tapetę (tło systemowe)</button>
       </div>
     </div>
 
-    <!-- Podstrona: Hasło i bezpieczeństwo (Wzór / PIN jak w Redmi) -->
+    <!-- Podstrona: Hasło i bezpieczeństwo -->
     <div id="page-security" class="hidden" style="display:flex;flex-direction:column;height:100%;">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
@@ -1030,6 +1124,7 @@
       network: document.getElementById("page-network"),
       battery: document.getElementById("page-battery"),
       display: document.getElementById("page-display"),
+      glassbars: document.getElementById("page-glassbars"),
       wallpaper: document.getElementById("page-wallpaper"),
       security: document.getElementById("page-security"),
       time: document.getElementById("page-time"),
@@ -1429,6 +1524,12 @@
       sliderEl.addEventListener("pointercancel", stop);
     }
 
+    function setSliderVisual(val, min, max, fillEl, labelEl, suffix) {
+      const ratio = (val - min) / (max - min);
+      fillEl.style.width = `${Math.max(0, Math.min(100, ratio * 100))}%`;
+      if (labelEl) labelEl.textContent = `${val}${suffix}`;
+    }
+
     function renderWallpaperPicker(currentPath) {
       const grid = document.getElementById("wallpaperGrid");
       if (!grid) return;
@@ -1482,7 +1583,15 @@
       latestSnapshot = snap;
       const { settings, battery, network, runningApps } = snap;
 
-      document.documentElement.style.setProperty("--glass-blur", `${settings.glassBlur}px`);
+      const barOpacityVal = Number(settings.barGlassOpacity ?? 62);
+      const barBlurVal = Number(settings.barGlassBlur ?? 24);
+      const barSatVal = Number(settings.barGlassSaturate ?? 145);
+      const barSpecVal = Number(settings.barGlassSpecular ?? 24);
+
+      document.documentElement.style.setProperty("--bar-opacity", String(barOpacityVal / 100));
+      document.documentElement.style.setProperty("--bar-blur", `${barBlurVal}px`);
+      document.documentElement.style.setProperty("--bar-saturate", `${barSatVal}%`);
+      document.documentElement.style.setProperty("--bar-specular", String(barSpecVal / 100));
 
       document.getElementById("valWifi").textContent = network.online ? "Połączono" : "Brak sieci";
       document.getElementById("valBluetooth").textContent = settings.virtualBluetooth ? "Wł." : "Wył.";
@@ -1505,13 +1614,20 @@
       }
 
       document.getElementById("valBrightness").textContent = `${settings.brightness}%`;
-      document.getElementById("brightnessLabel").textContent = `${settings.brightness}%`;
-      const bRatio = (settings.brightness - 25) / (100 - 25);
-      document.getElementById("fillBrightness").style.width = `${Math.max(0, Math.min(100, bRatio * 100))}%`;
+      setSliderVisual(
+        settings.brightness,
+        25,
+        100,
+        document.getElementById("fillBrightness"),
+        document.getElementById("brightnessLabel"),
+        "%"
+      );
 
-      document.getElementById("blurLabel").textContent = `${settings.glassBlur}px`;
-      const blurRatio = settings.glassBlur / 44;
-      document.getElementById("fillBlur").style.width = `${Math.max(0, Math.min(100, blurRatio * 100))}%`;
+      document.getElementById("valBarGlass").textContent = `${barBlurVal}px`;
+      setSliderVisual(barOpacityVal, 15, 92, document.getElementById("fillBarOpacity"), document.getElementById("barOpacityLabel"), "%");
+      setSliderVisual(barBlurVal, 0, 48, document.getElementById("fillBarBlur"), document.getElementById("barBlurLabel"), "px");
+      setSliderVisual(barSatVal, 100, 220, document.getElementById("fillBarSaturate"), document.getElementById("barSaturateLabel"), "%");
+      setSliderVisual(barSpecVal, 0, 100, document.getElementById("fillBarSpecular"), document.getElementById("barSpecularLabel"), "%");
 
       const activeWp = WALLPAPERS.find((w) => w.path === settings.wallpaper);
       document.getElementById("valWallpaper").textContent = activeWp ? activeWp.label : "Domyślna";
@@ -1566,13 +1682,68 @@
     );
 
     bindPillSlider(
-      document.getElementById("sliderBlur"),
-      document.getElementById("fillBlur"),
+      document.getElementById("sliderBarOpacity"),
+      document.getElementById("fillBarOpacity"),
       (val) => {
-        document.getElementById("blurLabel").textContent = `${val}px`;
-        sendSettingPatch({ glassBlur: val });
+        document.getElementById("barOpacityLabel").textContent = `${val}%`;
+        sendSettingPatch({ barGlassOpacity: val });
       }
     );
+
+    bindPillSlider(
+      document.getElementById("sliderBarBlur"),
+      document.getElementById("fillBarBlur"),
+      (val) => {
+        document.getElementById("barBlurLabel").textContent = `${val}px`;
+        document.getElementById("valBarGlass").textContent = `${val}px`;
+        sendSettingPatch({ barGlassBlur: val });
+      }
+    );
+
+    bindPillSlider(
+      document.getElementById("sliderBarSaturate"),
+      document.getElementById("fillBarSaturate"),
+      (val) => {
+        document.getElementById("barSaturateLabel").textContent = `${val}%`;
+        sendSettingPatch({ barGlassSaturate: val });
+      }
+    );
+
+    bindPillSlider(
+      document.getElementById("sliderBarSpecular"),
+      document.getElementById("fillBarSpecular"),
+      (val) => {
+        document.getElementById("barSpecularLabel").textContent = `${val}%`;
+        sendSettingPatch({ barGlassSpecular: val });
+      }
+    );
+
+    document.getElementById("presetClearGlass").addEventListener("click", () => {
+      sendSettingPatch({
+        barGlassOpacity: 26,
+        barGlassBlur: 12,
+        barGlassSaturate: 165,
+        barGlassSpecular: 55
+      });
+    });
+
+    document.getElementById("presetFrostedGlass").addEventListener("click", () => {
+      sendSettingPatch({
+        barGlassOpacity: 48,
+        barGlassBlur: 38,
+        barGlassSaturate: 195,
+        barGlassSpecular: 45
+      });
+    });
+
+    document.getElementById("presetDarkMatte").addEventListener("click", () => {
+      sendSettingPatch({
+        barGlassOpacity: 84,
+        barGlassBlur: 18,
+        barGlassSaturate: 120,
+        barGlassSpecular: 14
+      });
+    });
 
     document.getElementById("btnClearWallpaper").addEventListener("click", () => {
       sendSettingPatch({ wallpaper: null });
