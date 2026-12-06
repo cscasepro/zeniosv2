@@ -1,18 +1,176 @@
 const DEFAULT_SETTINGS = {
-  brightness: 100,        // 30 - 100 (%)
-  glassBlur: 24,          // 0 - 40 (px)
+  brightness: 100,        // 25 - 100 (%)
+  glassBlur: 24,          // 0 - 44 (px)
   animations: true,       // true / false
   hour24: true,           // true / false
   lockOnStart: true,      // true / false
   focusMode: false,       // true / false
-  virtualWifi: true,      // stan przełącznika w systemie (nie steruje sprzętem OS)
-  virtualBluetooth: false // stan przełącznika w systemie (nie steruje sprzętem OS)
+  virtualWifi: true,
+  virtualBluetooth: false,
+  securityType: "none",   // "none" | "pattern" | "pin"
+  securitySecret: ""      // np. "0-1-2-5-8" dla wzoru lub "1234" dla PIN
 };
+
+// Wzór blokady 3x3 obsługujący płynne przeciąganie (bez klikania pojedynczych kropek)
+class PatternPad {
+  constructor(container, { onComplete } = {}) {
+    this.container = container;
+    this.onComplete = onComplete;
+    this.nodes = [];
+    this.selected = [];
+    this.dragging = false;
+    this.pointerPos = null;
+    this.build();
+  }
+
+  build() {
+    this.container.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "pattern-box";
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "pattern-svg");
+    svg.setAttribute("viewBox", "0 0 264 264");
+    this.svg = svg;
+
+    const grid = document.createElement("div");
+    grid.className = "pattern-grid";
+
+    for (let i = 0; i < 9; i++) {
+      const node = document.createElement("div");
+      node.className = "pattern-node";
+      node.dataset.index = String(i);
+      const dot = document.createElement("div");
+      dot.className = "pattern-dot";
+      node.appendChild(dot);
+      grid.appendChild(node);
+      this.nodes.push(node);
+    }
+
+    box.appendChild(svg);
+    box.appendChild(grid);
+    this.container.appendChild(box);
+    this.box = box;
+
+    box.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      box.setPointerCapture(e.pointerId);
+      this.clearState();
+      this.dragging = true;
+      this.handlePointer(e);
+    });
+
+    box.addEventListener("pointermove", (e) => {
+      if (!this.dragging) return;
+      this.handlePointer(e);
+    });
+
+    const finish = () => {
+      if (!this.dragging) return;
+      this.dragging = false;
+      this.pointerPos = null;
+      this.drawLines();
+      if (this.selected.length > 0 && typeof this.onComplete === "function") {
+        this.onComplete(this.selected.join("-"), this.selected.length);
+      }
+    };
+
+    box.addEventListener("pointerup", finish);
+    box.addEventListener("pointercancel", finish);
+  }
+
+  getNodeCenter(idx) {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    return {
+      x: 44 + col * 88,
+      y: 44 + row * 88
+    };
+  }
+
+  getIntermediateNode(a, b) {
+    const r1 = Math.floor(a / 3), c1 = a % 3;
+    const r2 = Math.floor(b / 3), c2 = b % 3;
+    if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) {
+      const mid = ((r1 + r2) / 2) * 3 + (c1 + c2) / 2;
+      if (mid !== a && mid !== b) return mid;
+    }
+    return null;
+  }
+
+  activateNode(idx) {
+    if (this.selected.includes(idx)) return;
+    if (this.selected.length > 0) {
+      const prev = this.selected[this.selected.length - 1];
+      const mid = this.getIntermediateNode(prev, idx);
+      if (mid !== null && !this.selected.includes(mid)) {
+        this.selected.push(mid);
+        this.nodes[mid].classList.add("active");
+      }
+    }
+    this.selected.push(idx);
+    this.nodes[idx].classList.add("active");
+  }
+
+  handlePointer(e) {
+    const rect = this.box.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 264;
+    const y = ((e.clientY - rect.top) / rect.height) * 264;
+    this.pointerPos = { x, y };
+
+    for (let i = 0; i < 9; i++) {
+      const c = this.getNodeCenter(i);
+      const dist = Math.hypot(x - c.x, y - c.y);
+      if (dist <= 28) {
+        this.activateNode(i);
+      }
+    }
+    this.drawLines();
+  }
+
+  drawLines(isError = false) {
+    this.svg.innerHTML = "";
+    if (this.selected.length === 0) return;
+
+    const strokeColor = isError ? "#ff453a" : "#0a84ff";
+    const points = this.selected.map((idx) => this.getNodeCenter(idx));
+    if (this.dragging && this.pointerPos) {
+      points.push(this.pointerPos);
+    }
+
+    for (let i = 0; i < points.length - 1; i++) {
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", String(points[i].x));
+      line.setAttribute("y1", String(points[i].y));
+      line.setAttribute("x2", String(points[i + 1].x));
+      line.setAttribute("y2", String(points[i + 1].y));
+      line.setAttribute("stroke", strokeColor);
+      line.setAttribute("stroke-width", "5");
+      line.setAttribute("stroke-linecap", "round");
+      this.svg.appendChild(line);
+    }
+  }
+
+  showError() {
+    this.nodes.forEach((n) => {
+      if (n.classList.contains("active")) n.classList.add("error");
+    });
+    this.drawLines(true);
+    setTimeout(() => this.clearState(), 550);
+  }
+
+  clearState() {
+    this.selected = [];
+    this.pointerPos = null;
+    this.svg.innerHTML = "";
+    this.nodes.forEach((n) => n.classList.remove("active", "error"));
+  }
+}
 
 class SystemKernel {
   constructor() {
     this.settings = this.loadSettings();
-    this.processes = new Map(); // tylko otwarte aplikacje: appId -> { config, element, openedAt }
+    this.processes = new Map();
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
     this.isRecentsOpen = false;
@@ -23,6 +181,7 @@ class SystemKernel {
     };
 
     this.bindDOM();
+    this.bindAppMessages();
     this.applySystemSettings();
     this.renderHomeScreen();
     this.startClock();
@@ -45,6 +204,12 @@ class SystemKernel {
     this.batteryFill = document.getElementById("batteryFill");
 
     this.lockScreen = document.getElementById("lockScreen");
+    this.lockMainStage = document.getElementById("lockMainStage");
+    this.lockAuthStage = document.getElementById("lockAuthStage");
+    this.lockAuthTitle = document.getElementById("lockAuthTitle");
+    this.lockAuthSubtitle = document.getElementById("lockAuthSubtitle");
+    this.lockAuthBody = document.getElementById("lockAuthBody");
+    this.lockAuthCancel = document.getElementById("lockAuthCancel");
     this.lockClock = document.getElementById("lockClock");
     this.lockDate = document.getElementById("lockDate");
     this.lockStatusPill = document.getElementById("lockStatusPill");
@@ -62,6 +227,22 @@ class SystemKernel {
     this.gestureBarIndicator = document.getElementById("gestureBarIndicator");
 
     this.clearAllRecentsBtn.addEventListener("click", () => this.terminateAllProcesses());
+    this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
+  }
+
+  bindAppMessages() {
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data || data.source !== "SETTINGS_APP") return;
+
+      if (data.type === "UPDATE_SETTINGS") {
+        this.saveSettings(data.payload);
+      } else if (data.type === "RESET_SETTINGS") {
+        this.resetSettings();
+      } else if (data.type === "REQUEST_STATE") {
+        this.broadcastToApps("INIT_STATE", this.getSystemSnapshot());
+      }
+    });
   }
 
   loadSettings() {
@@ -99,19 +280,25 @@ class SystemKernel {
   }
 
   applySystemSettings() {
-    const brightness = Math.max(30, Math.min(100, Number(this.settings.brightness) || 100));
-    const overlayOpacity = (100 - brightness) / 115;
+    const brightness = Math.max(25, Math.min(100, Number(this.settings.brightness) || 100));
+    const overlayOpacity = (100 - brightness) / 108;
     this.brightnessLayer.style.opacity = overlayOpacity.toFixed(3);
 
-    const blurPx = Math.max(0, Math.min(40, Number(this.settings.glassBlur) || 0));
+    const blurPx = Math.max(0, Math.min(44, Number(this.settings.glassBlur) ?? 24));
     document.documentElement.style.setProperty("--glass-blur", `${blurPx}px`);
     this.shell.classList.toggle("no-blur", blurPx === 0);
     this.shell.classList.toggle("no-animations", !this.settings.animations);
 
     if (this.lockStatusPill) {
+      const secSuffix =
+        this.settings.securityType === "pattern"
+          ? " · Wzór"
+          : this.settings.securityType === "pin"
+          ? " · PIN"
+          : "";
       this.lockStatusPill.textContent = this.settings.focusMode
-        ? "Tryb skupienia aktywny · Przesuń w górę"
-        : "Przesuń w górę, aby odblokować";
+        ? `Tryb skupienia${secSuffix} · Przesuń w górę`
+        : `Przesuń w górę, aby odblokować${secSuffix}`;
     }
   }
 
@@ -147,7 +334,6 @@ class SystemKernel {
     });
   }
 
-  // Zegar systemowy
   startClock() {
     this.updateClockDisplay();
     setInterval(() => this.updateClockDisplay(), 1000);
@@ -171,7 +357,6 @@ class SystemKernel {
     this.lockDate.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
   }
 
-  // Realny odczyt baterii przez Battery Status API (bez zmyślania wartości)
   async initBatteryMonitor() {
     if (typeof navigator.getBattery !== "function") {
       this.renderBatteryUnavailable();
@@ -201,7 +386,7 @@ class SystemKernel {
     this.batteryState = { supported: false, level: null, charging: false };
     this.batteryPct.textContent = "—";
     this.batteryFill.style.width = "0%";
-    this.batteryFill.classList.remove("low", "charging");
+    this.batteryFill.classList.remove("low");
   }
 
   renderBattery() {
@@ -213,7 +398,6 @@ class SystemKernel {
     this.batteryPct.textContent = `${pct}%`;
     this.batteryFill.style.width = `${Math.max(4, pct)}%`;
     this.batteryFill.classList.toggle("low", pct <= 20 && !this.batteryState.charging);
-    this.batteryFill.classList.toggle("charging", this.batteryState.charging);
   }
 
   initNetworkMonitor() {
@@ -222,7 +406,6 @@ class SystemKernel {
     window.addEventListener("offline", emitNet);
   }
 
-  // Pulpit generowany z rejestru aplikacji
   renderHomeScreen() {
     this.appGrid.innerHTML = "";
     APPS_REGISTRY.forEach((app) => {
@@ -237,17 +420,105 @@ class SystemKernel {
     });
   }
 
-  // Blokowanie / odblokowywanie ekranu
-  lockDevice() {
-    this.closeRecents();
-    if (this.activeAppId && this.processes.has(this.activeAppId)) {
-      this.processes.get(this.activeAppId).element.classList.remove("active");
-    }
-    this.activeAppId = null;
-    this.isLocked = true;
-    this.lockScreen.style.transition = "";
+  completeUnlock() {
+    this.isLocked = false;
+    this.hideLockAuth();
     this.lockScreen.style.transform = "";
-    this.lockScreen.classList.remove("hidden");
+    this.lockScreen.classList.add("hidden");
+  }
+
+  showLockAuth() {
+    this.lockScreen.style.transform = "translateY(0px)";
+    this.lockMainStage.classList.add("hidden");
+    this.lockAuthStage.classList.remove("hidden");
+    this.lockAuthSubtitle.classList.remove("error");
+    this.lockAuthBody.innerHTML = "";
+
+    if (this.settings.securityType === "pattern") {
+      this.lockAuthTitle.textContent = "Narysuj wzór";
+      this.lockAuthSubtitle.textContent = "Przesuń palcem po punktach";
+
+      const pad = new PatternPad(this.lockAuthBody, {
+        onComplete: (seq) => {
+          if (seq === this.settings.securitySecret) {
+            this.completeUnlock();
+          } else {
+            this.lockAuthSubtitle.textContent = "Nieprawidłowy wzór";
+            this.lockAuthSubtitle.classList.add("error");
+            pad.showError();
+          }
+        }
+      });
+    } else if (this.settings.securityType === "pin") {
+      this.lockAuthTitle.textContent = "Wprowadź PIN";
+      this.lockAuthSubtitle.textContent = "4 cyfry";
+      this.renderPinPad(this.lockAuthBody, (entered) => {
+        if (entered === this.settings.securitySecret) {
+          this.completeUnlock();
+          return true;
+        }
+        this.lockAuthSubtitle.textContent = "Nieprawidłowy PIN";
+        this.lockAuthSubtitle.classList.add("error");
+        return false;
+      });
+    }
+  }
+
+  hideLockAuth() {
+    this.lockAuthStage.classList.add("hidden");
+    this.lockMainStage.classList.remove("hidden");
+    this.lockAuthBody.innerHTML = "";
+  }
+
+  renderPinPad(container, onVerify) {
+    let buffer = "";
+    const dotsWrap = document.createElement("div");
+    dotsWrap.className = "pin-dots";
+    const dots = [];
+    for (let i = 0; i < 4; i++) {
+      const d = document.createElement("div");
+      d.className = "pin-dot";
+      dotsWrap.appendChild(d);
+      dots.push(d);
+    }
+
+    const keypad = document.createElement("div");
+    keypad.className = "pin-keypad";
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
+
+    const updateDots = () => {
+      dots.forEach((d, idx) => d.classList.toggle("filled", idx < buffer.length));
+    };
+
+    keys.forEach((k) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = k === "" ? "pin-key empty" : "pin-key";
+      btn.textContent = k;
+      btn.addEventListener("click", () => {
+        if (k === "⌫") {
+          buffer = buffer.slice(0, -1);
+          updateDots();
+          return;
+        }
+        if (buffer.length >= 4) return;
+        buffer += k;
+        updateDots();
+        if (buffer.length === 4) {
+          const ok = onVerify(buffer);
+          if (!ok) {
+            setTimeout(() => {
+              buffer = "";
+              updateDots();
+            }, 250);
+          }
+        }
+      });
+      keypad.appendChild(btn);
+    });
+
+    container.appendChild(dotsWrap);
+    container.appendChild(keypad);
   }
 
   initLockScreenGesture() {
@@ -255,7 +526,7 @@ class SystemKernel {
     let deltaY = 0;
     let active = false;
 
-    this.lockScreen.addEventListener("pointerdown", (e) => {
+    this.lockMainStage.addEventListener("pointerdown", (e) => {
       if (!this.isLocked) return;
       active = true;
       startY = e.clientY;
@@ -273,10 +544,12 @@ class SystemKernel {
       if (!active || !this.isLocked) return;
       active = false;
       this.lockScreen.style.transition = "";
-      if (deltaY < -120) {
-        this.isLocked = false;
-        this.lockScreen.style.transform = "";
-        this.lockScreen.classList.add("hidden");
+      if (deltaY < -110) {
+        if (this.settings.securityType !== "none" && this.settings.securitySecret) {
+          this.showLockAuth();
+        } else {
+          this.completeUnlock();
+        }
       } else {
         this.lockScreen.style.transform = "translateY(0px)";
       }
@@ -284,7 +557,7 @@ class SystemKernel {
     });
   }
 
-  // Ogólny menedżer procesów: uruchamianie, przełączanie, ubijanie
+  // Ogólny menedżer procesów
   launchApp(appId) {
     if (this.isLocked) return;
     const config = APPS_REGISTRY.find((item) => item.id === appId);
@@ -362,7 +635,6 @@ class SystemKernel {
     Array.from(this.processes.keys()).forEach((id) => this.terminateProcess(id));
   }
 
-  // Ekran ostatnich aplikacji (tylko otwarte)
   openRecents() {
     if (this.isLocked) return;
     this.isRecentsOpen = true;
@@ -415,13 +687,14 @@ class SystemKernel {
         this.terminateProcess(config.id);
       });
 
-      // Przeciągnięcie karty w górę zamyka proces
       let cStartY = 0;
       let cDeltaY = 0;
       let cDragging = false;
 
       card.addEventListener("pointerdown", (e) => {
         if (e.target.closest(".recent-kill-btn")) return;
+        e.stopPropagation();
+        card.setPointerCapture(e.pointerId);
         cDragging = true;
         cStartY = e.clientY;
         cDeltaY = 0;
@@ -455,69 +728,76 @@ class SystemKernel {
     });
   }
 
-  // Pasek na dole w stylu Redmi:
-  // - szybkie przeciągnięcie w górę -> ekran główny
-  // - przeciągnięcie z przytrzymaniem / pauzą -> ostatnie aplikacje
+  // Dolny pasek gestów w stylu Redmi / HyperOS
   initBottomBarGesture() {
     let startY = 0;
-    let lastMoveTime = 0;
+    let currentY = 0;
     let tracking = false;
     let recentsArmed = false;
-    let pauseTimer = null;
+    let holdTimer = null;
 
-    const armRecents = () => {
-      if (!tracking) return;
-      recentsArmed = true;
-      this.gestureBarIndicator.classList.add("armed-recents");
+    const resetBar = () => {
+      tracking = false;
+      recentsArmed = false;
+      clearTimeout(holdTimer);
+      this.gestureBarIndicator.style.transform = "";
+      this.gestureBarIndicator.classList.remove("armed-recents");
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
       if (this.isLocked) return;
+      e.preventDefault();
+      this.gestureBarZone.setPointerCapture(e.pointerId);
       tracking = true;
       recentsArmed = false;
       startY = e.clientY;
-      lastMoveTime = Date.now();
-      clearTimeout(pauseTimer);
-      pauseTimer = setTimeout(armRecents, 260);
+      currentY = e.clientY;
+      clearTimeout(holdTimer);
     });
 
-    window.addEventListener("pointermove", (e) => {
+    this.gestureBarZone.addEventListener("pointermove", (e) => {
       if (!tracking) return;
-      const dy = Math.max(-80, Math.min(0, e.clientY - startY));
-      this.gestureBarIndicator.style.transform = `translateY(${dy * 0.3}px)`;
+      currentY = e.clientY;
+      const dy = Math.max(-90, Math.min(0, currentY - startY));
+      this.gestureBarIndicator.style.transform = `translateY(${dy * 0.28}px)`;
 
-      if (dy < -18) {
-        lastMoveTime = Date.now();
-        clearTimeout(pauseTimer);
-        pauseTimer = setTimeout(armRecents, 220);
+      // Po przeciągnięciu w górę i zatrzymaniu (pauzie) uzbraja widok ostatnich aplikacji
+      if (dy < -24 && !recentsArmed) {
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          if (tracking) {
+            recentsArmed = true;
+            this.gestureBarIndicator.classList.add("armed-recents");
+          }
+        }, 250);
+      } else if (dy >= -24) {
+        clearTimeout(holdTimer);
+        recentsArmed = false;
+        this.gestureBarIndicator.classList.remove("armed-recents");
       }
     });
 
-    window.addEventListener("pointerup", (e) => {
+    const handleRelease = () => {
       if (!tracking) return;
-      tracking = false;
-      clearTimeout(pauseTimer);
+      const totalDy = currentY - startY;
 
-      const totalDy = e.clientY - startY;
-      const pausedAtEnd = Date.now() - lastMoveTime >= 160;
-
-      if (totalDy < -36) {
-        if (recentsArmed || pausedAtEnd) {
+      if (totalDy < -28) {
+        if (recentsArmed) {
           this.openRecents();
         } else {
           this.returnHome();
         }
-      } else if (this.isRecentsOpen && Math.abs(totalDy) < 12) {
+      } else if (this.isRecentsOpen && Math.abs(totalDy) < 10) {
         this.closeRecents();
       }
 
-      recentsArmed = false;
-      this.gestureBarIndicator.style.transform = "";
-      this.gestureBarIndicator.classList.remove("armed-recents");
-    });
+      resetBar();
+    };
+
+    this.gestureBarZone.addEventListener("pointerup", handleRelease);
+    this.gestureBarZone.addEventListener("pointercancel", handleRelease);
   }
 
-  // Gest cofania od lewej/prawej krawędzi (jak w Redmi)
   initEdgeBackGesture() {
     let edgeStartX = 0;
     let trackingEdge = false;
@@ -526,7 +806,7 @@ class SystemKernel {
       if (this.isLocked) return;
       const rect = this.shell.getBoundingClientRect();
       const relX = e.clientX - rect.left;
-      if (relX <= 22 || relX >= rect.width - 22) {
+      if (relX <= 20 || relX >= rect.width - 20) {
         trackingEdge = true;
         edgeStartX = e.clientX;
       }
@@ -535,8 +815,7 @@ class SystemKernel {
     window.addEventListener("pointerup", (e) => {
       if (!trackingEdge) return;
       trackingEdge = false;
-      const dist = Math.abs(e.clientX - edgeStartX);
-      if (dist > 65) {
+      if (Math.abs(e.clientX - edgeStartX) > 65) {
         if (this.isRecentsOpen) {
           this.closeRecents();
         } else if (this.activeAppId) {
