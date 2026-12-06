@@ -140,7 +140,6 @@ html, body {
 
 /* Pasek stanu — zawsze nieruchomy na górze */
 .status-bar {
-  position: fixed;
   position: absolute;
   top: 0;
   left: 0;
@@ -671,13 +670,14 @@ html, body {
   pointer-events: none;
 }
 
-/* Dolny pasek gestów */
+/* Dolny pasek gestów — ZAWSZE zablokowany na sztywno w miejscu */
 .gesture-bar-zone {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 38px;
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  height: 38px !important;
   z-index: 150;
   display: flex;
   align-items: center;
@@ -685,20 +685,26 @@ html, body {
   touch-action: none;
   cursor: grab;
   background: transparent;
+  transform: none !important;
+  transition: none !important;
 }
 
 .gesture-bar-indicator {
-  width: 132px;
-  height: 4.5px;
+  position: static !important;
+  width: 132px !important;
+  height: 4.5px !important;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.82);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
-  transition: transform 0.14s ease, width 0.14s ease, background-color 0.14s ease;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 .gesture-bar-indicator.armed-recents {
-  width: 156px;
-  background: var(--accent);
+  width: 132px !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+  transform: none !important;
 }
 
 .hidden {
