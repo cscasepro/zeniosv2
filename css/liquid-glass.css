@@ -482,7 +482,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* Warstwa procesów — każda aplikacja rusza się swobodnie pod paskiem stanu */
+/* Warstwa procesów — pełny ekran oraz tryb pływającego okna */
 .processes-layer {
   position: absolute;
   inset: 0;
@@ -501,7 +501,7 @@ html, body {
   pointer-events: none;
   overflow: hidden;
   transform-origin: center center;
-  will-change: transform, opacity, border-radius;
+  will-change: transform, opacity, border-radius, width, height;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, border-radius 0.22s ease;
 }
 
@@ -516,6 +516,77 @@ html, body {
   pointer-events: auto;
 }
 
+/* Pływające okno (floating window — domyślnie dla każdej aplikacji po przytrzymaniu i przeciągnięciu w górę) */
+.process-window.floating-window {
+  inset: auto;
+  top: 72px;
+  left: 36px;
+  width: 320px;
+  height: 500px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  z-index: 65;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.floating-handle {
+  display: none;
+}
+
+.process-window.floating-window .floating-handle {
+  position: relative;
+  z-index: 10;
+  height: 34px;
+  padding: 0 12px;
+  background: rgba(18, 21, 28, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: grab;
+  touch-action: none;
+}
+
+.floating-handle:active {
+  cursor: grabbing;
+}
+
+.floating-pill {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.floating-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.floating-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.floating-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .process-window iframe {
   width: 100%;
   height: 100%;
@@ -525,8 +596,13 @@ html, body {
   pointer-events: none;
 }
 
-.process-window.active iframe {
+.process-window.active iframe,
+.process-window.floating-window iframe {
   pointer-events: auto;
+}
+
+.process-window.floating-window iframe {
+  height: calc(100% - 34px);
 }
 
 .process-window.dragging-gesture iframe {
@@ -699,12 +775,6 @@ html, body {
   transform: none !important;
   transition: none !important;
   animation: none !important;
-}
-
-.gesture-bar-indicator.armed-recents {
-  width: 132px !important;
-  background: rgba(255, 255, 255, 0.82) !important;
-  transform: none !important;
 }
 
 .hidden {
