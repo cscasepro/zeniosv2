@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      margin: 0; padding: 20px; color: #fff;
+      font-family: -apple-system, sans-serif;
+    }
+    .box {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 22px; padding: 18px; margin-bottom: 16px;
+    }
+    button {
+      background: rgba(239,68,68,0.8); border: none; color: #fff;
+      padding: 12px 16px; border-radius: 14px; font-weight: 600; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>⚡ Monitor Procesów</h2>
+  <div class="box" id="stats">Ładowanie danych jądra...</div>
+  <div class="box">
+    <p style="margin-top:0;font-size:14px">Test izolacji: zawieszenie tej aplikacji nie zablokuje paska na dole ani reszty systemu.</p>
+    <button onclick="document.body.innerHTML='<h2 style=color:#f87171>💥 Aplikacja uległa awarii</h2><p>Przeciągnij kreskę na dole w górę — system nadal działa.</p>'">Symuluj awarię aplikacji</button>
+  </div>
+  <script>
+    setInterval(() => {
+      const s = window.parent?.GLASS_OS_STATS;
+      if (s) {
+        document.getElementById("stats").innerHTML = `
+          <strong>Aktywne aplikacje w RAM:</strong> ${s.runningCount}<br/>
+          <small>${s.apps.length ? s.apps.join(", ") : "Brak"}</small>
+        `;
+      }
+    }, 400);
+  </script>
+</body>
+</html>
