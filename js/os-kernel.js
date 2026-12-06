@@ -1,10 +1,10 @@
 const DEFAULT_SETTINGS = {
   brightness: 100,        // 25 - 100 (%)
   glassBlur: 24,          // 0 - 48 (px)
-  barGlassOpacity: 62,    // 15 - 92 (%) — wypełnienie pasków i kart
-  barGlassBlur: 24,       // 0 - 48 (px) — rozmycie pasków i kart
-  barGlassSaturate: 145,  // 100 - 220 (%) — nasycenie szkła na paskach
-  barGlassSpecular: 24,   // 0 - 100 (%) — połysk krawędzi Liquid Glass
+  barGlassOpacity: 62,    // 15 - 92 (%)
+  barGlassBlur: 24,       // 0 - 48 (px)
+  barGlassSaturate: 145,  // 100 - 220 (%)
+  barGlassSpecular: 24,   // 0 - 100 (%)
   animations: true,       // true / false
   hour24: true,           // true / false
   lockOnStart: true,      // true / false
@@ -239,7 +239,6 @@ class SystemKernel {
     this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
   }
 
-  // Buduje górny pasek „Pływające okna” + pamięć oraz pasek narzędzi w stylu referencji[cite: 8]
   enhanceRecentsUI() {
     if (!this.recentsScreen || this.recentsScreen.dataset.enhanced === "1") return;
     this.recentsScreen.dataset.enhanced = "1";
@@ -251,7 +250,7 @@ class SystemKernel {
           <span>⧉</span>
           <span>Pływające okna</span>
         </button>
-        <span class="recents-memory-meta" id="recentsMemoryMeta">0 w tle</span>
+        <span class="recents-memory-meta" id="recentsMemoryMeta">0</span>
       `;
 
       topBar.querySelector("#openFloatingFromRecents")?.addEventListener("click", () => {
@@ -294,10 +293,7 @@ class SystemKernel {
         this.closeRecents();
         this.returnHome();
       } else if (tool === "scan") {
-        const meta = this.recentsScreen.querySelector("#recentsMemoryMeta");
-        if (meta) {
-          meta.textContent = "Stan OK · aktywne w tle";
-        }
+        this.renderRecents();
       }
     });
 
@@ -332,13 +328,11 @@ class SystemKernel {
     const prev = this.appActivity[appId] || {
       view: "menu",
       label: "Menu",
-      state: null,
-      updatedAt: ""
+      state: null
     };
     this.appActivity[appId] = {
       ...prev,
-      ...patch,
-      updatedAt: new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })
+      ...patch
     };
     try {
       localStorage.setItem("glassos_app_activity_v1", JSON.stringify(this.appActivity));
@@ -756,7 +750,7 @@ class SystemKernel {
       if (!active || !this.isLocked) return;
       active = false;
       this.lockScreen.style.transition = "";
-      if (deltaY < -110) {
+      if (deltaY < -85) {
         if (this.settings.securityType !== "none" && this.settings.securitySecret) {
           this.showLockAuth();
         } else {
@@ -1025,14 +1019,20 @@ class SystemKernel {
     }
   }
 
+  formatStateValue(val) {
+    if (val === null || val === undefined) return "—";
+    if (typeof val === "boolean") return val ? "Wł." : "Wył.";
+    if (typeof val === "object") return JSON.stringify(val);
+    return String(val);
+  }
+
   renderRecents() {
     this.recentsList.innerHTML = "";
     const list = Array.from(this.processes.values());
 
     const memMeta = this.recentsScreen?.querySelector("#recentsMemoryMeta");
     if (memMeta) {
-      const activeCount = list.length;
-      memMeta.textContent = `${activeCount} ${activeCount === 1 ? "aplikacja" : "aplikacji"} w tle`;
+      memMeta.textContent = `${list.length}`;
     }
 
     if (list.length === 0) {
@@ -1042,14 +1042,26 @@ class SystemKernel {
 
     this.recentsEmpty.style.display = "none";
 
-    list.forEach(({ config, openedAt, activity }) => {
+    list.forEach(({ config, activity }) => {
       const act = activity || this.appActivity[config.id] || { view: "menu", label: "Menu", state: null };
-      const stateSummary = act.state
-        ? Object.entries(act.state)
-            .slice(0, 2)
-            .map(([k, v]) => `${k}: ${String(v)}`)
-            .join(" · ")
-        : `Od ${openedAt}`;
+      const entries = act.state && typeof act.state === "object" ? Object.entries(act.state).slice(0, 6) : [];
+      const rowsHtml = entries.length
+        ? entries
+            .map(
+              ([k, v]) => `
+                <div class="recent-state-row">
+                  <span class="recent-state-key">${k}</span>
+                  <span class="recent-state-val">${this.formatStateValue(v)}</span>
+                </div>
+              `
+            )
+            .join("")
+        : `
+            <div class="recent-state-row">
+              <span class="recent-state-key">widok</span>
+              <span class="recent-state-val">${act.view}</span>
+            </div>
+          `;
 
       const slot = document.createElement("div");
       slot.className = "recent-slot";
@@ -1063,13 +1075,9 @@ class SystemKernel {
             <span class="recent-badge">${act.label}</span>
             <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
           </div>
-          <div class="recent-card-preview">
-            <div class="recent-preview-line accent"></div>
-            <div class="recent-preview-line"></div>
-            <div class="recent-preview-line short"></div>
-            <div class="recent-preview-note">${stateSummary}</div>
+          <div class="recent-state-box">
+            ${rowsHtml}
           </div>
-          <div class="recent-card-foot">Kliknij · zapisany stan</div>
         </div>
       `;
 
@@ -1104,14 +1112,14 @@ class SystemKernel {
         if (!cDragging) return;
         cDeltaY = Math.min(0, e.clientY - cStartY);
         card.style.transform = `translateY(${cDeltaY}px)`;
-        card.style.opacity = String(Math.max(0.2, 1 + cDeltaY / 220));
+        card.style.opacity = String(Math.max(0.2, 1 + cDeltaY / 160));
       });
 
       const finishCardDrag = () => {
         if (!cDragging) return;
         cDragging = false;
         card.style.transition = "";
-        if (cDeltaY < -95) {
+        if (cDeltaY < -65) {
           this.terminateProcess(config.id);
         } else {
           card.style.transform = "";
@@ -1127,6 +1135,7 @@ class SystemKernel {
     });
   }
 
+  // Szybka reakcja: krótkie przytrzymanie (110 ms) i krótki ruch w górę (-28 px)
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -1157,7 +1166,7 @@ class SystemKernel {
           winEl.style.transform = "";
           winEl.style.borderRadius = "";
         }
-      }, 240);
+      }, 160);
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
@@ -1176,6 +1185,12 @@ class SystemKernel {
       if (winEl && !this.isRecentsOpen) {
         winEl.classList.add("dragging-gesture");
       }
+
+      holdTimer = setTimeout(() => {
+        if (tracking) {
+          recentsArmed = true;
+        }
+      }, 110);
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
@@ -1186,27 +1201,19 @@ class SystemKernel {
       const dx = currentX - startX;
       const dy = currentY - startY;
       const upwardTravel = Math.max(0, -dy);
-      const progress = Math.min(1, upwardTravel / 180);
+      const progress = Math.min(1, upwardTravel / 110);
 
       const winEl = getActiveWin();
       if (winEl && !this.isRecentsOpen) {
-        const scale = Math.max(0.54, 1 - progress * 0.36);
-        const radius = Math.round(progress * 38);
-        const tiltDeg = Math.max(-12, Math.min(12, dx * 0.045));
+        const scale = Math.max(0.62, 1 - progress * 0.32);
+        const radius = Math.round(progress * 34);
+        const tiltDeg = Math.max(-10, Math.min(10, dx * 0.05));
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
       }
 
-      if (dy < -24 && !recentsArmed) {
-        clearTimeout(holdTimer);
-        holdTimer = setTimeout(() => {
-          if (tracking) {
-            recentsArmed = true;
-          }
-        }, 250);
-      } else if (dy >= -24) {
-        clearTimeout(holdTimer);
-        recentsArmed = false;
+      if (dy < -12) {
+        recentsArmed = true;
       }
     });
 
@@ -1216,9 +1223,9 @@ class SystemKernel {
       const totalDy = currentY - startY;
       const winEl = getActiveWin();
 
-      if (totalDy < -45) {
+      if (totalDy < -28) {
         this.resetWindowTransform(winEl);
-        if (recentsArmed) {
+        if (recentsArmed && this.processes.size > 0) {
           this.openRecents();
         } else {
           this.returnHome();
@@ -1254,7 +1261,7 @@ class SystemKernel {
     window.addEventListener("pointerup", (e) => {
       if (!trackingEdge) return;
       trackingEdge = false;
-      if (Math.abs(e.clientX - edgeStartX) > 65) {
+      if (Math.abs(e.clientX - edgeStartX) > 48) {
         if (this.isRecentsOpen) {
           this.closeRecents();
         } else if (this.activeAppId) {
