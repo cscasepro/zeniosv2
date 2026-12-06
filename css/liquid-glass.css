@@ -1,12 +1,11 @@
 :root {
   --bg-pure: #050608;
-  --bg-card: rgba(24, 26, 32, 0.68);
-  --bg-card-elevated: rgba(34, 37, 46, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --bg-card: rgba(24, 26, 33, 0.62);
+  --bg-card-elevated: rgba(36, 40, 50, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.26);
   --glass-blur: 24px;
   --accent: #0a84ff;
-  --accent-soft: rgba(10, 132, 255, 0.18);
   --ok: #30d158;
   --warn: #ff9f0a;
   --danger: #ff453a;
@@ -36,7 +35,6 @@ html, body {
   color: var(--text-primary);
 }
 
-/* Rozdzielczość telefonu na desktopie, pełny ekran na urządzeniach mobilnych */
 .device-shell {
   position: relative;
   width: 393px;
@@ -61,11 +59,11 @@ html, body {
   }
 }
 
-/* Ciemne tło Liquid Glass */
+/* Ciemne tło Liquid Glass z subtelnymi źródłami światła, aby rozmycie szkła było wyraźnie widoczne */
 .ambient-bg {
   position: absolute;
   inset: 0;
-  background: var(--bg-pure);
+  background: radial-gradient(circle at 50% 0%, #0d1322 0%, #050608 68%);
   z-index: 0;
   overflow: hidden;
 }
@@ -73,41 +71,41 @@ html, body {
 .glass-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.28;
-  transition: opacity 0.3s ease;
+  filter: blur(55px);
+  opacity: 0.42;
 }
 
 .orb-a {
-  width: 280px;
-  height: 280px;
-  top: -70px;
-  right: -60px;
-  background: radial-gradient(circle, #1c3d7a, transparent 70%);
+  width: 290px;
+  height: 290px;
+  top: 40px;
+  right: -70px;
+  background: radial-gradient(circle, #1e4b99, transparent 70%);
 }
 
 .orb-b {
-  width: 320px;
-  height: 320px;
-  bottom: 90px;
+  width: 340px;
+  height: 340px;
+  bottom: 70px;
   left: -90px;
-  background: radial-gradient(circle, #16324f, transparent 70%);
+  background: radial-gradient(circle, #193b5c, transparent 70%);
 }
 
-.device-shell.no-animations .glass-orb,
 .device-shell.no-animations * {
+  transition: none !important;
   animation: none !important;
 }
 
-.device-shell.no-blur .glass-orb,
 .device-shell.no-blur .lock-screen,
 .device-shell.no-blur .recents-screen,
-.device-shell.no-blur .process-window {
+.device-shell.no-blur .lock-pill,
+.device-shell.no-blur .app-tile-icon,
+.device-shell.no-blur .recent-card {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* Warstwa jasności kontrolowana w Ustawieniach */
+/* Warstwa jasności */
 .brightness-layer {
   position: absolute;
   inset: 0;
@@ -115,10 +113,10 @@ html, body {
   opacity: 0;
   pointer-events: none;
   z-index: 95;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.12s ease;
 }
 
-/* Pasek stanu: lewa godzina, prawa bateria */
+/* Pasek stanu */
 .status-bar {
   position: relative;
   z-index: 90;
@@ -174,10 +172,6 @@ html, body {
   background: var(--danger);
 }
 
-.battery-fill.charging {
-  background: var(--ok);
-}
-
 .battery-cap {
   width: 2px;
   height: 5px;
@@ -191,22 +185,27 @@ html, body {
   position: absolute;
   inset: 0;
   z-index: 80;
-  background: rgba(6, 8, 12, 0.84);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  padding: 112px 24px 68px;
-  touch-action: none;
+  background: rgba(6, 8, 13, 0.72);
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  touch-action: none;
 }
 
 .lock-screen.hidden {
   transform: translateY(-100%);
   opacity: 0;
   pointer-events: none;
+}
+
+.lock-main-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 112px 24px 68px;
 }
 
 .lock-header {
@@ -231,17 +230,163 @@ html, body {
   padding: 10px 18px;
   border-radius: 999px;
   background: var(--bg-card);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-highlight);
   font-size: 13px;
   color: var(--text-secondary);
 }
 
+/* Ekran autoryzacji na blokadzie */
+.lock-auth-stage {
+  position: absolute;
+  inset: 0;
+  padding: 86px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(5, 6, 9, 0.86);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+.auth-header {
+  text-align: center;
+}
+
+.auth-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.auth-subtitle {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-subtitle.error {
+  color: var(--danger);
+}
+
+.auth-cancel-btn {
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Siatka wzoru 3x3 (przeciąganie) */
+.pattern-box {
+  position: relative;
+  width: 264px;
+  height: 264px;
+  touch-action: none;
+}
+
+.pattern-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pattern-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.pattern-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pattern-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.34);
+  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pattern-node.active .pattern-dot {
+  background: var(--accent);
+  transform: scale(1.45);
+  box-shadow: 0 0 0 8px rgba(10, 132, 255, 0.22);
+}
+
+.pattern-node.error .pattern-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 8px rgba(255, 69, 58, 0.22);
+}
+
+/* Klawiatura PIN */
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.pin-dot.filled {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 14px;
+  justify-content: center;
+}
+
+.pin-key {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 400;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-key:active {
+  background: var(--bg-card-elevated);
+}
+
+.pin-key.empty {
+  visibility: hidden;
+}
+
 /* Pulpit */
 .home-screen {
   position: relative;
   z-index: 10;
-  height: calc(100% - 48px - 36px);
+  height: calc(100% - 48px - 38px);
   padding: 28px 22px 20px;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
@@ -274,7 +419,9 @@ html, body {
   width: 60px;
   height: 60px;
   border-radius: 18px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-highlight), 0 10px 24px rgba(0, 0, 0, 0.55);
   display: flex;
@@ -303,7 +450,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* Warstwa procesów aplikacji */
+/* Warstwa procesów */
 .processes-layer {
   position: absolute;
   inset: 0;
@@ -313,12 +460,13 @@ html, body {
 
 .process-window {
   position: absolute;
-  inset: 0;
-  padding-top: 48px;
-  padding-bottom: 36px;
-  background: var(--bg-pure);
+  top: 48px;
+  left: 0;
+  right: 0;
+  bottom: 38px;
+  background: transparent;
   opacity: 0;
-  transform: translateY(28px) scale(0.97);
+  transform: translateY(24px) scale(0.97);
   pointer-events: none;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
@@ -341,11 +489,11 @@ html, body {
 .recents-screen {
   position: absolute;
   inset: 0;
-  z-index: 50;
-  padding: 64px 18px 54px;
-  background: rgba(5, 6, 9, 0.86);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  z-index: 55;
+  padding: 64px 18px 56px;
+  background: rgba(5, 6, 9, 0.78);
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
   display: flex;
   flex-direction: column;
   opacity: 0;
@@ -403,6 +551,8 @@ html, body {
   height: 440px;
   border-radius: 28px;
   background: var(--bg-card);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-highlight), 0 20px 44px rgba(0, 0, 0, 0.65);
   scroll-snap-align: center;
@@ -472,30 +622,36 @@ html, body {
   pointer-events: none;
 }
 
-/* Interaktywny pasek gestów na dole */
+/* Dolny pasek gestów */
 .gesture-bar-zone {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 36px;
-  z-index: 100;
+  height: 38px;
+  z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
   touch-action: none;
   cursor: grab;
+  background: transparent;
 }
 
 .gesture-bar-indicator {
-  width: 128px;
+  width: 132px;
   height: 4.5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
   transition: transform 0.14s ease, width 0.14s ease, background-color 0.14s ease;
 }
 
 .gesture-bar-indicator.armed-recents {
-  width: 150px;
+  width: 156px;
   background: var(--accent);
+}
+
+.hidden {
+  display: none !important;
 }
