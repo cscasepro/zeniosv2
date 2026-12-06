@@ -233,8 +233,89 @@ class SystemKernel {
     this.gestureBarZone = document.getElementById("gestureBarZone");
     this.gestureBarIndicator = document.getElementById("gestureBarIndicator");
 
+    this.enhanceRecentsUI();
+
     this.clearAllRecentsBtn.addEventListener("click", () => this.terminateAllProcesses());
     this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
+  }
+
+  // Buduje górny pasek „Pływające okna” + pamięć oraz pasek narzędzi w stylu referencji[cite: 8]
+  enhanceRecentsUI() {
+    if (!this.recentsScreen || this.recentsScreen.dataset.enhanced === "1") return;
+    this.recentsScreen.dataset.enhanced = "1";
+
+    const topBar = this.recentsScreen.querySelector(".recents-top");
+    if (topBar) {
+      topBar.innerHTML = `
+        <button type="button" class="recents-floating-pill" id="openFloatingFromRecents">
+          <span>⧉</span>
+          <span>Pływające okna</span>
+        </button>
+        <span class="recents-memory-meta" id="recentsMemoryMeta">0 w tle</span>
+      `;
+
+      topBar.querySelector("#openFloatingFromRecents")?.addEventListener("click", () => {
+        const targetId = this.activeAppId || Array.from(this.processes.keys())[0];
+        if (targetId) {
+          this.closeRecents();
+          this.enableFloatingWindow(targetId);
+        }
+      });
+    }
+
+    const toolsBar = document.createElement("div");
+    toolsBar.className = "recents-tools-bar";
+    toolsBar.innerHTML = `
+      <button type="button" class="recents-tool-btn" data-tool="clean">
+        <span class="recents-tool-circle">🗑</span>
+        <span class="recents-tool-label">Sprzątacz</span>
+      </button>
+      <button type="button" class="recents-tool-btn" data-tool="scan">
+        <span class="recents-tool-circle">🛡</span>
+        <span class="recents-tool-label">Skanowanie</span>
+      </button>
+      <button type="button" class="recents-tool-btn" data-tool="deep">
+        <span class="recents-tool-circle">✦</span>
+        <span class="recents-tool-label">Czyszczenie</span>
+      </button>
+      <button type="button" class="recents-tool-btn" data-tool="apps">
+        <span class="recents-tool-circle">⊞</span>
+        <span class="recents-tool-label">Aplikacje</span>
+      </button>
+    `;
+
+    toolsBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".recents-tool-btn");
+      if (!btn) return;
+      const tool = btn.dataset.tool;
+      if (tool === "clean" || tool === "deep") {
+        this.terminateAllProcesses();
+      } else if (tool === "apps") {
+        this.closeRecents();
+        this.returnHome();
+      } else if (tool === "scan") {
+        const meta = this.recentsScreen.querySelector("#recentsMemoryMeta");
+        if (meta) {
+          meta.textContent = "Stan OK · aktywne w tle";
+        }
+      }
+    });
+
+    if (this.recentsList && this.recentsList.parentElement === this.recentsScreen) {
+      this.recentsScreen.insertBefore(toolsBar, this.recentsList);
+    }
+
+    if (this.clearAllRecentsBtn) {
+      this.clearAllRecentsBtn.classList.add("recents-clear-fab");
+      this.clearAllRecentsBtn.textContent = "×";
+      this.clearAllRecentsBtn.setAttribute("aria-label", "Zamknij wszystkie");
+      const bottomWrap = document.createElement("div");
+      bottomWrap.className = "recents-bottom-bar";
+      if (this.clearAllRecentsBtn.parentElement === this.recentsScreen) {
+        this.recentsScreen.insertBefore(bottomWrap, this.clearAllRecentsBtn);
+        bottomWrap.appendChild(this.clearAllRecentsBtn);
+      }
+    }
   }
 
   loadAppActivity() {
@@ -884,7 +965,6 @@ class SystemKernel {
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
-  // Zapisuje to, co robiłeś w aplikacji i chowa okno na pulpit (proces żyje w tle)
   returnHome() {
     this.closeRecents();
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
@@ -949,6 +1029,12 @@ class SystemKernel {
     this.recentsList.innerHTML = "";
     const list = Array.from(this.processes.values());
 
+    const memMeta = this.recentsScreen?.querySelector("#recentsMemoryMeta");
+    if (memMeta) {
+      const activeCount = list.length;
+      memMeta.textContent = `${activeCount} ${activeCount === 1 ? "aplikacja" : "aplikacji"} w tle`;
+    }
+
     if (list.length === 0) {
       this.recentsEmpty.style.display = "flex";
       return;
@@ -958,27 +1044,44 @@ class SystemKernel {
 
     list.forEach(({ config, openedAt, activity }) => {
       const act = activity || this.appActivity[config.id] || { view: "menu", label: "Menu", state: null };
-      const card = document.createElement("div");
-      card.className = "recent-card";
-      card.innerHTML = `
-        <div class="recent-card-head">
-          <span class="recent-card-name">${config.name}</span>
-          <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
+      const stateSummary = act.state
+        ? Object.entries(act.state)
+            .slice(0, 2)
+            .map(([k, v]) => `${k}: ${String(v)}`)
+            .join(" · ")
+        : `Od ${openedAt}`;
+
+      const slot = document.createElement("div");
+      slot.className = "recent-slot";
+      slot.innerHTML = `
+        <div class="recent-slot-header">
+          <span class="recent-slot-icon">${config.iconSvg || ""}</span>
+          <span class="recent-slot-name">${config.name}</span>
         </div>
-        <div class="recent-card-body">
-          <span class="recent-badge">${act.label}</span>
-          <div>Uruchomiono: ${openedAt}</div>
-          <div>W tle · Przesuń w górę, aby zamknąć</div>
+        <div class="recent-card">
+          <div class="recent-card-top">
+            <span class="recent-badge">${act.label}</span>
+            <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
+          </div>
+          <div class="recent-card-preview">
+            <div class="recent-preview-line accent"></div>
+            <div class="recent-preview-line"></div>
+            <div class="recent-preview-line short"></div>
+            <div class="recent-preview-note">${stateSummary}</div>
+          </div>
+          <div class="recent-card-foot">Kliknij · zapisany stan</div>
         </div>
-        <div class="recent-card-foot">Kliknij, aby wrócić do pracy</div>
       `;
+
+      const card = slot.querySelector(".recent-card");
+      const killBtn = slot.querySelector(".recent-kill-btn");
 
       card.addEventListener("click", (e) => {
         if (e.target.closest(".recent-kill-btn")) return;
         this.launchApp(config.id);
       });
 
-      card.querySelector(".recent-kill-btn").addEventListener("click", (e) => {
+      killBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         this.terminateProcess(config.id);
       });
@@ -1020,11 +1123,10 @@ class SystemKernel {
       card.addEventListener("pointerup", finishCardDrag);
       card.addEventListener("pointercancel", finishCardDrag);
 
-      this.recentsList.appendChild(card);
+      this.recentsList.appendChild(slot);
     });
   }
 
-  // Mechanika jak na początku: dolny pasek stoi w miejscu, okno reaguje na ruch w górę / przytrzymanie.
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
