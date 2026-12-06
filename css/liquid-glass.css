@@ -59,13 +59,28 @@ html, body {
   }
 }
 
-/* Ciemne tło Liquid Glass z subtelnymi źródłami światła, aby rozmycie szkła było wyraźnie widoczne */
+/* Ciemne tło Liquid Glass z tapetą oraz subtelnymi refleksami */
 .ambient-bg {
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 50% 0%, #0d1322 0%, #050608 68%);
   z-index: 0;
   overflow: hidden;
+}
+
+.wallpaper-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.wallpaper-image.visible {
+  opacity: 0.78;
 }
 
 .glass-orb {
