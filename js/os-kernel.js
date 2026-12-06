@@ -1,6 +1,10 @@
 const DEFAULT_SETTINGS = {
   brightness: 100,        // 25 - 100 (%)
-  glassBlur: 24,          // 0 - 44 (px)
+  glassBlur: 24,          // 0 - 48 (px)
+  barGlassOpacity: 62,    // 15 - 92 (%) — wypełnienie pasków i kart
+  barGlassBlur: 24,       // 0 - 48 (px) — rozmycie pasków i kart
+  barGlassSaturate: 145,  // 100 - 220 (%) — nasycenie szkła na paskach
+  barGlassSpecular: 24,   // 0 - 100 (%) — połysk krawędzi Liquid Glass
   animations: true,       // true / false
   hour24: true,           // true / false
   lockOnStart: true,      // true / false
@@ -316,9 +320,18 @@ class SystemKernel {
     const overlayOpacity = (100 - brightness) / 108;
     this.brightnessLayer.style.opacity = overlayOpacity.toFixed(3);
 
-    const blurPx = Math.max(0, Math.min(44, Number(this.settings.glassBlur) ?? 24));
-    document.documentElement.style.setProperty("--glass-blur", `${blurPx}px`);
-    this.shell.classList.toggle("no-blur", blurPx === 0);
+    const barOpacity = Math.max(15, Math.min(92, Number(this.settings.barGlassOpacity) ?? 62)) / 100;
+    const barBlur = Math.max(0, Math.min(48, Number(this.settings.barGlassBlur ?? this.settings.glassBlur) ?? 24));
+    const barSaturate = Math.max(100, Math.min(220, Number(this.settings.barGlassSaturate) ?? 145));
+    const barSpecular = Math.max(0, Math.min(100, Number(this.settings.barGlassSpecular) ?? 24)) / 100;
+
+    document.documentElement.style.setProperty("--bar-opacity", String(barOpacity));
+    document.documentElement.style.setProperty("--bar-blur", `${barBlur}px`);
+    document.documentElement.style.setProperty("--bar-saturate", `${barSaturate}%`);
+    document.documentElement.style.setProperty("--bar-specular", String(barSpecular));
+    document.documentElement.style.setProperty("--glass-blur", `${barBlur}px`);
+
+    this.shell.classList.toggle("no-blur", barBlur === 0);
     this.shell.classList.toggle("no-animations", !this.settings.animations);
 
     if (this.lockStatusPill) {
