@@ -296,6 +296,47 @@
       opacity: 0.9;
     }
 
+    /* Siatka tapet */
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .wallpaper-item {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .wallpaper-item.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.35);
+    }
+
+    .wallpaper-thumb {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      display: block;
+      background: #0b0e14;
+    }
+
+    .wallpaper-name {
+      padding: 8px 6px;
+      font-size: 11.5px;
+      text-align: center;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .note-box {
       padding: 14px 16px;
       font-size: 12.5px;
@@ -617,7 +658,7 @@
           </button>
         </div>
 
-        <!-- Grupa 2: Ekran, zabezpieczenia, system -->
+        <!-- Grupa 2: Ekran, tapety, zabezpieczenia, system -->
         <div class="group-card">
           <button type="button" class="row clickable" data-open="display">
             <div class="row-left">
@@ -628,6 +669,19 @@
             </div>
             <div class="row-right">
               <span id="valBrightness">100%</span>
+              <span class="chevron">›</span>
+            </div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="wallpaper">
+            <div class="row-left">
+              <span class="icon-badge b-blue">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </span>
+              <span class="row-title">Tapety</span>
+            </div>
+            <div class="row-right">
+              <span id="valWallpaper">Domyślna</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -842,6 +896,23 @@
       </div>
     </div>
 
+    <!-- Podstrona: Tapety -->
+    <div id="page-wallpaper" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back>‹</button>
+        <span class="sub-title">Tapety</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="wallpaper-grid" id="wallpaperGrid"></div>
+          <div class="note-box">
+            Ładuje pliki z folderu WallPapers/ (Tapeta1.png, Tapeta2.png, Tapeta3.png)[cite: 3].
+          </div>
+        </div>
+        <button type="button" class="danger-btn" id="btnClearWallpaper">Usuń tapetę (tło systemowe)</button>
+      </div>
+    </div>
+
     <!-- Podstrona: Hasło i bezpieczeństwo (Wzór / PIN jak w Redmi) -->
     <div id="page-security" class="hidden" style="display:flex;flex-direction:column;height:100%;">
       <div class="sub-header">
@@ -943,6 +1014,12 @@
   </div>
 
   <script>
+    const WALLPAPERS = [
+      { label: "Tapeta1.png", path: "WallPapers/Tapeta1.png" },
+      { label: "Tapeta2.png", path: "WallPapers/Tapeta2.png" },
+      { label: "Tapeta3.png", path: "WallPapers/Tapeta3.png" }
+    ];
+
     let currentPage = null;
     let latestSnapshot = null;
 
@@ -953,6 +1030,7 @@
       network: document.getElementById("page-network"),
       battery: document.getElementById("page-battery"),
       display: document.getElementById("page-display"),
+      wallpaper: document.getElementById("page-wallpaper"),
       security: document.getElementById("page-security"),
       time: document.getElementById("page-time"),
       about: document.getElementById("page-about")
@@ -972,7 +1050,6 @@
       modalSub.classList.remove("error");
     }
 
-    // Wzór 3x3 obsługujący płynne przeciąganie po kropkach
     class PatternPad {
       constructor(container, { onComplete } = {}) {
         this.container = container;
@@ -1172,7 +1249,6 @@
       container.appendChild(keypad);
     }
 
-    // Weryfikacja obecnego wzoru lub PIN-u przed zmianą / wyłączeniem / resetem
     function promptVerifyCurrentSecurity(reasonText, onVerified) {
       const s = latestSnapshot?.settings;
       if (!s || s.securityType === "none" || !s.securitySecret) {
@@ -1218,7 +1294,6 @@
       }
     }
 
-    // Kreator nowego wzoru (2 kroki: narysuj + potwierdź)
     function openPatternSetupFlow() {
       let firstPattern = null;
       modalIcon.classList.add("hidden");
@@ -1260,7 +1335,6 @@
       });
     }
 
-    // Kreator nowego PIN-u (2 kroki)
     function openPinSetupFlow() {
       let firstPin = null;
 
@@ -1300,7 +1374,6 @@
       renderStep();
     }
 
-    // Przywracanie ustawień fabrycznych: ikona ostrzeżenia -> "Czy na pewno?" -> kod jeśli istnieje
     function openFactoryResetConfirm() {
       modalIcon.classList.remove("hidden");
       modalTitle.textContent = "Przywrócić ustawienia fabryczne?";
@@ -1326,7 +1399,6 @@
       });
     }
 
-    // Szklany suwak kapsułowy
     function bindPillSlider(sliderEl, fillEl, onValueChange) {
       const min = Number(sliderEl.dataset.min);
       const max = Number(sliderEl.dataset.max);
@@ -1355,6 +1427,26 @@
       const stop = () => { dragging = false; };
       sliderEl.addEventListener("pointerup", stop);
       sliderEl.addEventListener("pointercancel", stop);
+    }
+
+    function renderWallpaperPicker(currentPath) {
+      const grid = document.getElementById("wallpaperGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      WALLPAPERS.forEach((wp) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "wallpaper-item" + (currentPath === wp.path ? " selected" : "");
+        card.innerHTML = `
+          <img class="wallpaper-thumb" src="../${wp.path}" alt="${wp.label}" onerror="this.style.visibility='hidden'" />
+          <span class="wallpaper-name">${wp.label}</span>
+        `;
+        card.addEventListener("click", () => {
+          sendSettingPatch({ wallpaper: wp.path });
+        });
+        grid.appendChild(card);
+      });
     }
 
     function openSubpage(name) {
@@ -1421,6 +1513,10 @@
       const blurRatio = settings.glassBlur / 44;
       document.getElementById("fillBlur").style.width = `${Math.max(0, Math.min(100, blurRatio * 100))}%`;
 
+      const activeWp = WALLPAPERS.find((w) => w.path === settings.wallpaper);
+      document.getElementById("valWallpaper").textContent = activeWp ? activeWp.label : "Domyślna";
+      renderWallpaperPicker(settings.wallpaper);
+
       const secMap = { none: "Brak", pattern: "Wzór", pin: "PIN" };
       const secText = secMap[settings.securityType] || "Brak";
       document.getElementById("valSecurity").textContent = secText;
@@ -1477,6 +1573,10 @@
         sendSettingPatch({ glassBlur: val });
       }
     );
+
+    document.getElementById("btnClearWallpaper").addEventListener("click", () => {
+      sendSettingPatch({ wallpaper: null });
+    });
 
     document.getElementById("btnSetPattern").addEventListener("click", () => {
       promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie przed zmianą", openPatternSetupFlow);
@@ -1545,7 +1645,6 @@
       }
     });
 
-    // Poproś jądro o stan początkowy po załadowaniu
     window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
   </script>
 </body>
