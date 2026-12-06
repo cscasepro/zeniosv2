@@ -80,7 +80,7 @@ html, body {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s ease;
   pointer-events: none;
 }
 
@@ -135,7 +135,7 @@ html, body {
   opacity: 0;
   pointer-events: none;
   z-index: 95;
-  transition: opacity 0.1s ease;
+  transition: opacity 0.14s ease;
 }
 
 /* Pasek stanu — nieruchomy na górze */
@@ -192,7 +192,7 @@ html, body {
   width: 0%;
   border-radius: 1.5px;
   background: var(--ok);
-  transition: width 0.2s ease, background-color 0.2s ease;
+  transition: width 0.25s ease, background-color 0.25s ease;
 }
 
 .battery-fill.low {
@@ -215,7 +215,7 @@ html, body {
   background: rgba(6, 8, 13, 0.72);
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
   touch-action: none;
 }
 
@@ -342,7 +342,7 @@ html, body {
   height: 14px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.34);
-  transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .pattern-node.active .pattern-dot {
@@ -368,7 +368,7 @@ html, body {
   height: 12px;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.45);
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .pin-dot.filled {
@@ -413,11 +413,11 @@ html, body {
   height: calc(100% - 48px - 38px);
   margin-top: 48px;
   padding: 28px 22px 20px;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
 }
 
 .home-screen.dimmed {
-  transform: scale(0.96);
+  transform: scale(0.955);
   opacity: 0.45;
   pointer-events: none;
 }
@@ -457,7 +457,7 @@ html, body {
   align-items: center;
   justify-content: center;
   color: var(--text-primary);
-  transition: transform 0.12s ease;
+  transition: transform 0.16s ease;
 }
 
 .app-tile-icon svg {
@@ -479,7 +479,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* Warstwa procesów */
+/* Warstwa procesów — płynniejsze przejścia bez nakładania */
 .processes-layer {
   position: absolute;
   inset: 0;
@@ -494,21 +494,21 @@ html, body {
   height: 100%;
   background: #050608;
   opacity: 0;
-  transform: translate3d(0, 18px, 0) scale(0.98);
+  transform: translate3d(0, 22px, 0) scale(0.975);
   pointer-events: none;
   overflow: hidden;
   transform-origin: center center;
   will-change: transform, opacity, border-radius, width, height;
   transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.16s ease,
-    border-radius 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.18s ease;
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
 }
 
 .process-window.dragging-gesture {
   transition: none !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.88);
 }
 
 .process-window.active {
@@ -517,7 +517,6 @@ html, body {
   pointer-events: auto;
 }
 
-/* Pływające okno Liquid Glass */
 .process-window.floating-window {
   inset: auto;
   top: 72px;
@@ -631,15 +630,15 @@ html, body {
   padding: 58px 16px 52px;
   background:
     radial-gradient(circle at 50% 8%, rgba(24, 46, 88, 0.34), transparent 55%),
-    rgba(5, 6, 9, 0.84);
+    rgba(5, 6, 9, 0.86);
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   display: flex;
   flex-direction: column;
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(20px);
   pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .recents-screen.open {
@@ -733,7 +732,7 @@ html, body {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 15px;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: transform 0.16s ease, background-color 0.16s ease;
 }
 
 .recents-tool-label {
@@ -827,7 +826,7 @@ html, body {
   cursor: pointer;
   touch-action: none;
   overflow: hidden;
-  transition: transform 0.16s ease, opacity 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.24s ease, opacity 0.24s ease, border-color 0.2s ease;
 }
 
 .recent-card:hover {
@@ -876,11 +875,11 @@ html, body {
   margin-top: 10px;
   padding: 10px;
   border-radius: 14px;
-  background: rgba(6, 8, 12, 0.62);
+  background: rgba(6, 8, 12, 0.68);
   border: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   overflow: hidden;
 }
 
@@ -904,6 +903,18 @@ html, body {
   color: var(--text-primary);
   font-weight: 600;
   text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-action-chip {
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 10.5px;
+  color: rgba(245, 247, 250, 0.86);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -949,7 +960,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: transform 0.16s ease, background-color 0.16s ease;
 }
 
 .recents-clear-fab:active {
