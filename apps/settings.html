@@ -38,7 +38,7 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: transparent;
+      background: #050608;
       color: var(--text);
       overflow: hidden;
     }
@@ -49,7 +49,9 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: transparent;
+      background: #050608;
+      padding-top: 48px;
+      padding-bottom: 38px;
     }
 
     .top-header {
@@ -58,13 +60,13 @@
       align-items: center;
       justify-content: space-between;
       min-height: 48px;
+      background: #050608;
     }
 
     .page-title {
       font-size: 26px;
       font-weight: 700;
       letter-spacing: -0.5px;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
     }
 
     .sub-header {
@@ -73,9 +75,7 @@
       align-items: center;
       gap: 10px;
       border-bottom: 1px solid var(--divider);
-      background: rgba(8, 10, 14, calc(var(--bar-opacity) * 0.75));
-      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      background: #050608;
     }
 
     .back-btn {
@@ -102,6 +102,7 @@
       flex: 1;
       overflow-y: auto;
       padding: 8px 16px 86px;
+      background: #050608;
     }
 
     .scroll-area::-webkit-scrollbar {
@@ -395,7 +396,7 @@
       position: absolute;
       left: 16px;
       right: 16px;
-      bottom: 10px;
+      bottom: 48px;
       height: 44px;
       border-radius: 999px;
       background: linear-gradient(
@@ -430,7 +431,7 @@
       position: absolute;
       inset: 0;
       z-index: 90;
-      background: rgba(4, 5, 8, 0.84);
+      background: rgba(4, 5, 8, 0.88);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
       display: flex;
@@ -443,7 +444,7 @@
       width: 100%;
       max-width: 332px;
       border-radius: 28px;
-      background: rgba(26, 29, 37, 0.9);
+      background: rgba(26, 29, 37, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: var(--highlight), 0 24px 56px rgba(0, 0, 0, 0.8);
       padding: 22px 18px 18px;
