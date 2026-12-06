@@ -160,7 +160,7 @@ class PatternPad {
       if (n.classList.contains("active")) n.classList.add("error");
     });
     this.drawLines(true);
-    setTimeout(() => this.clearState(), 550);
+    setTimeout(() => this.clearState(), 1000);
   }
 
   clearState() {
@@ -314,6 +314,106 @@ class SystemKernel {
     }
   }
 
+  // Podpina automatyczne śledzenie kliknięć, pól i zmian w dokumencie iframe (gdy to samo pochodzenie)
+  attachIframeActivitySpy(appId, iframe) {
+    if (!iframe) return;
+    iframe.addEventListener("load", () => {
+      try {
+        const doc = iframe.contentDocument;
+        if (!doc || doc.dataset.glassSpyBound === "1") return;
+        doc.dataset.glassSpyBound = "1";
+
+        const pushDomSnapshot = (actionLabel = null) => {
+          const heading =
+            doc.querySelector("h1, h2, h3, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim() || "";
+          const activeLabels = Array.from(doc.querySelectorAll(".active, [aria-selected='true'], [aria-current='page']"))
+            .map((el) => el.textContent?.trim())
+            .filter((t) => t && t.length > 0 && t.length <= 28)
+            .slice(0, 2);
+
+          const fields = Array.from(doc.querySelectorAll("input, select, textarea"))
+            .slice(0, 3)
+            .map((el) => {
+              const name = el.name || el.id || el.placeholder || el.getAttribute("aria-label") || "pole";
+              if (el.type === "checkbox" || el.type === "radio") {
+                return [name.slice(0, 16), el.checked ? "Wł." : "Wył."];
+              }
+              return [name.slice(0, 16), String(el.value ?? "").slice(0, 20)];
+            })
+            .filter(([, v]) => v !== "");
+
+          const nextState = {};
+          if (heading) nextState["Sekcja"] = heading.slice(0, 28);
+          if (activeLabels.length) nextState["Wybrane"] = activeLabels.join(" · ");
+          for (const [k, v] of fields) {
+            nextState[k] = v;
+          }
+
+          const resolvedLabel =
+            heading ||
+            activeLabels[0] ||
+            actionLabel ||
+            (this.appActivity[appId]?.label && this.appActivity[appId].label !== "Menu"
+              ? this.appActivity[appId].label
+              : "Menu");
+
+          const nextAct = this.snapshotWindowActivity(appId, {
+            view: heading ? heading.toLowerCase().replace(/\s+/g, "_") : this.appActivity[appId]?.view || "menu",
+            label: resolvedLabel,
+            state: nextState,
+            action: actionLabel
+          });
+          this.saveAppActivity(appId, nextAct);
+          const proc = this.processes.get(appId);
+          if (proc) {
+            proc.activity = this.appActivity[appId];
+            const titleEl = proc.element.querySelector(".floating-title");
+            if (titleEl) {
+              titleEl.textContent = `${proc.config.name} · ${nextAct.label}`;
+            }
+          }
+        };
+
+        doc.addEventListener("click", (e) => {
+          const target = e.target.closest("button, a, [role='button'], label, .list-item, .menu-item, .setting-row, tr, li");
+          const rawText = target?.textContent?.trim()?.replace(/\s+/g, " ") || "";
+          const actionText = rawText ? `Klik: ${rawText.slice(0, 26)}` : null;
+          setTimeout(() => pushDomSnapshot(actionText), 40);
+        }, true);
+
+        doc.addEventListener("change", (e) => {
+          const el = e.target;
+          const name = el?.name || el?.id || el?.closest("label")?.textContent?.trim() || "zmiana";
+          const val = el?.type === "checkbox" ? (el.checked ? "Wł." : "Wył.") : String(el?.value ?? "");
+          const actionText = `${String(name).slice(0, 18)}: ${val.slice(0, 18)}`;
+          setTimeout(() => pushDomSnapshot(actionText), 40);
+        }, true);
+
+        doc.addEventListener("input", (e) => {
+          const el = e.target;
+          const name = el?.name || el?.id || el?.placeholder || "wpis";
+          const val = String(el?.value ?? "");
+          if (val.length === 0) return;
+          pushDomSnapshot(`Wpis (${String(name).slice(0, 14)}): ${val.slice(0, 16)}`);
+        }, true);
+
+        const observer = new MutationObserver(() => {
+          pushDomSnapshot(null);
+        });
+        observer.observe(doc.body || doc.documentElement, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["class", "aria-selected", "aria-current"]
+        });
+
+        pushDomSnapshot(null);
+      } catch {
+        // bezpieczne pominięcie dla innego pochodzenia
+      }
+    });
+  }
+
   loadAppActivity() {
     try {
       const raw = localStorage.getItem("glassos_app_activity_v1");
@@ -332,9 +432,9 @@ class SystemKernel {
       history: []
     };
     const nextHistory = Array.isArray(patch.history)
-      ? patch.history.slice(-4)
+      ? patch.history.slice(-5)
       : Array.isArray(prev.history)
-      ? prev.history.slice(-4)
+      ? prev.history.slice(-5)
       : [];
 
     this.appActivity[appId] = {
@@ -349,7 +449,6 @@ class SystemKernel {
     }
   }
 
-  // Zbiera rzeczywisty stan aplikacji (z komunikatu oraz bieżących ustawień/dokumentu jeśli dostępny)
   snapshotWindowActivity(appId, incomingPayload = {}) {
     const prev = this.appActivity[appId] || { view: "menu", label: "Menu", state: null, history: [] };
     const view =
@@ -391,7 +490,7 @@ class SystemKernel {
       const doc = iframe?.contentDocument;
       if (doc) {
         const activeHeading =
-          doc.querySelector("h1, h2, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim();
+          doc.querySelector("h1, h2, h3, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim();
         if (activeHeading && !incomingPayload.label) {
           liveState["Sekcja"] = activeHeading.slice(0, 28);
         }
@@ -421,7 +520,7 @@ class SystemKernel {
       view,
       label,
       state: Object.keys(liveState).length ? liveState : null,
-      history: history.slice(-3)
+      history: history.slice(-4)
     };
   }
 
@@ -434,6 +533,9 @@ class SystemKernel {
           break;
         }
       }
+    }
+    if (!matchedAppId && this.activeAppId) {
+      matchedAppId = this.activeAppId;
     }
     if (!matchedAppId) return;
 
@@ -797,7 +899,7 @@ class SystemKernel {
             setTimeout(() => {
               buffer = "";
               updateDots();
-            }, 250);
+            }, 1000);
           }
         }
       });
@@ -993,6 +1095,7 @@ class SystemKernel {
       const iframe = document.createElement("iframe");
       iframe.src = config.entry;
       iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+      this.attachIframeActivitySpy(appId, iframe);
       iframe.addEventListener("load", () => {
         const refreshed = this.snapshotWindowActivity(appId, {});
         this.saveAppActivity(appId, refreshed);
@@ -1072,7 +1175,10 @@ class SystemKernel {
   terminateProcess(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    proc.element.remove();
+    proc.element.classList.remove("active", "floating-window");
+    setTimeout(() => {
+      proc.element.remove();
+    }, 1000);
     this.processes.delete(appId);
 
     if (this.activeAppId === appId) {
@@ -1141,7 +1247,7 @@ class SystemKernel {
       this.saveAppActivity(config.id, act);
 
       const entries = act.state && typeof act.state === "object" ? Object.entries(act.state).slice(0, 5) : [];
-      const historyItems = Array.isArray(act.history) ? act.history.slice(-2) : [];
+      const historyItems = Array.isArray(act.history) ? act.history.slice(-3) : [];
 
       const stateRowsHtml = entries.length
         ? entries
@@ -1238,7 +1344,7 @@ class SystemKernel {
     });
   }
 
-  // Lekko wydłużone i płynniejsze gesty: przytrzymanie 180 ms, ruch w górę -36 px
+  // Przytrzymanie min. 1000 ms (1 sekunda) i płynne przejścia
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -1269,7 +1375,7 @@ class SystemKernel {
           winEl.style.transform = "";
           winEl.style.borderRadius = "";
         }
-      }, 240);
+      }, 1000);
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
@@ -1293,7 +1399,7 @@ class SystemKernel {
         if (tracking) {
           recentsArmed = true;
         }
-      }, 180);
+      }, 1000);
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
@@ -1313,10 +1419,6 @@ class SystemKernel {
         const tiltDeg = Math.max(-10, Math.min(10, dx * 0.045));
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
-      }
-
-      if (dy < -18) {
-        recentsArmed = true;
       }
     });
 
