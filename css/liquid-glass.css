@@ -138,10 +138,14 @@ html, body {
   transition: opacity 0.12s ease;
 }
 
-/* Pasek stanu */
+/* Pasek stanu — zawsze nieruchomy na górze */
 .status-bar {
-  position: relative;
-  z-index: 90;
+  position: fixed;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 140;
   height: 48px;
   padding: 14px 22px 0;
   display: flex;
@@ -151,7 +155,8 @@ html, body {
   font-weight: 600;
   letter-spacing: -0.2px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(5, 6, 8, 0.92) 0%, rgba(5, 6, 8, 0.45) 100%);
+  background: linear-gradient(180deg, #050608 0%, rgba(5, 6, 8, 0.92) 72%, rgba(5, 6, 8, 0) 100%);
+  transform: none !important;
 }
 
 .status-battery {
@@ -410,6 +415,7 @@ html, body {
   position: relative;
   z-index: 10;
   height: calc(100% - 48px - 38px);
+  margin-top: 48px;
   padding: 28px 22px 20px;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
@@ -477,7 +483,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* Warstwa procesów — pełny ekran (100% x 100%) */
+/* Warstwa procesów — każda aplikacja rusza się swobodnie pod paskiem stanu */
 .processes-layer {
   position: absolute;
   inset: 0;
@@ -672,7 +678,7 @@ html, body {
   left: 0;
   right: 0;
   height: 38px;
-  z-index: 120;
+  z-index: 150;
   display: flex;
   align-items: center;
   justify-content: center;
