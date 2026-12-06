@@ -482,7 +482,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* Warstwa procesów — pełny ekran oraz tryb pływającego okna */
+/* Warstwa procesów — pełny ekran oraz pływające okno */
 .processes-layer {
   position: absolute;
   inset: 0;
@@ -516,7 +516,7 @@ html, body {
   pointer-events: auto;
 }
 
-/* Pływające okno (floating window — domyślnie dla każdej aplikacji po przytrzymaniu i przeciągnięciu w górę) */
+/* Pływające okno (po dłuższym przytrzymaniu i przeciągnięciu w górę) */
 .process-window.floating-window {
   inset: auto;
   top: 72px;
