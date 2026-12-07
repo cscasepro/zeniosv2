@@ -333,10 +333,10 @@
     }
 
     .storage-used-big {
-      font-size: 19px;
-      font-weight: 700;
-      margin-top: 16px;
-      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 14px;
+      line-height: 1.3;
     }
 
     /* Sekcja Baterii */
@@ -949,7 +949,7 @@
               <span class="row-title">O telefonie</span>
             </div>
             <div class="row-right">
-              <span id="valAboutShort">ZeniOS Global 0.1</span>
+              <span id="valAboutShort" class="data-error">Nie udało się odczytać danych</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -1246,7 +1246,7 @@
       </div>
     </div>
 
-    <!-- Podstrona: O telefonie (styl ZENI) -->
+    <!-- Podstrona: O telefonie -->
     <div id="page-about" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
@@ -1257,33 +1257,33 @@
           <div class="about-hero-card" data-open="params">
             <div class="zeni-badge-mark">ZENI</div>
             <div>
-              <div class="about-card-title">Wersja ZENI</div>
-              <div class="about-card-sub">ZeniOS Global<br />0.1<br />Stabilna</div>
-              <div class="about-update-link">Aktualizuj •</div>
+              <div class="about-card-title">System i wersja</div>
+              <div class="about-card-sub data-error" id="aboutHeroSystem">Nie udało się odczytać danych</div>
+              <div class="about-update-link">Parametry ›</div>
             </div>
           </div>
 
           <div class="about-hero-card storage" data-open="params">
             <div>
               <div class="about-card-title">Pamięć wewnętrzna</div>
-              <div class="about-card-sub">Zajęte</div>
-              <div class="storage-used-big">126.5 GB<span style="font-size:12.5px;font-weight:400;">/128 GB</span></div>
+              <div class="about-card-sub">Stan pamięci</div>
+              <div class="storage-used-big data-error" id="aboutHeroStorage">Nie udało się odczytać danych</div>
             </div>
           </div>
         </div>
 
         <div class="group-card">
           <div class="row static">
-            <span class="row-title">Wersja ZENI</span>
-            <span class="row-right">ZeniOS Global 0.1<br />Stabilna<br />0.1.0.ZENIUXM</span>
+            <span class="row-title">Wersja systemu</span>
+            <span class="row-right data-error" id="aboutOsVersion">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Wersja Android</span>
-            <span class="row-right">14 ZENI.261207.001</span>
+            <span class="row-right data-error" id="aboutAndroidVersion">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
-            <span class="row-title">Aktualizacja zabezpieczeń Androida</span>
-            <span class="row-right">2026-12-01</span>
+            <span class="row-title">Aktualizacja zabezpieczeń</span>
+            <span class="row-right data-error" id="aboutSecurityPatch">Nie udało się odczytać danych</span>
           </div>
           <button type="button" class="row clickable" data-open="params">
             <span class="row-title">Wszystkie parametry</span>
@@ -1294,19 +1294,15 @@
         <div class="group-card">
           <div class="row static">
             <span class="row-title">Kopia i przywracanie</span>
-            <span class="chevron">›</span>
-          </div>
-          <div class="row static">
-            <span class="row-title">Przywrócenie ustawień fabrycznych</span>
-            <span class="row-right" id="aboutResetHint"></span>
+            <span class="row-right data-error">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Ważne informacje bezpieczeństwa</span>
-            <span class="chevron">›</span>
+            <span class="row-right data-error">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Certyfikat</span>
-            <span class="chevron">›</span>
+            <span class="row-right data-error">Nie udało się odczytać danych</span>
           </div>
         </div>
 
@@ -1318,6 +1314,12 @@
           <div class="row static">
             <span class="row-title">Platforma</span>
             <span class="row-right" id="aboutPlatform">—</span>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="note-box">
+            Przeglądarka nie udostępnia danych sprzętowych ani systemowych urządzenia (RAM, procesor, pamięć wewnętrzna, wersja systemu) — brakujące parametry są oznaczone jako niedostępne.
           </div>
         </div>
 
@@ -1335,23 +1337,23 @@
         <div class="group-card">
           <div class="row static">
             <span class="row-title">System</span>
-            <span class="row-right">ZeniOS Global 0.1 Stabilna</span>
+            <span class="row-right data-error" id="paramSystem">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Procesor</span>
-            <span class="row-right">ZeniCore Octa · 2.4 GHz</span>
+            <span class="row-right data-error" id="paramCpu">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Pamięć RAM</span>
-            <span class="row-right">8.0 GB LPDDR4X</span>
+            <span class="row-right data-error" id="paramRam">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Pamięć wewnętrzna</span>
-            <span class="row-right">126.5 GB / 128 GB</span>
+            <span class="row-right data-error" id="paramStorage">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Ekran</span>
-            <span class="row-right">FHD+ Liquid Glass</span>
+            <span class="row-right data-error" id="paramScreen">Nie udało się odczytać danych</span>
           </div>
           <div class="row static">
             <span class="row-title">Czas przejść</span>
@@ -1441,6 +1443,39 @@
     window.addEventListener("focus", updateRealActiveDisplay);
     window.addEventListener("blur", updateRealActiveDisplay);
     setInterval(updateRealActiveDisplay, 1000);
+
+    function setFieldStatus(el, value, fallbackError = ERROR_TEXT) {
+      if (!el) return;
+      if (typeof value === "string" && value.trim().length > 0) {
+        el.textContent = value.trim();
+        el.classList.remove("data-error");
+      } else {
+        el.textContent = fallbackError;
+        el.classList.add("data-error");
+      }
+    }
+
+    function renderAboutSection(snap) {
+      const device = snap?.deviceInfo || snap?.systemInfo || {};
+      setFieldStatus(document.getElementById("valAboutShort"), device.osVersion || device.system);
+      setFieldStatus(document.getElementById("aboutHeroSystem"), device.osVersion || device.system);
+      setFieldStatus(document.getElementById("aboutHeroStorage"), device.storage);
+      setFieldStatus(document.getElementById("aboutOsVersion"), device.osVersion);
+      setFieldStatus(document.getElementById("aboutAndroidVersion"), device.androidVersion);
+      setFieldStatus(document.getElementById("aboutSecurityPatch"), device.securityPatch);
+
+      setFieldStatus(document.getElementById("paramSystem"), device.system || device.osVersion);
+      setFieldStatus(document.getElementById("paramCpu"), device.cpu);
+      setFieldStatus(document.getElementById("paramRam"), device.ram);
+      setFieldStatus(document.getElementById("paramStorage"), device.storage);
+      setFieldStatus(document.getElementById("paramScreen"), device.screen);
+
+      const runningApps = Array.isArray(snap?.runningApps) ? snap.runningApps : [];
+      document.getElementById("aboutProcCount").textContent = runningApps.length
+        ? runningApps.map((a) => (typeof a === "string" ? a : (a.name || a.id))).join(", ")
+        : "Brak";
+      document.getElementById("aboutPlatform").textContent = navigator.platform || ERROR_TEXT;
+    }
 
     function renderRunningAppsBatteryList(runningApps) {
       const listEl = document.getElementById("batteryAppsList");
@@ -2158,10 +2193,7 @@
       setSwitchState(document.getElementById("swHour24"), settings.hour24);
       setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart);
 
-      document.getElementById("aboutProcCount").textContent = runningApps.length
-        ? runningApps.map((a) => a.name).join(", ")
-        : "Brak";
-      document.getElementById("aboutPlatform").textContent = navigator.platform || "Nieznana";
+      renderAboutSection(snap);
     }
 
     document.querySelectorAll("[data-open]").forEach((btn) => {
@@ -2324,6 +2356,7 @@
     });
 
     renderWallpaperPicker(null);
+    renderAboutSection(null);
     renderRunningAppsBatteryList([]);
     updateRealActiveDisplay();
     window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
