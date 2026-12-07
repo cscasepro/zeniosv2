@@ -174,7 +174,8 @@ class PatternPad {
 class SystemKernel {
   constructor() {
     this.settings = this.loadSettings();
-    this.screenshots = new Map(); // appId -> dataUrl PNG (kasowane przy wejściu w kartę)
+    this.screenshots = new Map(); // appId -> { dataUrl, isRealScr } (kasowane przy wejściu w kartę)
+    this.captureStream = null;
     this.processes = new Map();
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
@@ -265,13 +266,13 @@ class SystemKernel {
     const toolsBar = document.createElement("div");
     toolsBar.className = "recents-tools-bar";
     toolsBar.innerHTML = `
+      <button type="button" class="recents-tool-btn" data-tool="scr">
+        <span class="recents-tool-circle">📸</span>
+        <span class="recents-tool-label">Zrzut SCR</span>
+      </button>
       <button type="button" class="recents-tool-btn" data-tool="clean">
         <span class="recents-tool-circle">🗑</span>
         <span class="recents-tool-label">Sprzątacz</span>
-      </button>
-      <button type="button" class="recents-tool-btn" data-tool="scan">
-        <span class="recents-tool-circle">🛡</span>
-        <span class="recents-tool-label">Skanowanie</span>
       </button>
       <button type="button" class="recents-tool-btn" data-tool="deep">
         <span class="recents-tool-circle">✦</span>
@@ -283,17 +284,21 @@ class SystemKernel {
       </button>
     `;
 
-    toolsBar.addEventListener("click", (e) => {
+    toolsBar.addEventListener("click", async (e) => {
       const btn = e.target.closest(".recents-tool-btn");
       if (!btn) return;
       const tool = btn.dataset.tool;
-      if (tool === "clean" || tool === "deep") {
+      if (tool === "scr") {
+        const targetId = this.activeAppId || Array.from(this.processes.keys())[0];
+        if (targetId) {
+          await this.takeRealDisplayScreenshot(targetId);
+          this.renderRecents();
+        }
+      } else if (tool === "clean" || tool === "deep") {
         this.terminateAllProcesses();
       } else if (tool === "apps") {
         this.closeRecents();
         this.returnHome();
-      } else if (tool === "scan") {
-        this.captureAllScreenshots().then(() => this.renderRecents());
       }
     });
 
@@ -314,82 +319,140 @@ class SystemKernel {
     }
   }
 
-  // Prawdziwy zrzut ekranu przez <canvas> (z klonu widoku bez pętli po wierszach)
-  async captureWindowScreenshot(appId) {
+  // Prawdziwy zrzut ekranu z strumienia getDisplayMedia -> video -> canvas -> PNG
+  async takeRealDisplayScreenshot(appId) {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+      return null;
+    }
+
+    try {
+      const wasRecentsOpen = this.isRecentsOpen;
+      if (wasRecentsOpen) {
+        this.recentsScreen.classList.remove("open");
+        await new Promise((r) => setTimeout(r, 120));
+      }
+
+      if (!this.captureStream || this.captureStream.getTracks().every((t) => t.readyState !== "live")) {
+        this.captureStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: 15 },
+          audio: false
+        });
+      }
+
+      const track = this.captureStream.getVideoTracks()[0];
+      if (!track || track.readyState !== "live") {
+        if (wasRecentsOpen) this.recentsScreen.classList.add("open");
+        return null;
+      }
+
+      const video = document.createElement("video");
+      video.srcObject = this.captureStream;
+      video.muted = true;
+      await video.play();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const vw = video.videoWidth || this.shell.clientWidth || 393;
+      const vh = video.videoHeight || this.shell.clientHeight || 852;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = vw;
+      canvas.height = vh;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(video, 0, 0, vw, vh);
+      video.pause();
+      video.srcObject = null;
+
+      const dataUrl = canvas.toDataURL("image/png");
+      if (dataUrl && appId) {
+        this.screenshots.set(appId, { dataUrl, isRealScr: true });
+      }
+
+      if (wasRecentsOpen) {
+        this.recentsScreen.classList.add("open");
+      }
+      return dataUrl;
+    } catch {
+      if (this.isRecentsOpen) {
+        this.recentsScreen.classList.add("open");
+      }
+      return null;
+    }
+  }
+
+  // Podgląd aktualnego stanu okna (odświeżany przy otwarciu ostatnich aplikacji, usuwany przy wejściu w kartę)
+  buildLiveWindowPreview(appId) {
+    const existing = this.screenshots.get(appId);
+    if (existing?.isRealScr) return existing.dataUrl;
+
     const proc = this.processes.get(appId);
-    if (!proc) return null;
+    if (!proc) return "";
 
     const shellRect = this.shell?.getBoundingClientRect();
     const w = Math.max(240, Math.round(shellRect?.width || window.innerWidth || 393));
     const h = Math.max(240, Math.round(shellRect?.height || window.innerHeight || 852));
+    const scale = Math.max(0.65, Math.min(1.05, Math.min(w / 393, h / 852)));
 
-    const iframe = proc.element.querySelector("iframe");
-    let bodyHtml = "";
-    let headHtml = "";
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return "";
+
+    ctx.fillStyle = "#06080c";
+    ctx.fillRect(0, 0, w, h);
+
+    const pad = Math.round(18 * scale);
+    ctx.fillStyle = "#f5f7fa";
+    ctx.font = `600 ${Math.max(14, Math.round(19 * scale))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillText(proc.config.name, pad, Math.round(34 * scale));
+
+    ctx.fillStyle = "rgba(245, 247, 250, 0.58)";
+    ctx.font = `400 ${Math.max(11, Math.round(13 * scale))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.fillText(`Otwarto: ${proc.openedAt} · Kliknij SCR aby zrobić zrzut`, pad, Math.round(56 * scale));
 
     try {
-      const doc = iframe?.contentDocument;
-      if (doc && doc.body && doc.head) {
-        const cloneHead = doc.head.cloneNode(true);
-        cloneHead.querySelectorAll("script").forEach((s) => s.remove());
-        headHtml = cloneHead.innerHTML;
+      const doc = proc.element.querySelector("iframe")?.contentDocument;
+      if (doc && doc.body) {
+        let y = Math.round(82 * scale);
+        const rowH = Math.max(26, Math.round(34 * scale));
+        const items = Array.from(doc.querySelectorAll("button, a, label, .setting-row, .list-item"));
+        const seen = new Set();
 
-        const cloneBody = doc.body.cloneNode(true);
-        cloneBody.querySelectorAll("script").forEach((s) => s.remove());
-        bodyHtml = cloneBody.innerHTML;
+        for (const el of items) {
+          if (y + rowH > h - pad) break;
+          const label = el.textContent?.trim()?.replace(/\s+/g, " ");
+          if (!label || label.length > 44 || seen.has(label)) continue;
+          seen.add(label);
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+          ctx.fillRect(pad, y, w - pad * 2, rowH);
+
+          ctx.fillStyle = "#f5f7fa";
+          ctx.font = `500 ${Math.max(11, Math.round(13 * scale))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.fillText(label, pad + 12, y + Math.round(rowH * 0.64));
+          y += rowH + Math.round(6 * scale);
+        }
       }
     } catch {
-      bodyHtml = "";
+      // ignoruj
     }
 
-    if (!bodyHtml) return null;
-
-    const xhtml = `
-      <html xmlns="http://www.w3.org/1999/xhtml">
-        <head>${headHtml}</head>
-        <body style="margin:0;width:${w}px;height:${h}px;overflow:hidden;background:#050608;">${bodyHtml}</body>
-      </html>
-    `;
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
-    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-
     try {
-      const dataUrl = await new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            if (ctx) {
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve(canvas.toDataURL("image/png"));
-              return;
-            }
-          } catch {
-            // ignoruj
-          }
-          resolve(null);
-        };
-        img.onerror = () => resolve(null);
-        img.src = url;
-      });
-      return dataUrl;
-    } finally {
-      URL.revokeObjectURL(url);
+      return canvas.toDataURL("image/png");
+    } catch {
+      return "";
     }
   }
 
-  async captureAllScreenshots() {
-    for (const appId of Array.from(this.processes.keys())) {
-      const shot = await this.captureWindowScreenshot(appId);
-      if (shot) {
-        this.screenshots.set(appId, shot);
+  refreshPreviewsForRecents() {
+    this.processes.forEach((_, appId) => {
+      const current = this.screenshots.get(appId);
+      if (current?.isRealScr) return;
+      const previewUrl = this.buildLiveWindowPreview(appId);
+      if (previewUrl) {
+        this.screenshots.set(appId, { dataUrl: previewUrl, isRealScr: false });
       }
-    }
+    });
   }
 
   bindAppMessages() {
@@ -873,6 +936,7 @@ class SystemKernel {
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
+    // Wejście w aplikację kasuje zapisany zrzut (SCR) dla tej aplikacji
     this.screenshots.delete(appId);
 
     this.closeRecents();
@@ -967,9 +1031,9 @@ class SystemKernel {
     Array.from(this.processes.keys()).forEach((id) => this.terminateProcess(id));
   }
 
-  async openRecents() {
+  openRecents() {
     if (this.isLocked) return;
-    await this.captureAllScreenshots();
+    this.refreshPreviewsForRecents();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
@@ -1002,7 +1066,8 @@ class SystemKernel {
 
     list.forEach((proc) => {
       const { config } = proc;
-      const scrUrl = this.screenshots.get(config.id) || "";
+      const entry = this.screenshots.get(config.id);
+      const scrUrl = entry?.dataUrl || this.buildLiveWindowPreview(config.id);
 
       const slot = document.createElement("div");
       slot.className = "recent-slot";
@@ -1026,6 +1091,7 @@ class SystemKernel {
 
       card.addEventListener("click", (e) => {
         if (e.target.closest(".recent-kill-btn")) return;
+        // Wejście w kartę usuwa zrzut i otwiera aplikację
         this.screenshots.delete(config.id);
         this.launchApp(config.id);
       });
