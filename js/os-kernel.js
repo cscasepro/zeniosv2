@@ -174,7 +174,7 @@ class PatternPad {
 class SystemKernel {
   constructor() {
     this.settings = this.loadSettings();
-    this.appActivity = this.loadAppActivity();
+    this.screenshots = new Map(); // appId -> dataUrl PNG (kasowane przy wejściu w kartę)
     this.processes = new Map();
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
@@ -293,6 +293,7 @@ class SystemKernel {
         this.closeRecents();
         this.returnHome();
       } else if (tool === "scan") {
+        this.captureAllScreenshots();
         this.renderRecents();
       }
     });
@@ -314,232 +315,117 @@ class SystemKernel {
     }
   }
 
-  // Wyciąga bezpośrednio wiersze i treść z rzeczywistego DOM aplikacji w iframe
-  extractRealWindowPreview(appId) {
+  // Robi zrzut (SCR) aktualnie wyświetlanego ekranu / okna do obrazu PNG
+  captureWindowScreenshot(appId) {
     const proc = this.processes.get(appId);
-    const iframe = proc?.element?.querySelector("iframe");
-    const rows = [];
-    let title = this.appActivity[appId]?.label || proc?.config?.name || "Menu";
-    let fallbackText = "";
+    if (!proc) return null;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 393;
+    canvas.height = 700;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "#06080c";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const iframe = proc.element.querySelector("iframe");
+    let drewFromIframe = false;
 
     try {
       const doc = iframe?.contentDocument;
       if (doc && doc.body) {
         const heading =
-          doc.querySelector("h1, h2, h3, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim() || "";
-        if (heading) {
-          title = heading.slice(0, 26);
-        }
+          doc.querySelector("h1, h2, h3, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim() ||
+          proc.config.name;
 
-        const candidateItems = Array.from(
-          doc.querySelectorAll(".setting-row, .list-item, .menu-item, li, tr, [role='listitem'], a, button")
+        ctx.fillStyle = "#f5f7fa";
+        ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(heading.slice(0, 28), 20, 42);
+
+        let y = 78;
+        const rows = Array.from(
+          doc.querySelectorAll(".setting-row, .list-item, .menu-item, li, tr, [role='listitem'], a, button, p, div")
         );
 
-        for (const el of candidateItems) {
-          if (rows.length >= 6) break;
+        const seen = new Set();
+        for (const el of rows) {
+          if (y > canvas.height - 36) break;
           if (el.closest(".floating-handle")) continue;
-
           const rect = el.getBoundingClientRect();
           if (rect.height === 0 || rect.width === 0) continue;
 
-          const directParts = Array.from(el.children)
-            .map((child) => child.textContent?.trim()?.replace(/\s+/g, " "))
+          const childrenText = Array.from(el.children)
+            .map((c) => c.textContent?.trim()?.replace(/\s+/g, " "))
             .filter((t) => t && t !== ">");
 
-          if (directParts.length >= 2) {
-            const left = directParts[0].slice(0, 22);
-            const right = directParts[directParts.length - 1].slice(0, 18);
-            if (left && right && left !== right) {
-              const key = `${left}__${right}`;
-              if (!rows.some((r) => `${r.label}__${r.value}` === key)) {
-                rows.push({ label: left, value: right });
-              }
-            }
-          } else {
-            const txt = el.textContent?.trim()?.replace(/\s+/g, " ") || "";
-            if (txt && txt.length >= 2 && txt.length <= 28 && txt !== heading) {
-              if (!rows.some((r) => r.label === txt && !r.value)) {
-                rows.push({ label: txt, value: "" });
-              }
+          if (childrenText.length >= 2) {
+            const left = childrenText[0].slice(0, 26);
+            const right = childrenText[childrenText.length - 1].slice(0, 20);
+            const sig = `${left}|${right}`;
+            if (!seen.has(sig) && left !== right) {
+              seen.add(sig);
+              ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+              ctx.fillRect(16, y - 22, canvas.width - 32, 34);
+
+              ctx.fillStyle = "#f5f7fa";
+              ctx.font = "500 14px -apple-system, BlinkMacSystemFont, sans-serif";
+              ctx.fillText(left, 24, y);
+
+              ctx.fillStyle = "rgba(245, 247, 250, 0.65)";
+              ctx.textAlign = "right";
+              ctx.fillText(right, canvas.width - 24, y);
+              ctx.textAlign = "left";
+
+              y += 40;
+              drewFromIframe = true;
             }
           }
         }
 
-        if (rows.length === 0) {
-          fallbackText = (doc.body.innerText || "").trim().replace(/\s+/g, " ").slice(0, 110);
+        if (!drewFromIframe) {
+          const txt = (doc.body.innerText || "").trim().replace(/\s+/g, " ").slice(0, 220);
+          ctx.fillStyle = "rgba(245, 247, 250, 0.78)";
+          ctx.font = "400 14px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillText(txt.slice(0, 42), 20, 90);
+          if (txt.length > 42) ctx.fillText(txt.slice(42, 84), 20, 114);
+          if (txt.length > 84) ctx.fillText(txt.slice(84, 126), 20, 138);
+          drewFromIframe = true;
         }
       }
     } catch {
-      // brak dostępu do dokumentu iframe
+      drewFromIframe = false;
     }
 
-    return {
-      title,
-      rows,
-      fallbackText
-    };
+    if (!drewFromIframe) {
+      ctx.fillStyle = "#f5f7fa";
+      ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(proc.config.name, 20, 44);
+      ctx.fillStyle = "rgba(245, 247, 250, 0.65)";
+      ctx.font = "400 14px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText("Zrzut aktywnego okna", 20, 76);
+    }
+
+    try {
+      return canvas.toDataURL("image/png");
+    } catch {
+      return null;
+    }
   }
 
-  attachIframeActivitySpy(appId, iframe) {
-    if (!iframe) return;
-    iframe.addEventListener("load", () => {
-      try {
-        const doc = iframe.contentDocument;
-        if (!doc || doc.dataset.glassSpyBound === "1") return;
-        doc.dataset.glassSpyBound = "1";
-
-        const syncNow = () => {
-          const preview = this.extractRealWindowPreview(appId);
-          const nextAct = {
-            view: preview.title.toLowerCase().replace(/\s+/g, "_") || "menu",
-            label: preview.title || "Menu",
-            previewRows: preview.rows,
-            fallbackText: preview.fallbackText
-          };
-          this.saveAppActivity(appId, nextAct);
-          const proc = this.processes.get(appId);
-          if (proc) {
-            proc.activity = this.appActivity[appId];
-            const titleEl = proc.element.querySelector(".floating-title");
-            if (titleEl) {
-              titleEl.textContent = `${proc.config.name} · ${nextAct.label}`;
-            }
-          }
-          if (this.isRecentsOpen) {
-            this.renderRecents();
-          }
-        };
-
-        doc.addEventListener("click", () => setTimeout(syncNow, 40), true);
-        doc.addEventListener("change", () => setTimeout(syncNow, 40), true);
-        doc.addEventListener("input", () => setTimeout(syncNow, 40), true);
-
-        const observer = new MutationObserver(() => {
-          syncNow();
-        });
-        observer.observe(doc.body || doc.documentElement, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["class", "aria-selected", "aria-current"]
-        });
-
-        syncNow();
-      } catch {
-        // bezpieczne pominięcie dla innego pochodzenia
+  captureAllScreenshots() {
+    this.processes.forEach((_, appId) => {
+      const dataUrl = this.captureWindowScreenshot(appId);
+      if (dataUrl) {
+        this.screenshots.set(appId, dataUrl);
       }
     });
-  }
-
-  loadAppActivity() {
-    try {
-      const raw = localStorage.getItem("glassos_app_activity_v1");
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  }
-
-  saveAppActivity(appId, patch) {
-    if (!appId) return;
-    const prev = this.appActivity[appId] || {
-      view: "menu",
-      label: "Menu",
-      previewRows: [],
-      fallbackText: ""
-    };
-
-    this.appActivity[appId] = {
-      ...prev,
-      ...patch
-    };
-    try {
-      localStorage.setItem("glassos_app_activity_v1", JSON.stringify(this.appActivity));
-    } catch {
-      // ignoruj
-    }
-  }
-
-  snapshotWindowActivity(appId, incomingPayload = {}) {
-    const prev = this.appActivity[appId] || {
-      view: "menu",
-      label: "Menu",
-      previewRows: [],
-      fallbackText: ""
-    };
-    const livePreview = this.extractRealWindowPreview(appId);
-
-    const label =
-      incomingPayload.label ||
-      incomingPayload.title ||
-      livePreview.title ||
-      prev.label ||
-      "Menu";
-
-    const previewRows = livePreview.rows.length
-      ? livePreview.rows
-      : Array.isArray(prev.previewRows)
-      ? prev.previewRows
-      : [];
-
-    const fallbackText =
-      livePreview.fallbackText ||
-      prev.fallbackText ||
-      "";
-
-    return {
-      view: label.toLowerCase().replace(/\s+/g, "_") || prev.view || "menu",
-      label,
-      previewRows,
-      fallbackText
-    };
-  }
-
-  recordActivityEvent(event, data) {
-    let matchedAppId = data?.appId || null;
-    if (!matchedAppId && event.source) {
-      for (const [id, proc] of this.processes.entries()) {
-        if (proc.element.querySelector("iframe")?.contentWindow === event.source) {
-          matchedAppId = id;
-          break;
-        }
-      }
-    }
-    if (!matchedAppId && this.activeAppId) {
-      matchedAppId = this.activeAppId;
-    }
-    if (!matchedAppId) return;
-
-    const payload = data?.payload || data || {};
-    const nextAct = this.snapshotWindowActivity(matchedAppId, payload);
-    this.saveAppActivity(matchedAppId, nextAct);
-
-    const proc = this.processes.get(matchedAppId);
-    if (proc) {
-      proc.activity = this.appActivity[matchedAppId];
-      const titleEl = proc.element.querySelector(".floating-title");
-      if (titleEl) {
-        titleEl.textContent = `${proc.config.name} · ${nextAct.label}`;
-      }
-    }
   }
 
   bindAppMessages() {
     window.addEventListener("message", (event) => {
       const data = event.data;
-      if (!data) return;
-
-      if (
-        data.type === "ACTIVITY_UPDATED" ||
-        data.type === "CONTEXT_CHANGED" ||
-        data.type === "ROUTE_CHANGED" ||
-        data.type === "VIEW_CHANGED" ||
-        data.type === "APP_STATE_CHANGED"
-      ) {
-        this.recordActivityEvent(event, data);
-      }
-
-      if (data.source !== "SETTINGS_APP") return;
+      if (!data || data.source !== "SETTINGS_APP") return;
 
       if (data.type === "UPDATE_SETTINGS") {
         this.saveSettings(data.payload);
@@ -570,13 +456,6 @@ class SystemKernel {
     }
     this.applySystemSettings();
     this.updateClockDisplay();
-
-    const updatedAct = this.snapshotWindowActivity("settings", {});
-    this.saveAppActivity("settings", updatedAct);
-    if (this.processes.has("settings")) {
-      this.processes.get("settings").activity = this.appActivity["settings"];
-    }
-
     this.broadcastToApps("SETTINGS_UPDATED", this.getSystemSnapshot());
   }
 
@@ -669,13 +548,11 @@ class SystemKernel {
       settings: { ...this.settings },
       battery: { ...this.batteryState },
       network: this.getNetworkSnapshot(),
-      appActivity: { ...this.appActivity },
       runningApps: Array.from(this.processes.values()).map((p) => ({
         id: p.config.id,
         name: p.config.name,
         openedAt: p.openedAt,
-        floating: Boolean(p.isFloating),
-        activity: p.activity || this.appActivity[p.config.id] || { view: "menu", label: "Menu", previewRows: [] }
+        floating: Boolean(p.isFloating)
       })),
       activeAppId: this.activeAppId
     };
@@ -923,9 +800,7 @@ class SystemKernel {
   enableFloatingWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    const activity = this.snapshotWindowActivity(appId, {});
-    proc.activity = activity;
-    this.saveAppActivity(appId, activity);
+    this.screenshots.delete(appId);
 
     const winEl = proc.element;
     proc.isFloating = true;
@@ -937,13 +812,8 @@ class SystemKernel {
 
     const titleEl = winEl.querySelector(".floating-title");
     if (titleEl) {
-      titleEl.textContent = `${proc.config.name} · ${activity.label}`;
+      titleEl.textContent = proc.config.name;
     }
-
-    winEl.querySelector("iframe")?.contentWindow?.postMessage(
-      { source: "GLASS_OS", type: "RESTORE_ACTIVITY", payload: { appId, activity } },
-      "*"
-    );
 
     this.activeAppId = null;
     this.homeScreen.classList.remove("dimmed");
@@ -953,9 +823,7 @@ class SystemKernel {
   restoreFullscreenWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    const activity = this.snapshotWindowActivity(appId, {});
-    proc.activity = activity;
-    this.saveAppActivity(appId, activity);
+    this.screenshots.delete(appId);
 
     const winEl = proc.element;
     proc.isFloating = false;
@@ -965,11 +833,6 @@ class SystemKernel {
     this.resetWindowTransform(winEl);
     winEl.classList.add("active");
 
-    winEl.querySelector("iframe")?.contentWindow?.postMessage(
-      { source: "GLASS_OS", type: "RESTORE_ACTIVITY", payload: { appId, activity } },
-      "*"
-    );
-
     this.activeAppId = appId;
     this.homeScreen.classList.add("dimmed");
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
@@ -977,11 +840,10 @@ class SystemKernel {
 
   attachFloatingHandle(proc) {
     const { config, element: winEl } = proc;
-    const activity = proc.activity || this.appActivity[config.id] || { view: "menu", label: "Menu", previewRows: [] };
     const handle = document.createElement("div");
     handle.className = "floating-handle";
     handle.innerHTML = `
-      <span class="floating-title">${config.name} · ${activity.label}</span>
+      <span class="floating-title">${config.name}</span>
       <span class="floating-pill"></span>
       <span class="floating-actions">
         <button type="button" class="floating-btn" title="Pełny ekran">⤢</button>
@@ -1041,18 +903,16 @@ class SystemKernel {
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
+    // Wejście w aplikację / kartę usuwa zapisany zrzut (SCR) dla tej aplikacji
+    this.screenshots.delete(appId);
+
     this.closeRecents();
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const prevProc = this.processes.get(this.activeAppId);
-      const prevAct = this.snapshotWindowActivity(this.activeAppId, {});
-      prevProc.activity = prevAct;
-      this.saveAppActivity(this.activeAppId, prevAct);
       prevProc.element.classList.remove("active");
       this.resetWindowTransform(prevProc.element);
     }
-
-    const savedAct = this.snapshotWindowActivity(appId, {});
 
     if (!this.processes.has(appId)) {
       const winEl = document.createElement("div");
@@ -1062,19 +922,9 @@ class SystemKernel {
       const iframe = document.createElement("iframe");
       iframe.src = config.entry;
       iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
-      this.attachIframeActivitySpy(appId, iframe);
       iframe.addEventListener("load", () => {
-        const refreshed = this.snapshotWindowActivity(appId, {});
-        this.saveAppActivity(appId, refreshed);
         iframe.contentWindow?.postMessage(
-          {
-            source: "GLASS_OS",
-            type: "INIT_STATE",
-            payload: {
-              ...this.getSystemSnapshot(),
-              restoredActivity: refreshed
-            }
-          },
+          { source: "GLASS_OS", type: "INIT_STATE", payload: this.getSystemSnapshot() },
           "*"
         );
       });
@@ -1086,24 +936,17 @@ class SystemKernel {
         config,
         element: winEl,
         openedAt: new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }),
-        isFloating: false,
-        activity: savedAct
+        isFloating: false
       };
       this.attachFloatingHandle(proc);
       this.processes.set(appId, proc);
     }
 
     const target = this.processes.get(appId);
-    target.activity = savedAct;
     if (target.isFloating) {
       this.restoreFullscreenWindow(appId);
       return;
     }
-
-    target.element.querySelector("iframe")?.contentWindow?.postMessage(
-      { source: "GLASS_OS", type: "RESTORE_ACTIVITY", payload: { appId, activity: savedAct } },
-      "*"
-    );
 
     this.resetWindowTransform(target.element);
     requestAnimationFrame(() => {
@@ -1119,15 +962,6 @@ class SystemKernel {
     this.closeRecents();
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
       const proc = this.processes.get(this.activeAppId);
-      const act = this.snapshotWindowActivity(this.activeAppId, {});
-      proc.activity = act;
-      this.saveAppActivity(this.activeAppId, act);
-
-      proc.element.querySelector("iframe")?.contentWindow?.postMessage(
-        { source: "GLASS_OS", type: "BACKGROUND_SAVED", payload: { appId: this.activeAppId, activity: act } },
-        "*"
-      );
-
       proc.isFloating = false;
       proc.element.classList.remove("active", "floating-window");
       proc.element.style.left = "";
@@ -1142,6 +976,7 @@ class SystemKernel {
   terminateProcess(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
+    this.screenshots.delete(appId);
     proc.element.classList.remove("active", "floating-window");
     setTimeout(() => {
       proc.element.remove();
@@ -1165,11 +1000,8 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
-    if (this.activeAppId && this.processes.has(this.activeAppId)) {
-      const act = this.snapshotWindowActivity(this.activeAppId, {});
-      this.processes.get(this.activeAppId).activity = act;
-      this.saveAppActivity(this.activeAppId, act);
-    }
+    // Przy każdym otwarciu ostatnich aplikacji robi świeży zrzut (SCR) aktualnego stanu
+    this.captureAllScreenshots();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
@@ -1202,23 +1034,7 @@ class SystemKernel {
 
     list.forEach((proc) => {
       const { config } = proc;
-      const act = this.snapshotWindowActivity(config.id, {});
-      proc.activity = act;
-      this.saveAppActivity(config.id, act);
-
-      const previewRows = Array.isArray(act.previewRows) ? act.previewRows : [];
-      const mirrorBodyHtml = previewRows.length
-        ? previewRows
-            .map(
-              (row) => `
-                <div class="recent-mirror-row">
-                  <span class="recent-mirror-label">${row.label}</span>
-                  ${row.value ? `<span class="recent-mirror-value">${row.value}</span>` : ""}
-                </div>
-              `
-            )
-            .join("")
-        : `<div class="recent-mirror-text">${act.fallbackText || ""}</div>`;
+      const scrUrl = this.screenshots.get(config.id) || this.captureWindowScreenshot(config.id);
 
       const slot = document.createElement("div");
       slot.className = "recent-slot";
@@ -1229,11 +1045,10 @@ class SystemKernel {
         </div>
         <div class="recent-card">
           <div class="recent-card-top">
-            <span class="recent-badge">${act.label}</span>
             <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
           </div>
-          <div class="recent-mirror-list">
-            ${mirrorBodyHtml}
+          <div class="recent-scr-frame">
+            ${scrUrl ? `<img class="recent-scr-img" src="${scrUrl}" alt="${config.name}" />` : ""}
           </div>
         </div>
       `;
@@ -1243,6 +1058,8 @@ class SystemKernel {
 
       card.addEventListener("click", (e) => {
         if (e.target.closest(".recent-kill-btn")) return;
+        // Wejście w kartę usuwa zrzut i otwiera aplikację
+        this.screenshots.delete(config.id);
         this.launchApp(config.id);
       });
 
