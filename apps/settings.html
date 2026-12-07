@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ustawienia</title>
+  <title>Ustawienia — ZeniOS</title>
   <style>
     :root {
       --bg: #050608;
@@ -32,6 +32,7 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
     }
 
@@ -76,6 +77,8 @@
       gap: 10px;
       border-bottom: 1px solid var(--divider);
       background: #050608;
+      touch-action: none;
+      cursor: grab;
     }
 
     .back-btn {
@@ -96,6 +99,18 @@
     .sub-title {
       font-size: 17px;
       font-weight: 600;
+    }
+
+    .subpage-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #050608;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+    }
+
+    .subpage-panel.sliding {
+      transition: none !important;
     }
 
     .scroll-area {
@@ -208,6 +223,7 @@
       flex-shrink: 0;
       font-size: 13px;
       color: var(--muted);
+      text-align: right;
     }
 
     .chevron {
@@ -247,6 +263,198 @@
 
     .switch.on::after {
       transform: translateX(18px);
+    }
+
+    /* Kafelki O telefonie — styl ZENI */
+    .about-hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .about-hero-card {
+      border-radius: 22px;
+      padding: 15px;
+      border: 1px solid var(--border);
+      background: linear-gradient(
+        165deg,
+        rgba(255, 255, 255, calc(var(--bar-specular) * 0.35)),
+        rgba(22, 26, 36, 0.82)
+      );
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 154px;
+      cursor: pointer;
+    }
+
+    .about-hero-card.storage {
+      background: linear-gradient(160deg, rgba(10, 132, 255, 0.46), rgba(10, 92, 196, 0.26));
+      border-color: rgba(10, 132, 255, 0.48);
+    }
+
+    .zeni-badge-mark {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #ff7a59, #c06cff, #0a84ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .about-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .about-card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
+      margin-top: 4px;
+    }
+
+    .about-update-link {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #5ac8fa;
+    }
+
+    .storage-used-big {
+      font-size: 19px;
+      font-weight: 700;
+      margin-top: 16px;
+      color: var(--text);
+    }
+
+    /* Sekcja Baterii — baner, wykres i zużycie aplikacji */
+    .battery-hero-banner {
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(48, 209, 88, 0.36), rgba(20, 82, 38, 0.3));
+      border: 1px solid rgba(48, 209, 88, 0.38);
+      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .battery-hero-time {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      line-height: 1.1;
+    }
+
+    .battery-hero-time span {
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(245, 247, 250, 0.82);
+      margin-right: 6px;
+    }
+
+    .battery-hero-meta {
+      margin-top: 6px;
+      font-size: 13px;
+      color: rgba(245, 247, 250, 0.84);
+    }
+
+    .battery-chart-box {
+      padding: 14px 16px;
+    }
+
+    .battery-chart-bars {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      align-items: end;
+      gap: 6px;
+      height: 90px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .battery-chart-col {
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .battery-chart-bar {
+      width: 100%;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, #0a84ff, rgba(10, 132, 255, 0.28));
+    }
+
+    .battery-chart-axis {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .drain-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .drain-item:last-child {
+      border-bottom: 0;
+    }
+
+    .drain-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .drain-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .drain-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .drain-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drain-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .drain-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
     }
 
     .glass-slider-block {
@@ -452,6 +660,7 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
     }
 
     .modal-icon {
@@ -688,7 +897,7 @@
               <span class="row-title">Bateria</span>
             </div>
             <div class="row-right">
-              <span id="valBattery">—</span>
+              <span id="valBattery">46%</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -779,10 +988,10 @@
               <span class="icon-badge b-slate">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
               </span>
-              <span class="row-title">Informacje o systemie</span>
+              <span class="row-title">O telefonie</span>
             </div>
             <div class="row-right">
-              <span id="valProcCount">0 otwarte</span>
+              <span id="valAboutShort">ZeniOS Global 0.1</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -799,7 +1008,7 @@
     </div>
 
     <!-- Podstrona: Wi-Fi -->
-    <div id="page-wifi" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-wifi" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Wi-Fi</span>
@@ -817,7 +1026,7 @@
           <div class="row static">
             <div class="row-left">
               <div class="row-labels">
-                <span class="row-title">Przełącznik w GlassOS</span>
+                <span class="row-title">Przełącznik w ZeniOS</span>
                 <span class="row-desc">Przeglądarka nie steruje fizycznym modułem Wi-Fi w urządzeniu</span>
               </div>
             </div>
@@ -828,7 +1037,7 @@
     </div>
 
     <!-- Podstrona: Bluetooth -->
-    <div id="page-bluetooth" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-bluetooth" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Bluetooth</span>
@@ -838,7 +1047,7 @@
           <div class="row static">
             <div class="row-left">
               <div class="row-labels">
-                <span class="row-title">Przełącznik w GlassOS</span>
+                <span class="row-title">Przełącznik w ZeniOS</span>
                 <span class="row-desc">Przeglądarka nie steruje fizycznym modułem Bluetooth urządzenia</span>
               </div>
             </div>
@@ -849,7 +1058,7 @@
     </div>
 
     <!-- Podstrona: Sieć -->
-    <div id="page-network" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-network" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Sieć i połączenia</span>
@@ -873,30 +1082,75 @@
     </div>
 
     <!-- Podstrona: Bateria -->
-    <div id="page-battery" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-battery" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Bateria</span>
       </div>
       <div class="scroll-area">
-        <div class="group-card">
-          <div class="row static">
-            <span class="row-title">Poziom naładowania</span>
-            <span class="row-right" id="batDetailLevel">Niedostępne</span>
+        <div class="battery-hero-banner">
+          <div class="battery-hero-time">
+            12 <span>godz.</span> 6 <span>min</span>
           </div>
-          <div class="row static">
-            <span class="row-title">Ładowanie</span>
-            <span class="row-right" id="batDetailCharging">Niedostępne</span>
+          <div class="battery-hero-meta" id="batteryBannerMeta">
+            Pozostały czas | Poziom naładowania: 46%
           </div>
         </div>
+
         <div class="group-card">
+          <div class="row static">
+            <span class="row-title">Bieżący tryb</span>
+            <span class="row-right">Zrównoważony</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Sprawdzanie stanu baterii</span>
+            <span class="row-right">8 elementów ›</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Ochrona baterii</span>
+            <span class="row-right">›</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Dodatkowe funkcje</span>
+            <span class="row-right">›</span>
+          </div>
+        </div>
+
+        <div class="group-card battery-chart-box">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span style="font-size:13.5px;font-weight:600;">Aktywny · 0 godz. 11 min</span>
+            <span style="font-size:11.5px;color:var(--muted);">• Zużycie baterii</span>
+          </div>
+          <div class="battery-chart-bars">
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:82%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:76%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:70%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:64%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:58%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:52%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:48%;"></div></div>
+            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:46%;"></div></div>
+          </div>
+          <div class="battery-chart-axis">
+            <span>17</span>
+            <span>Teraz</span>
+          </div>
+        </div>
+
+        <div class="group-card" id="batteryAppsDrainList"></div>
+
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title">Ładowanie</span>
+            <span class="row-right" id="batDetailCharging">Nie</span>
+          </div>
           <div class="note-box" id="batApiNote">Sprawdzanie Battery Status API...</div>
         </div>
       </div>
     </div>
 
     <!-- Podstrona: Ekran i jasność -->
-    <div id="page-display" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-display" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Ekran i jasność</span>
@@ -923,7 +1177,7 @@
             <div class="row-left">
               <div class="row-labels">
                 <span class="row-title">Animacje interfejsu</span>
-                <span class="row-desc">Płynne przejścia okien i kart</span>
+                <span class="row-desc">Płynne przejścia okien i kart (700 ms)</span>
               </div>
             </div>
             <button type="button" class="switch" id="swAnimations" role="switch" aria-checked="true"></button>
@@ -933,7 +1187,7 @@
     </div>
 
     <!-- Podstrona: Paski i Liquid Glass -->
-    <div id="page-glassbars" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-glassbars" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Paski i Liquid Glass</span>
@@ -992,7 +1246,7 @@
     </div>
 
     <!-- Podstrona: Tapety -->
-    <div id="page-wallpaper" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-wallpaper" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Tapety</span>
@@ -1009,7 +1263,7 @@
     </div>
 
     <!-- Podstrona: Hasło i bezpieczeństwo -->
-    <div id="page-security" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-security" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Hasło i bezpieczeństwo</span>
@@ -1045,7 +1299,7 @@
     </div>
 
     <!-- Podstrona: Czas i blokada -->
-    <div id="page-time" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <div id="page-time" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
         <span class="sub-title">Czas i blokada</span>
@@ -1064,21 +1318,74 @@
       </div>
     </div>
 
-    <!-- Podstrona: Informacje o systemie -->
-    <div id="page-about" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+    <!-- Podstrona: O telefonie (styl ZENI) -->
+    <div id="page-about" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Informacje o systemie</span>
+        <span class="sub-title">O telefonie</span>
       </div>
       <div class="scroll-area">
+        <div class="about-hero-grid">
+          <div class="about-hero-card" data-open="params">
+            <div class="zeni-badge-mark">ZENI</div>
+            <div>
+              <div class="about-card-title">Wersja ZENI</div>
+              <div class="about-card-sub">ZeniOS Global<br />0.1<br />Stabilna</div>
+              <div class="about-update-link">Aktualizuj •</div>
+            </div>
+          </div>
+
+          <div class="about-hero-card storage" data-open="params">
+            <div>
+              <div class="about-card-title">Pamięć wewnętrzna</div>
+              <div class="about-card-sub">Zajęte</div>
+              <div class="storage-used-big">126.5 GB<span style="font-size:12.5px;font-weight:400;">/128 GB</span></div>
+            </div>
+          </div>
+        </div>
+
         <div class="group-card">
           <div class="row static">
-            <span class="row-title">System</span>
-            <span class="row-right">GlassOS</span>
+            <span class="row-title">Wersja ZENI</span>
+            <span class="row-right">ZeniOS Global 0.1<br />Stabilna<br />0.1.0.ZENIUXM</span>
           </div>
           <div class="row static">
+            <span class="row-title">Wersja Android</span>
+            <span class="row-right">14 ZENI.261207.001</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Aktualizacja zabezpieczeń Androida</span>
+            <span class="row-right">2026-12-01</span>
+          </div>
+          <button type="button" class="row clickable" data-open="params">
+            <span class="row-title">Wszystkie parametry</span>
+            <span class="chevron">›</span>
+          </button>
+        </div>
+
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title">Kopia i przywracanie</span>
+            <span class="chevron">›</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Przywrócenie ustawień fabrycznych</span>
+            <span class="row-right" id="aboutResetHint"></span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Ważne informacje bezpieczeństwa</span>
+            <span class="chevron">›</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Certyfikat</span>
+            <span class="chevron">›</span>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="row static">
             <span class="row-title">Otwarte procesy</span>
-            <span class="row-right" id="aboutProcCount">0</span>
+            <span class="row-right" id="aboutProcCount">Brak</span>
           </div>
           <div class="row static">
             <span class="row-title">Platforma</span>
@@ -1090,9 +1397,45 @@
       </div>
     </div>
 
+    <!-- Podstrona: Wszystkie parametry -->
+    <div id="page-params" class="subpage-panel hidden">
+      <div class="sub-header">
+        <button type="button" class="back-btn" data-back-to="about">‹</button>
+        <span class="sub-title">Wszystkie parametry</span>
+      </div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title">System</span>
+            <span class="row-right">ZeniOS Global 0.1 Stabilna</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Procesor</span>
+            <span class="row-right">ZeniCore Octa · 2.4 GHz</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Pamięć RAM</span>
+            <span class="row-right">8.0 GB LPDDR4X</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Pamięć wewnętrzna</span>
+            <span class="row-right">126.5 GB / 128 GB</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Ekran</span>
+            <span class="row-right">FHD+ Liquid Glass</span>
+          </div>
+          <div class="row static">
+            <span class="row-title">Czas przejść</span>
+            <span class="row-right">700 ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Uniwersalny modal potwierdzeń, ustawiania i sprawdzania wzoru/PIN -->
     <div class="modal-backdrop hidden" id="modalBackdrop">
-      <div class="modal-card">
+      <div class="modal-card" id="modalCard">
         <div class="modal-icon" id="modalIcon">
           <svg viewBox="0 0 24 24">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
@@ -1115,6 +1458,14 @@
       { label: "Tapeta3.png", path: "WallPapers/Tapeta3.png" }
     ];
 
+    const BATTERY_DRAIN_APPS = [
+      { name: "Ustawienia", icon: "⚙️", mah: "14,58 mAh", pct: 23.08 },
+      { name: "Przeglądarka", icon: "🌐", mah: "13,11 mAh", pct: 20.75 },
+      { name: "Notatki", icon: "📝", mah: "11,19 mAh", pct: 17.71 },
+      { name: "Aparat", icon: "📷", mah: "4,20 mAh", pct: 6.65 },
+      { name: "Zegar", icon: "⏰", mah: "3,80 mAh", pct: 6.02 }
+    ];
+
     let currentPage = null;
     let latestSnapshot = null;
 
@@ -1129,22 +1480,84 @@
       wallpaper: document.getElementById("page-wallpaper"),
       security: document.getElementById("page-security"),
       time: document.getElementById("page-time"),
-      about: document.getElementById("page-about")
+      about: document.getElementById("page-about"),
+      params: document.getElementById("page-params")
     };
 
     const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalCard = document.getElementById("modalCard");
     const modalIcon = document.getElementById("modalIcon");
     const modalTitle = document.getElementById("modalTitle");
     const modalSub = document.getElementById("modalSub");
     const modalBody = document.getElementById("modalBody");
     const modalActions = document.getElementById("modalActions");
 
+    function renderBatteryDrainList() {
+      const listEl = document.getElementById("batteryAppsDrainList");
+      if (!listEl) return;
+      listEl.innerHTML = BATTERY_DRAIN_APPS.map((app) => `
+        <div class="drain-item">
+          <div class="drain-icon">${app.icon}</div>
+          <div class="drain-body">
+            <div class="drain-top">
+              <span>${app.name}</span>
+              <span style="color:var(--muted);font-weight:400;">›</span>
+            </div>
+            <div class="drain-sub">${app.mah} | ${app.pct.toFixed(2).replace(".", ",")}%</div>
+            <div class="drain-track">
+              <div class="drain-fill" style="width:${Math.min(100, app.pct * 3.2)}%;"></div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
     function closeModal() {
+      modalCard.style.transform = "";
+      modalCard.style.opacity = "";
       modalBackdrop.classList.add("hidden");
       modalBody.innerHTML = "";
       modalActions.innerHTML = "";
       modalSub.classList.remove("error");
     }
+
+    // Gest zsuwania modalu w dół (slide down)
+    (function initModalSlideDown() {
+      let startY = 0;
+      let deltaY = 0;
+      let dragging = false;
+
+      modalCard.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, .pattern-box, .pin-keypad")) return;
+        dragging = true;
+        startY = e.clientY;
+        deltaY = 0;
+        modalCard.style.transition = "none";
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        deltaY = Math.max(0, e.clientY - startY);
+        modalCard.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+        modalCard.style.opacity = String(Math.max(0.25, 1 - deltaY / 220));
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        modalCard.style.transition = "";
+        if (deltaY > 75) {
+          closeModal();
+        } else {
+          modalCard.style.transform = "";
+          modalCard.style.opacity = "";
+        }
+        deltaY = 0;
+      };
+
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+    })();
 
     class PatternPad {
       constructor(container, { onComplete } = {}) {
@@ -1551,24 +1964,94 @@
       });
     }
 
-    function openSubpage(name) {
+    function openSubpage(name, fallbackParent = null) {
       if (!pages[name]) return;
       currentPage = name;
+      pages[name].dataset.parentPage = fallbackParent || "";
+      pages[name].classList.remove("sliding");
+      pages[name].style.transform = "";
+      pages[name].style.opacity = "";
       mainView.classList.add("hidden");
       Object.values(pages).forEach((el) => el.classList.add("hidden"));
       pages[name].classList.remove("hidden");
     }
 
-    function goBackInApp() {
+    function goBackInApp(forceTarget = null) {
       if (!modalBackdrop.classList.contains("hidden")) {
         closeModal();
         return;
       }
       if (!currentPage) return;
+
+      const activePanel = pages[currentPage];
+      const target = forceTarget || activePanel?.dataset.parentPage || "";
+
+      activePanel?.classList.remove("sliding");
+      if (activePanel) {
+        activePanel.style.transform = "";
+        activePanel.style.opacity = "";
+      }
+
+      if (target && pages[target]) {
+        currentPage = target;
+        Object.values(pages).forEach((el) => el.classList.add("hidden"));
+        pages[target].classList.remove("hidden");
+        return;
+      }
+
       currentPage = null;
       Object.values(pages).forEach((el) => el.classList.add("hidden"));
       mainView.classList.remove("hidden");
     }
+
+    // Gest slide w dół na nagłówku podstrony zamyka podstronę
+    Object.values(pages).forEach((panel) => {
+      const header = panel?.querySelector(".sub-header");
+      if (!header) return;
+
+      let startY = 0;
+      let deltaY = 0;
+      let dragging = false;
+
+      header.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".back-btn")) return;
+        e.preventDefault();
+        try {
+          header.setPointerCapture(e.pointerId);
+        } catch {
+          // ignoruj
+        }
+        dragging = true;
+        startY = e.clientY;
+        deltaY = 0;
+        panel.classList.add("sliding");
+      });
+
+      header.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        deltaY = Math.max(0, e.clientY - startY);
+        panel.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+        panel.style.opacity = String(Math.max(0.25, 1 - deltaY / 240));
+      });
+
+      const endSlide = () => {
+        if (!dragging) return;
+        dragging = false;
+        panel.classList.remove("sliding");
+        if (deltaY > 75) {
+          panel.style.transform = "";
+          panel.style.opacity = "";
+          goBackInApp();
+        } else {
+          panel.style.transform = "";
+          panel.style.opacity = "";
+        }
+        deltaY = 0;
+      };
+
+      header.addEventListener("pointerup", endSlide);
+      header.addEventListener("pointercancel", endSlide);
+    });
 
     function sendSettingPatch(patch) {
       window.parent.postMessage({ source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch }, "*");
@@ -1600,19 +2083,16 @@
         ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online")
         : "Offline";
 
-      if (battery.supported && battery.level !== null) {
-        document.getElementById("valBattery").textContent = `${battery.level}%`;
-        document.getElementById("batDetailLevel").textContent = `${battery.level}%`;
-        document.getElementById("batDetailCharging").textContent = battery.charging ? "Tak (ładowanie)" : "Nie";
-        document.getElementById("batApiNote").textContent =
-          "Odczyt na żywo z Battery Status API w przeglądarce.";
-      } else {
-        document.getElementById("valBattery").textContent = "Brak API";
-        document.getElementById("batDetailLevel").textContent = "Niedostępne w tej przeglądarce";
-        document.getElementById("batDetailCharging").textContent = "Niedostępne w tej przeglądarce";
-        document.getElementById("batApiNote").textContent =
-          "Ta przeglądarka nie udostępnia Battery Status API (navigator.getBattery).";
-      }
+      const batPct = battery && typeof battery.level === "number" ? battery.level : 46;
+      const isCharging = Boolean(battery && battery.charging);
+      document.getElementById("valBattery").textContent = `${batPct}%`;
+      document.getElementById("batDetailCharging").textContent = isCharging ? "Tak (ładowanie)" : "Nie";
+      document.getElementById("batteryBannerMeta").textContent =
+        `Pozostały czas | Poziom naładowania: ${batPct}%${isCharging ? " (Ładowanie)" : ""}`;
+      document.getElementById("batApiNote").textContent =
+        battery && battery.supported
+          ? "Poziom baterii synchronizowany z Battery Status API."
+          : "Tryb podglądu baterii ZeniOS (46%) — statystyki zużycia przez aplikacje.";
 
       document.getElementById("valBrightness").textContent = `${settings.brightness}%`;
       setSliderVisual(
@@ -1641,7 +2121,6 @@
       document.getElementById("btnDisableSecurity").classList.toggle("hidden", settings.securityType === "none");
 
       document.getElementById("valFormat24").textContent = settings.hour24 ? "24h" : "12h";
-      document.getElementById("valProcCount").textContent = `${runningApps.length} otwarte`;
 
       document.getElementById("wifiBrowserStatus").textContent = network.online
         ? "Przeglądarka zgłasza dostęp do sieci (online)"
@@ -1666,11 +2145,18 @@
     }
 
     document.querySelectorAll("[data-open]").forEach((btn) => {
-      btn.addEventListener("click", () => openSubpage(btn.dataset.open));
+      btn.addEventListener("click", () => {
+        const parentForParams = btn.dataset.open === "params" && currentPage === "about" ? "about" : null;
+        openSubpage(btn.dataset.open, parentForParams);
+      });
     });
 
     document.querySelectorAll("[data-back]").forEach((btn) => {
-      btn.addEventListener("click", goBackInApp);
+      btn.addEventListener("click", () => goBackInApp());
+    });
+
+    document.querySelectorAll("[data-back-to]").forEach((btn) => {
+      btn.addEventListener("click", () => goBackInApp(btn.dataset.backTo));
     });
 
     bindPillSlider(
@@ -1817,6 +2303,7 @@
       }
     });
 
+    renderBatteryDrainList();
     window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
   </script>
 </body>
