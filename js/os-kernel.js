@@ -160,7 +160,7 @@ class PatternPad {
       if (n.classList.contains("active")) n.classList.add("error");
     });
     this.drawLines(true);
-    setTimeout(() => this.clearState(), 1000);
+    setTimeout(() => this.clearState(), 700);
   }
 
   clearState() {
@@ -314,7 +314,6 @@ class SystemKernel {
     }
   }
 
-  // Podpina automatyczne śledzenie kliknięć, pól i zmian w dokumencie iframe (gdy to samo pochodzenie)
   attachIframeActivitySpy(appId, iframe) {
     if (!iframe) return;
     iframe.addEventListener("load", () => {
@@ -899,7 +898,7 @@ class SystemKernel {
             setTimeout(() => {
               buffer = "";
               updateDots();
-            }, 1000);
+            }, 700);
           }
         }
       });
@@ -1178,7 +1177,7 @@ class SystemKernel {
     proc.element.classList.remove("active", "floating-window");
     setTimeout(() => {
       proc.element.remove();
-    }, 1000);
+    }, 700);
     this.processes.delete(appId);
 
     if (this.activeAppId === appId) {
@@ -1344,7 +1343,7 @@ class SystemKernel {
     });
   }
 
-  // Przytrzymanie min. 1000 ms (1 sekunda) i płynne przejścia
+  // Przytrzymanie 700 ms i płynne przejścia
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
@@ -1375,7 +1374,7 @@ class SystemKernel {
           winEl.style.transform = "";
           winEl.style.borderRadius = "";
         }
-      }, 1000);
+      }, 700);
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
@@ -1399,7 +1398,7 @@ class SystemKernel {
         if (tracking) {
           recentsArmed = true;
         }
-      }, 1000);
+      }, 700);
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
