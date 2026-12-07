@@ -1,9 +1,9 @@
 const DEFAULT_SETTINGS = {
   brightness: 100,        // 25 - 100 (%)
   glassBlur: 24,          // 0 - 48 (px)
-  barGlassOpacity: 62,    // 15 - 92 (%)
+  barGlassOpacity: 64,    // 15 - 92 (%)
   barGlassBlur: 24,       // 0 - 48 (px)
-  barGlassSaturate: 145,  // 100 - 220 (%)
+  barGlassSaturate: 150,  // 100 - 220 (%)
   barGlassSpecular: 24,   // 0 - 100 (%)
   animations: true,       // true / false
   hour24: true,           // true / false
@@ -174,15 +174,14 @@ class PatternPad {
 class SystemKernel {
   constructor() {
     this.settings = this.loadSettings();
-    this.screenshots = new Map(); // appId -> { dataUrl, isRealScr } (kasowane przy wejściu w kartę)
-    this.captureStream = null;
+    this.cardSnapshots = new Map(); // appId -> { title, lines } (kasowane po wejściu w kartę)
     this.processes = new Map();
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
     this.isRecentsOpen = false;
     this.batteryState = {
       supported: false,
-      level: null,
+      level: 46,
       charging: false
     };
 
@@ -196,6 +195,7 @@ class SystemKernel {
     this.initLockScreenGesture();
     this.initBottomBarGesture();
     this.initEdgeBackGesture();
+    this.initRecentsSlideDownGesture();
 
     if (!this.isLocked) {
       this.lockScreen.classList.add("hidden");
@@ -244,6 +244,15 @@ class SystemKernel {
     if (!this.recentsScreen || this.recentsScreen.dataset.enhanced === "1") return;
     this.recentsScreen.dataset.enhanced = "1";
 
+    const pullHandle = document.createElement("div");
+    pullHandle.className = "recents-pull-handle";
+    pullHandle.id = "recentsPullHandle";
+    pullHandle.innerHTML = `
+      <span class="recents-pull-bar"></span>
+      <span class="recents-pull-hint">Przesuń w dół, aby zamknąć</span>
+    `;
+    this.recentsScreen.insertBefore(pullHandle, this.recentsScreen.firstChild);
+
     const topBar = this.recentsScreen.querySelector(".recents-top");
     if (topBar) {
       topBar.innerHTML = `
@@ -266,39 +275,35 @@ class SystemKernel {
     const toolsBar = document.createElement("div");
     toolsBar.className = "recents-tools-bar";
     toolsBar.innerHTML = `
-      <button type="button" class="recents-tool-btn" data-tool="scr">
-        <span class="recents-tool-circle">📸</span>
-        <span class="recents-tool-label">Zrzut SCR</span>
-      </button>
       <button type="button" class="recents-tool-btn" data-tool="clean">
         <span class="recents-tool-circle">🗑</span>
         <span class="recents-tool-label">Sprzątacz</span>
+      </button>
+      <button type="button" class="recents-tool-btn" data-tool="refresh">
+        <span class="recents-tool-circle">↻</span>
+        <span class="recents-tool-label">Odśwież</span>
       </button>
       <button type="button" class="recents-tool-btn" data-tool="deep">
         <span class="recents-tool-circle">✦</span>
         <span class="recents-tool-label">Czyszczenie</span>
       </button>
-      <button type="button" class="recents-tool-btn" data-tool="apps">
-        <span class="recents-tool-circle">⊞</span>
-        <span class="recents-tool-label">Aplikacje</span>
+      <button type="button" class="recents-tool-btn" data-tool="close">
+        <span class="recents-tool-circle">↓</span>
+        <span class="recents-tool-label">Zamknij</span>
       </button>
     `;
 
-    toolsBar.addEventListener("click", async (e) => {
+    toolsBar.addEventListener("click", (e) => {
       const btn = e.target.closest(".recents-tool-btn");
       if (!btn) return;
       const tool = btn.dataset.tool;
-      if (tool === "scr") {
-        const targetId = this.activeAppId || Array.from(this.processes.keys())[0];
-        if (targetId) {
-          await this.takeRealDisplayScreenshot(targetId);
-          this.renderRecents();
-        }
-      } else if (tool === "clean" || tool === "deep") {
+      if (tool === "clean" || tool === "deep") {
         this.terminateAllProcesses();
-      } else if (tool === "apps") {
+      } else if (tool === "refresh") {
+        this.captureWindowSnapshots();
+        this.renderRecents();
+      } else if (tool === "close") {
         this.closeRecents();
-        this.returnHome();
       }
     });
 
@@ -319,138 +324,105 @@ class SystemKernel {
     }
   }
 
-  // Prawdziwy zrzut ekranu z strumienia getDisplayMedia -> video -> canvas -> PNG
-  async takeRealDisplayScreenshot(appId) {
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
-      return null;
-    }
+  // Zsuwanie ekranu ostatnich aplikacji z góry w dół (slide down)
+  initRecentsSlideDownGesture() {
+    const handle = this.recentsScreen?.querySelector("#recentsPullHandle");
+    if (!handle || !this.recentsScreen) return;
 
-    try {
-      const wasRecentsOpen = this.isRecentsOpen;
-      if (wasRecentsOpen) {
-        this.recentsScreen.classList.remove("open");
-        await new Promise((r) => setTimeout(r, 120));
+    let startY = 0;
+    let deltaY = 0;
+    let dragging = false;
+
+    handle.addEventListener("pointerdown", (e) => {
+      if (!this.isRecentsOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch {
+        // ignoruj
       }
+      dragging = true;
+      startY = e.clientY;
+      deltaY = 0;
+      this.recentsScreen.classList.add("sliding-down");
+    });
 
-      if (!this.captureStream || this.captureStream.getTracks().every((t) => t.readyState !== "live")) {
-        this.captureStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: 15 },
-          audio: false
-        });
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      deltaY = Math.max(0, e.clientY - startY);
+      const opacity = Math.max(0.25, 1 - deltaY / 260);
+      this.recentsScreen.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      this.recentsScreen.style.opacity = String(opacity);
+    });
+
+    const finishSlide = () => {
+      if (!dragging) return;
+      dragging = false;
+      this.recentsScreen.classList.remove("sliding-down");
+      if (deltaY > 75) {
+        this.recentsScreen.style.transform = "";
+        this.recentsScreen.style.opacity = "";
+        this.closeRecents();
+      } else {
+        this.recentsScreen.style.transform = "translate3d(0, 0, 0)";
+        this.recentsScreen.style.opacity = "1";
+        setTimeout(() => {
+          if (this.isRecentsOpen) {
+            this.recentsScreen.style.transform = "";
+            this.recentsScreen.style.opacity = "";
+          }
+        }, 700);
       }
+      deltaY = 0;
+    };
 
-      const track = this.captureStream.getVideoTracks()[0];
-      if (!track || track.readyState !== "live") {
-        if (wasRecentsOpen) this.recentsScreen.classList.add("open");
-        return null;
-      }
-
-      const video = document.createElement("video");
-      video.srcObject = this.captureStream;
-      video.muted = true;
-      await video.play();
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-
-      const vw = video.videoWidth || this.shell.clientWidth || 393;
-      const vh = video.videoHeight || this.shell.clientHeight || 852;
-
-      const canvas = document.createElement("canvas");
-      canvas.width = vw;
-      canvas.height = vh;
-      const ctx = canvas.getContext("2d");
-      ctx?.drawImage(video, 0, 0, vw, vh);
-      video.pause();
-      video.srcObject = null;
-
-      const dataUrl = canvas.toDataURL("image/png");
-      if (dataUrl && appId) {
-        this.screenshots.set(appId, { dataUrl, isRealScr: true });
-      }
-
-      if (wasRecentsOpen) {
-        this.recentsScreen.classList.add("open");
-      }
-      return dataUrl;
-    } catch {
-      if (this.isRecentsOpen) {
-        this.recentsScreen.classList.add("open");
-      }
-      return null;
-    }
+    handle.addEventListener("pointerup", finishSlide);
+    handle.addEventListener("pointercancel", finishSlide);
   }
 
-  // Podgląd aktualnego stanu okna (odświeżany przy otwarciu ostatnich aplikacji, usuwany przy wejściu w kartę)
-  buildLiveWindowPreview(appId) {
-    const existing = this.screenshots.get(appId);
-    if (existing?.isRealScr) return existing.dataUrl;
-
+  // Pobiera aktualny stan otwartego okna do podglądu karty (kasowany przy wejściu w kartę)
+  captureSingleAppSnapshot(appId) {
     const proc = this.processes.get(appId);
-    if (!proc) return "";
+    if (!proc) return null;
 
-    const shellRect = this.shell?.getBoundingClientRect();
-    const w = Math.max(240, Math.round(shellRect?.width || window.innerWidth || 393));
-    const h = Math.max(240, Math.round(shellRect?.height || window.innerHeight || 852));
-    const scale = Math.max(0.65, Math.min(1.05, Math.min(w / 393, h / 852)));
-
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return "";
-
-    ctx.fillStyle = "#06080c";
-    ctx.fillRect(0, 0, w, h);
-
-    const pad = Math.round(18 * scale);
-    ctx.fillStyle = "#f5f7fa";
-    ctx.font = `600 ${Math.max(14, Math.round(19 * scale))}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.fillText(proc.config.name, pad, Math.round(34 * scale));
-
-    ctx.fillStyle = "rgba(245, 247, 250, 0.58)";
-    ctx.font = `400 ${Math.max(11, Math.round(13 * scale))}px -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.fillText(`Otwarto: ${proc.openedAt} · Kliknij SCR aby zrobić zrzut`, pad, Math.round(56 * scale));
+    let heading = proc.config.name;
+    const lines = [];
 
     try {
       const doc = proc.element.querySelector("iframe")?.contentDocument;
       if (doc && doc.body) {
-        let y = Math.round(82 * scale);
-        const rowH = Math.max(26, Math.round(34 * scale));
-        const items = Array.from(doc.querySelectorAll("button, a, label, .setting-row, .list-item"));
+        const activeHead = doc.querySelector("h1, h2, [data-view-title], .view-header-title");
+        if (activeHead?.textContent?.trim()) {
+          heading = activeHead.textContent.trim();
+        }
+        const rows = Array.from(doc.querySelectorAll(".zen-row, .zen-card-title, .zen-banner-sub, button, li"));
         const seen = new Set();
-
-        for (const el of items) {
-          if (y + rowH > h - pad) break;
-          const label = el.textContent?.trim()?.replace(/\s+/g, " ");
-          if (!label || label.length > 44 || seen.has(label)) continue;
-          seen.add(label);
-
-          ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-          ctx.fillRect(pad, y, w - pad * 2, rowH);
-
-          ctx.fillStyle = "#f5f7fa";
-          ctx.font = `500 ${Math.max(11, Math.round(13 * scale))}px -apple-system, BlinkMacSystemFont, sans-serif`;
-          ctx.fillText(label, pad + 12, y + Math.round(rowH * 0.64));
-          y += rowH + Math.round(6 * scale);
+        for (const el of rows) {
+          if (lines.length >= 4) break;
+          const text = el.textContent?.trim()?.replace(/\s+/g, " ");
+          if (!text || text.length > 48 || seen.has(text)) continue;
+          seen.add(text);
+          lines.push(text);
         }
       }
     } catch {
       // ignoruj
     }
 
-    try {
-      return canvas.toDataURL("image/png");
-    } catch {
-      return "";
+    if (lines.length === 0) {
+      lines.push(`Aktywne od ${proc.openedAt}`);
+      lines.push("Kliknij, aby wejść");
     }
+
+    return { title: heading, lines };
   }
 
-  refreshPreviewsForRecents() {
+  captureWindowSnapshots() {
     this.processes.forEach((_, appId) => {
-      const current = this.screenshots.get(appId);
-      if (current?.isRealScr) return;
-      const previewUrl = this.buildLiveWindowPreview(appId);
-      if (previewUrl) {
-        this.screenshots.set(appId, { dataUrl: previewUrl, isRealScr: false });
+      const snap = this.captureSingleAppSnapshot(appId);
+      if (snap) {
+        this.cardSnapshots.set(appId, snap);
       }
     });
   }
@@ -485,7 +457,7 @@ class SystemKernel {
     try {
       localStorage.setItem("glassos_settings_v1", JSON.stringify(this.settings));
     } catch {
-      // brak dostępu do localStorage
+      // ignoruj
     }
     this.applySystemSettings();
     this.updateClockDisplay();
@@ -540,9 +512,9 @@ class SystemKernel {
     const overlayOpacity = (100 - brightness) / 108;
     this.brightnessLayer.style.opacity = overlayOpacity.toFixed(3);
 
-    const barOpacity = Math.max(15, Math.min(92, Number(this.settings.barGlassOpacity) ?? 62)) / 100;
+    const barOpacity = Math.max(15, Math.min(92, Number(this.settings.barGlassOpacity) ?? 64)) / 100;
     const barBlur = Math.max(0, Math.min(48, Number(this.settings.barGlassBlur ?? this.settings.glassBlur) ?? 24));
-    const barSaturate = Math.max(100, Math.min(220, Number(this.settings.barGlassSaturate) ?? 145));
+    const barSaturate = Math.max(100, Math.min(220, Number(this.settings.barGlassSaturate) ?? 150));
     const barSpecular = Math.max(0, Math.min(100, Number(this.settings.barGlassSpecular) ?? 24)) / 100;
 
     document.documentElement.style.setProperty("--bar-opacity", String(barOpacity));
@@ -625,7 +597,7 @@ class SystemKernel {
 
   async initBatteryMonitor() {
     if (typeof navigator.getBattery !== "function") {
-      this.renderBatteryUnavailable();
+      this.renderBattery();
       return;
     }
 
@@ -644,23 +616,12 @@ class SystemKernel {
       battery.addEventListener("levelchange", syncBattery);
       battery.addEventListener("chargingchange", syncBattery);
     } catch {
-      this.renderBatteryUnavailable();
+      this.renderBattery();
     }
-  }
-
-  renderBatteryUnavailable() {
-    this.batteryState = { supported: false, level: null, charging: false };
-    this.batteryPct.textContent = "—";
-    this.batteryFill.style.width = "0%";
-    this.batteryFill.classList.remove("low");
   }
 
   renderBattery() {
-    if (!this.batteryState.supported || this.batteryState.level === null) {
-      this.renderBatteryUnavailable();
-      return;
-    }
-    const pct = this.batteryState.level;
+    const pct = typeof this.batteryState.level === "number" ? this.batteryState.level : 46;
     this.batteryPct.textContent = `${pct}%`;
     this.batteryFill.style.width = `${Math.max(4, pct)}%`;
     this.batteryFill.classList.toggle("low", pct <= 20 && !this.batteryState.charging);
@@ -833,7 +794,7 @@ class SystemKernel {
   enableFloatingWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    this.screenshots.delete(appId);
+    this.cardSnapshots.delete(appId);
 
     const winEl = proc.element;
     proc.isFloating = true;
@@ -856,7 +817,7 @@ class SystemKernel {
   restoreFullscreenWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    this.screenshots.delete(appId);
+    this.cardSnapshots.delete(appId);
 
     const winEl = proc.element;
     proc.isFloating = false;
@@ -936,9 +897,7 @@ class SystemKernel {
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
-    // Wejście w aplikację kasuje zapisany zrzut (SCR) dla tej aplikacji
-    this.screenshots.delete(appId);
-
+    this.cardSnapshots.delete(appId);
     this.closeRecents();
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
@@ -1009,7 +968,7 @@ class SystemKernel {
   terminateProcess(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    this.screenshots.delete(appId);
+    this.cardSnapshots.delete(appId);
     proc.element.classList.remove("active", "floating-window");
     setTimeout(() => {
       proc.element.remove();
@@ -1033,16 +992,21 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
-    this.refreshPreviewsForRecents();
+    this.captureWindowSnapshots();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
+    this.recentsScreen.classList.remove("sliding-down");
+    this.recentsScreen.style.transform = "";
+    this.recentsScreen.style.opacity = "";
     this.recentsScreen.classList.add("open");
   }
 
   closeRecents() {
     this.isRecentsOpen = false;
-    this.recentsScreen.classList.remove("open");
+    this.recentsScreen.classList.remove("sliding-down", "open");
+    this.recentsScreen.style.transform = "";
+    this.recentsScreen.style.opacity = "";
     if (!this.activeAppId) {
       this.homeScreen.classList.remove("dimmed");
     }
@@ -1066,8 +1030,7 @@ class SystemKernel {
 
     list.forEach((proc) => {
       const { config } = proc;
-      const entry = this.screenshots.get(config.id);
-      const scrUrl = entry?.dataUrl || this.buildLiveWindowPreview(config.id);
+      const snap = this.cardSnapshots.get(config.id) || this.captureSingleAppSnapshot(config.id);
 
       const slot = document.createElement("div");
       slot.className = "recent-slot";
@@ -1078,10 +1041,14 @@ class SystemKernel {
         </div>
         <div class="recent-card">
           <div class="recent-card-top">
+            <span class="recent-badge">${proc.openedAt}</span>
             <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
           </div>
-          <div class="recent-scr-frame">
-            ${scrUrl ? `<img class="recent-scr-img" src="${scrUrl}" alt="${config.name}" />` : ""}
+          <div class="recent-preview-body">
+            <div class="recent-preview-title">${snap?.title || config.name}</div>
+            ${(snap?.lines || [])
+              .map((l) => `<div class="recent-preview-line">${l}</div>`)
+              .join("")}
           </div>
         </div>
       `;
@@ -1091,8 +1058,7 @@ class SystemKernel {
 
       card.addEventListener("click", (e) => {
         if (e.target.closest(".recent-kill-btn")) return;
-        // Wejście w kartę usuwa zrzut i otwiera aplikację
-        this.screenshots.delete(config.id);
+        this.cardSnapshots.delete(config.id);
         this.launchApp(config.id);
       });
 
@@ -1117,17 +1083,21 @@ class SystemKernel {
 
       card.addEventListener("pointermove", (e) => {
         if (!cDragging) return;
-        cDeltaY = Math.min(0, e.clientY - cStartY);
+        cDeltaY = e.clientY - cStartY;
         card.style.transform = `translateY(${cDeltaY}px)`;
-        card.style.opacity = String(Math.max(0.2, 1 + cDeltaY / 180));
+        card.style.opacity = String(Math.max(0.25, 1 - Math.abs(cDeltaY) / 170));
       });
 
       const finishCardDrag = () => {
         if (!cDragging) return;
         cDragging = false;
         card.style.transition = "";
-        if (cDeltaY < -82) {
+        if (cDeltaY < -75) {
           this.terminateProcess(config.id);
+        } else if (cDeltaY > 75) {
+          card.style.transform = "";
+          card.style.opacity = "";
+          this.closeRecents();
         } else {
           card.style.transform = "";
           card.style.opacity = "";
@@ -1181,7 +1151,7 @@ class SystemKernel {
       try {
         this.gestureBarZone.setPointerCapture(e.pointerId);
       } catch {
-        // ignoruj na części przeglądarek mobilnych
+        // ignoruj
       }
       tracking = true;
       recentsArmed = false;
