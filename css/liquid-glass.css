@@ -1,14 +1,14 @@
 :root {
   --bg-pure: #050608;
-  --bg-card: rgba(24, 26, 33, 0.62);
-  --bg-card-elevated: rgba(36, 40, 50, 0.78);
+  --bg-card: rgba(24, 26, 33, 0.68);
+  --bg-card-elevated: rgba(36, 40, 50, 0.84);
   --glass-border: rgba(255, 255, 255, 0.16);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.26);
   --glass-blur: 24px;
 
-  --bar-opacity: 0.62;
+  --bar-opacity: 0.64;
   --bar-blur: 24px;
-  --bar-saturate: 145%;
+  --bar-saturate: 150%;
   --bar-specular: 0.24;
 
   --accent: #0a84ff;
@@ -16,7 +16,7 @@
   --warn: #ff9f0a;
   --danger: #ff453a;
   --text-primary: #f5f7fa;
-  --text-secondary: rgba(245, 247, 250, 0.62);
+  --text-secondary: rgba(245, 247, 250, 0.64);
   --divider: rgba(255, 255, 255, 0.08);
 }
 
@@ -55,7 +55,7 @@ html, body {
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.12),
     0 0 0 9px #0b0d12,
-    0 32px 90px rgba(0, 0, 0, 0.9);
+    0 32px 90px rgba(0, 0, 0, 0.92);
 }
 
 @media (max-width: 460px), (max-height: 760px) {
@@ -72,7 +72,7 @@ html, body {
 .ambient-bg {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 0%, #0d1322 0%, #050608 68%);
+  background: radial-gradient(circle at 50% 0%, #10182b 0%, #050608 70%);
   z-index: 0;
   overflow: hidden;
 }
@@ -142,7 +142,7 @@ html, body {
   transition: opacity 0.7s ease;
 }
 
-/* Pasek stanu — nieruchomy na górze */
+/* Pasek stanu */
 .status-bar {
   position: absolute;
   top: 0;
@@ -158,7 +158,7 @@ html, body {
   font-weight: 600;
   letter-spacing: -0.2px;
   pointer-events: none;
-  background: linear-gradient(180deg, #050608 0%, rgba(5, 6, 8, 0.92) 72%, rgba(5, 6, 8, 0) 100%);
+  background: linear-gradient(180deg, #050608 0%, rgba(5, 6, 8, 0.9) 72%, rgba(5, 6, 8, 0) 100%);
   transform: none !important;
 }
 
@@ -450,7 +450,7 @@ html, body {
   border-radius: 18px;
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, calc(var(--bar-specular) * 0.72)),
+    rgba(255, 255, 255, calc(var(--bar-specular) * 0.75)),
     rgba(255, 255, 255, 0.03)
   );
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
@@ -483,7 +483,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* Warstwa procesów — czas przejść 700ms */
+/* Warstwa procesów — 700ms */
 .processes-layer {
   position: absolute;
   inset: 0;
@@ -547,11 +547,7 @@ html, body {
   z-index: 10;
   height: 36px;
   padding: 0 12px;
-  background: linear-gradient(
-    180deg,
-    rgba(30, 35, 48, 0.94),
-    rgba(16, 19, 27, 0.94)
-  );
+  background: linear-gradient(180deg, rgba(30, 35, 48, 0.94), rgba(16, 19, 27, 0.94));
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -626,29 +622,62 @@ html, body {
   pointer-events: none;
 }
 
-/* Ekran ostatnich aplikacji */
+/* Ekran ostatnich aplikacji — płynny slide z góry w dół i z powrotem */
 .recents-screen {
   position: absolute;
   inset: 0;
   z-index: 55;
-  padding: calc(58px + env(safe-area-inset-top, 0px)) 16px calc(52px + env(safe-area-inset-bottom, 0px));
+  padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(52px + env(safe-area-inset-bottom, 0px));
   background:
-    radial-gradient(circle at 50% 8%, rgba(24, 46, 88, 0.34), transparent 55%),
-    rgba(5, 6, 9, 0.86);
+    radial-gradient(circle at 50% 0%, rgba(10, 132, 255, 0.18), transparent 52%),
+    radial-gradient(circle at 80% 25%, rgba(48, 209, 88, 0.08), transparent 45%),
+    rgba(5, 6, 9, 0.9);
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   display: flex;
   flex-direction: column;
   opacity: 0;
-  transform: translateY(20px);
+  transform: translate3d(0, 24px, 0);
   pointer-events: none;
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  touch-action: pan-y;
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .recents-screen.open {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
   pointer-events: auto;
+}
+
+.recents-screen.sliding-down {
+  transition: none !important;
+}
+
+/* Uchwyt do zsuwania w dół na górze ekranu ostatnich aplikacji */
+.recents-pull-handle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.recents-pull-bar {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.recents-pull-hint {
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  color: rgba(245, 247, 250, 0.45);
 }
 
 .recents-top {
@@ -656,7 +685,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .recents-floating-pill {
@@ -667,7 +696,7 @@ html, body {
   border-radius: 999px;
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, calc(var(--bar-specular) * 0.65)),
+    rgba(255, 255, 255, calc(var(--bar-specular) * 0.7)),
     rgba(28, 32, 42, var(--bar-opacity))
   );
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
@@ -686,7 +715,7 @@ html, body {
 
 .recents-memory-meta {
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -698,16 +727,16 @@ html, body {
   gap: 8px;
   padding: 12px 10px;
   margin-bottom: 14px;
-  border-radius: 22px;
+  border-radius: 24px;
   background: linear-gradient(
     165deg,
-    rgba(255, 255, 255, calc(var(--bar-specular) * 0.5)),
-    rgba(18, 21, 29, var(--bar-opacity))
+    rgba(255, 255, 255, calc(var(--bar-specular) * 0.55)),
+    rgba(20, 24, 34, var(--bar-opacity))
   );
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--bar-specular));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--bar-specular)), 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 .recents-tool-btn {
@@ -727,14 +756,14 @@ html, body {
 }
 
 .recents-tool-circle {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   font-size: 15px;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.7s ease;
 }
@@ -780,15 +809,16 @@ html, body {
 }
 
 .recent-slot-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(10, 132, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  color: var(--accent);
 }
 
 .recent-slot-icon svg {
@@ -811,22 +841,22 @@ html, body {
 .recent-card {
   position: relative;
   width: 100%;
-  height: clamp(190px, 34dvh, 276px);
-  border-radius: 22px;
+  height: clamp(190px, 33dvh, 268px);
+  border-radius: 24px;
   background: linear-gradient(
     165deg,
-    rgba(24, 27, 36, calc(var(--bar-opacity) + 0.14)),
-    rgba(10, 12, 17, calc(var(--bar-opacity) + 0.1))
+    rgba(28, 33, 45, calc(var(--bar-opacity) + 0.16)),
+    rgba(10, 12, 18, calc(var(--bar-opacity) + 0.14))
   );
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, var(--bar-specular)),
-    0 14px 32px rgba(0, 0, 0, 0.65);
+    0 16px 36px rgba(0, 0, 0, 0.68);
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: 10px;
   cursor: pointer;
   touch-action: none;
   overflow: hidden;
@@ -834,7 +864,7 @@ html, body {
 }
 
 .recent-card:hover {
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 .recent-card-top {
@@ -842,18 +872,27 @@ html, body {
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin-bottom: 6px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.recent-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
 }
 
 .recent-kill-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid var(--glass-border);
-  background: rgba(10, 12, 18, 0.78);
+  background: rgba(10, 12, 18, 0.82);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
@@ -862,25 +901,41 @@ html, body {
   flex-shrink: 0;
 }
 
-/* Zrzut ekranu (SCR) dopasowany do rozmiarów ekranu i karty */
-.recent-scr-frame {
+/* Podgląd karty w stylu iPhone / Redmi */
+.recent-preview-body {
   flex: 1;
   width: 100%;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #050608;
+  border-radius: 16px;
+  padding: 10px;
+  background:
+    radial-gradient(circle at 80% 10%, rgba(10, 132, 255, 0.14), transparent 65%),
+    rgba(6, 8, 12, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
 }
 
-.recent-scr-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-  display: block;
+.recent-preview-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-preview-line {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .recents-empty {
@@ -908,7 +963,7 @@ html, body {
   border: 1px solid var(--glass-border);
   background: linear-gradient(
     165deg,
-    rgba(255, 255, 255, calc(var(--bar-specular) * 0.65)),
+    rgba(255, 255, 255, calc(var(--bar-specular) * 0.7)),
     rgba(26, 30, 40, var(--bar-opacity))
   );
   backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
@@ -930,7 +985,7 @@ html, body {
   transform: scale(0.92);
 }
 
-/* Dolny pasek gestów — zawsze widoczny, odporny na safe-area na telefonie */
+/* Dolny pasek gestów */
 .gesture-bar-zone {
   position: absolute !important;
   bottom: 0 !important;
