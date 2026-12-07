@@ -314,7 +314,7 @@ class SystemKernel {
     }
   }
 
-  // Prawdziwy zrzut ekranu (SCR) z DOM / iframe przez SVG foreignObject -> Canvas -> PNG
+  // Prawdziwy zrzut ekranu przez <canvas> (z klonu widoku bez pętli po wierszach)
   async captureWindowScreenshot(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return null;
@@ -324,44 +324,38 @@ class SystemKernel {
     const h = Math.max(240, Math.round(shellRect?.height || window.innerHeight || 852));
 
     const iframe = proc.element.querySelector("iframe");
-    let sourceHtml = "";
-    let sourceStyles = "";
+    let bodyHtml = "";
+    let headHtml = "";
 
     try {
       const doc = iframe?.contentDocument;
-      if (doc && doc.documentElement) {
-        const cloneDoc = doc.documentElement.cloneNode(true);
-        cloneDoc.querySelectorAll("script").forEach((s) => s.remove());
-        sourceHtml = cloneDoc.outerHTML;
+      if (doc && doc.body && doc.head) {
+        const cloneHead = doc.head.cloneNode(true);
+        cloneHead.querySelectorAll("script").forEach((s) => s.remove());
+        headHtml = cloneHead.innerHTML;
+
+        const cloneBody = doc.body.cloneNode(true);
+        cloneBody.querySelectorAll("script").forEach((s) => s.remove());
+        bodyHtml = cloneBody.innerHTML;
       }
     } catch {
-      sourceHtml = "";
+      bodyHtml = "";
     }
 
-    if (!sourceHtml && this.shell) {
-      const shellClone = this.shell.cloneNode(true);
-      shellClone.querySelectorAll("#recentsScreen, #lockScreen, script").forEach((el) => el.remove());
-      sourceHtml = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;background:#050608;color:#f5f7fa;overflow:hidden;">${shellClone.innerHTML}</div>`;
-      sourceStyles = Array.from(document.querySelectorAll("style"))
-        .map((s) => s.textContent || "")
-        .join("\n");
-    }
+    if (!bodyHtml) return null;
 
-    if (!sourceHtml) return null;
-
-    const svgPayload = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
-        <foreignObject width="100%" height="100%">
-          ${sourceStyles ? `<style xmlns="http://www.w3.org/1999/xhtml">${sourceStyles}</style>` : ""}
-          ${sourceHtml}
-        </foreignObject>
-      </svg>
+    const xhtml = `
+      <html xmlns="http://www.w3.org/1999/xhtml">
+        <head>${headHtml}</head>
+        <body style="margin:0;width:${w}px;height:${h}px;overflow:hidden;background:#050608;">${bodyHtml}</body>
+      </html>
     `;
 
-    try {
-      const blob = new Blob([svgPayload], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
 
+    try {
       const dataUrl = await new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
@@ -371,33 +365,26 @@ class SystemKernel {
             canvas.height = h;
             const ctx = canvas.getContext("2d");
             if (ctx) {
-              ctx.fillStyle = "#050608";
-              ctx.fillRect(0, 0, w, h);
               ctx.drawImage(img, 0, 0, w, h);
               resolve(canvas.toDataURL("image/png"));
               return;
             }
           } catch {
-            // tainted canvas
+            // ignoruj
           }
           resolve(null);
         };
         img.onerror = () => resolve(null);
         img.src = url;
       });
-
+      return dataUrl;
+    } finally {
       URL.revokeObjectURL(url);
-      if (dataUrl) return dataUrl;
-    } catch {
-      // ignoruj błąd renderowania
     }
-
-    return null;
   }
 
   async captureAllScreenshots() {
-    const entries = Array.from(this.processes.keys());
-    for (const appId of entries) {
+    for (const appId of Array.from(this.processes.keys())) {
       const shot = await this.captureWindowScreenshot(appId);
       if (shot) {
         this.screenshots.set(appId, shot);
