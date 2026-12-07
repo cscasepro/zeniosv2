@@ -226,6 +226,11 @@
       text-align: right;
     }
 
+    .data-error {
+      color: var(--red) !important;
+      font-weight: 500;
+    }
+
     .chevron {
       color: rgba(255, 255, 255, 0.36);
       font-size: 18px;
@@ -334,28 +339,21 @@
       color: var(--text);
     }
 
-    /* Sekcja Baterii — baner, wykres i zużycie aplikacji */
+    /* Sekcja Baterii */
     .battery-hero-banner {
       border-radius: 22px;
       padding: 18px;
       margin-bottom: 14px;
-      background: linear-gradient(135deg, rgba(48, 209, 88, 0.36), rgba(20, 82, 38, 0.3));
-      border: 1px solid rgba(48, 209, 88, 0.38);
+      background: linear-gradient(135deg, rgba(48, 209, 88, 0.24), rgba(20, 82, 38, 0.22));
+      border: 1px solid rgba(48, 209, 88, 0.32);
       box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.35);
     }
 
-    .battery-hero-time {
-      font-size: 32px;
+    .battery-hero-main {
+      font-size: 24px;
       font-weight: 700;
-      letter-spacing: -0.6px;
-      line-height: 1.1;
-    }
-
-    .battery-hero-time span {
-      font-size: 15px;
-      font-weight: 500;
-      color: rgba(245, 247, 250, 0.82);
-      margin-right: 6px;
+      letter-spacing: -0.4px;
+      line-height: 1.15;
     }
 
     .battery-hero-meta {
@@ -364,97 +362,66 @@
       color: rgba(245, 247, 250, 0.84);
     }
 
-    .battery-chart-box {
+    .battery-active-box {
       padding: 14px 16px;
     }
 
-    .battery-chart-bars {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      align-items: end;
-      gap: 6px;
-      height: 90px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-bottom: 1px solid var(--divider);
-    }
-
-    .battery-chart-col {
-      height: 100%;
-      display: flex;
-      align-items: flex-end;
-    }
-
-    .battery-chart-bar {
-      width: 100%;
-      border-radius: 6px 6px 2px 2px;
-      background: linear-gradient(180deg, #0a84ff, rgba(10, 132, 255, 0.28));
-    }
-
-    .battery-chart-axis {
+    .battery-active-head {
       display: flex;
       justify-content: space-between;
-      margin-top: 8px;
-      font-size: 11px;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .battery-active-sub {
+      margin-top: 6px;
+      font-size: 12px;
       color: var(--muted);
     }
 
-    .drain-item {
+    .running-app-item {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
       padding: 13px 16px;
       border-bottom: 1px solid var(--divider);
     }
 
-    .drain-item:last-child {
+    .running-app-item:last-child {
       border-bottom: 0;
     }
 
-    .drain-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
+    .running-app-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .running-app-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 15px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    .drain-body {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .drain-top {
-      display: flex;
-      justify-content: space-between;
+    .running-app-name {
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 2px;
     }
 
-    .drain-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .drain-track {
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-    }
-
-    .drain-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--blue);
+    .running-app-mah {
+      font-size: 12px;
+      margin-top: 2px;
     }
 
     .glass-slider-block {
@@ -897,7 +864,7 @@
               <span class="row-title">Bateria</span>
             </div>
             <div class="row-right">
-              <span id="valBattery">46%</span>
+              <span id="valBattery" class="data-error">Nie udało się odczytać danych</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -1089,60 +1056,30 @@
       </div>
       <div class="scroll-area">
         <div class="battery-hero-banner">
-          <div class="battery-hero-time">
-            12 <span>godz.</span> 6 <span>min</span>
+          <div id="batteryRemainDisplay" class="battery-hero-main data-error">
+            Nie udało się odczytać danych
           </div>
-          <div class="battery-hero-meta" id="batteryBannerMeta">
-            Pozostały czas | Poziom naładowania: 46%
-          </div>
-        </div>
-
-        <div class="group-card">
-          <div class="row static">
-            <span class="row-title">Bieżący tryb</span>
-            <span class="row-right">Zrównoważony</span>
-          </div>
-          <div class="row static">
-            <span class="row-title">Sprawdzanie stanu baterii</span>
-            <span class="row-right">8 elementów ›</span>
-          </div>
-          <div class="row static">
-            <span class="row-title">Ochrona baterii</span>
-            <span class="row-right">›</span>
-          </div>
-          <div class="row static">
-            <span class="row-title">Dodatkowe funkcje</span>
-            <span class="row-right">›</span>
+          <div class="battery-hero-meta" id="batteryLevelMeta">
+            Poziom naładowania: <span class="data-error">Nie udało się odczytać danych</span>
           </div>
         </div>
 
-        <div class="group-card battery-chart-box">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;">
-            <span style="font-size:13.5px;font-weight:600;">Aktywny · 0 godz. 11 min</span>
-            <span style="font-size:11.5px;color:var(--muted);">• Zużycie baterii</span>
+        <div class="group-card battery-active-box">
+          <div class="battery-active-head">
+            <span id="batteryActiveTitle">Aktywny · 0 sek</span>
+            <span id="batteryActiveState" style="font-size:12px;color:var(--green);">Aktywny</span>
           </div>
-          <div class="battery-chart-bars">
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:82%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:76%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:70%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:64%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:58%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:52%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:48%;"></div></div>
-            <div class="battery-chart-col"><div class="battery-chart-bar" style="height:46%;"></div></div>
-          </div>
-          <div class="battery-chart-axis">
-            <span>17</span>
-            <span>Teraz</span>
+          <div class="battery-active-sub" id="batteryActiveHint">
+            Rzeczywisty czas aktywności widocznego okna w tej sesji.
           </div>
         </div>
 
-        <div class="group-card" id="batteryAppsDrainList"></div>
+        <div class="group-card" id="batteryAppsList"></div>
 
         <div class="group-card">
           <div class="row static">
             <span class="row-title">Ładowanie</span>
-            <span class="row-right" id="batDetailCharging">Nie</span>
+            <span class="row-right data-error" id="batDetailCharging">Nie udało się odczytać danych</span>
           </div>
           <div class="note-box" id="batApiNote">Sprawdzanie Battery Status API...</div>
         </div>
@@ -1458,16 +1395,84 @@
       { label: "Tapeta3.png", path: "WallPapers/Tapeta3.png" }
     ];
 
-    const BATTERY_DRAIN_APPS = [
-      { name: "Ustawienia", icon: "⚙️", mah: "14,58 mAh", pct: 23.08 },
-      { name: "Przeglądarka", icon: "🌐", mah: "13,11 mAh", pct: 20.75 },
-      { name: "Notatki", icon: "📝", mah: "11,19 mAh", pct: 17.71 },
-      { name: "Aparat", icon: "📷", mah: "4,20 mAh", pct: 6.65 },
-      { name: "Zegar", icon: "⏰", mah: "3,80 mAh", pct: 6.02 }
-    ];
+    const ERROR_TEXT = "Nie udało się odczytać danych";
 
     let currentPage = null;
     let latestSnapshot = null;
+
+    // Prawdziwy pomiar czasu aktywnego w tej sesji
+    let activeAccumulatedMs = 0;
+    let activeSegmentStart = (!document.hidden && document.hasFocus()) ? performance.now() : (!document.hidden ? performance.now() : null);
+
+    function syncActiveSegment() {
+      const isNowActive = !document.hidden;
+      if (isNowActive && activeSegmentStart === null) {
+        activeSegmentStart = performance.now();
+      } else if (!isNowActive && activeSegmentStart !== null) {
+        activeAccumulatedMs += performance.now() - activeSegmentStart;
+        activeSegmentStart = null;
+      }
+    }
+
+    function getRealActiveMs() {
+      if (activeSegmentStart !== null) {
+        return activeAccumulatedMs + (performance.now() - activeSegmentStart);
+      }
+      return activeAccumulatedMs;
+    }
+
+    function formatDurationPl(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) return `${h} godz. ${m} min`;
+      if (m > 0) return `${m} min ${s} sek`;
+      return `${s} sek`;
+    }
+
+    function updateRealActiveDisplay() {
+      syncActiveSegment();
+      const titleEl = document.getElementById("batteryActiveTitle");
+      const stateEl = document.getElementById("batteryActiveState");
+      if (!titleEl || !stateEl) return;
+
+      const isActiveNow = activeSegmentStart !== null;
+      titleEl.textContent = `Aktywny · ${formatDurationPl(getRealActiveMs())}`;
+      stateEl.textContent = isActiveNow ? "Aktywny teraz" : "Wstrzymany";
+      stateEl.style.color = isActiveNow ? "var(--green)" : "var(--muted)";
+    }
+
+    document.addEventListener("visibilitychange", updateRealActiveDisplay);
+    window.addEventListener("focus", updateRealActiveDisplay);
+    window.addEventListener("blur", updateRealActiveDisplay);
+    setInterval(updateRealActiveDisplay, 1000);
+
+    function renderRunningAppsBatteryList(runningApps) {
+      const listEl = document.getElementById("batteryAppsList");
+      if (!listEl) return;
+
+      const apps = Array.isArray(runningApps) && runningApps.length > 0
+        ? runningApps
+        : [{ id: "settings", name: "Ustawienia" }];
+
+      listEl.innerHTML = apps.map((app) => {
+        const appName = typeof app === "string" ? app : (app.name || app.id || "Ustawienia");
+        const iconChar = appName.toLowerCase().includes("ustaw") ? "⚙️" : "📱";
+        return `
+          <div class="running-app-item">
+            <div class="running-app-left">
+              <div class="running-app-icon">${iconChar}</div>
+              <div>
+                <div class="running-app-name">${appName}</div>
+                <div class="running-app-mah data-error">${ERROR_TEXT} (mAh)</div>
+              </div>
+            </div>
+            <span class="data-error" style="font-size:12px;">${ERROR_TEXT}</span>
+          </div>
+        `;
+      }).join("");
+    }
 
     const mainView = document.getElementById("mainView");
     const pages = {
@@ -1491,26 +1496,6 @@
     const modalSub = document.getElementById("modalSub");
     const modalBody = document.getElementById("modalBody");
     const modalActions = document.getElementById("modalActions");
-
-    function renderBatteryDrainList() {
-      const listEl = document.getElementById("batteryAppsDrainList");
-      if (!listEl) return;
-      listEl.innerHTML = BATTERY_DRAIN_APPS.map((app) => `
-        <div class="drain-item">
-          <div class="drain-icon">${app.icon}</div>
-          <div class="drain-body">
-            <div class="drain-top">
-              <span>${app.name}</span>
-              <span style="color:var(--muted);font-weight:400;">›</span>
-            </div>
-            <div class="drain-sub">${app.mah} | ${app.pct.toFixed(2).replace(".", ",")}%</div>
-            <div class="drain-track">
-              <div class="drain-fill" style="width:${Math.min(100, app.pct * 3.2)}%;"></div>
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
 
     function closeModal() {
       modalCard.style.transform = "";
@@ -2083,16 +2068,57 @@
         ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online")
         : "Offline";
 
-      const batPct = battery && typeof battery.level === "number" ? battery.level : 46;
-      const isCharging = Boolean(battery && battery.charging);
-      document.getElementById("valBattery").textContent = `${batPct}%`;
-      document.getElementById("batDetailCharging").textContent = isCharging ? "Tak (ładowanie)" : "Nie";
-      document.getElementById("batteryBannerMeta").textContent =
-        `Pozostały czas | Poziom naładowania: ${batPct}%${isCharging ? " (Ładowanie)" : ""}`;
-      document.getElementById("batApiNote").textContent =
-        battery && battery.supported
-          ? "Poziom baterii synchronizowany z Battery Status API."
-          : "Tryb podglądu baterii ZeniOS (46%) — statystyki zużycia przez aplikacje.";
+      const valBatEl = document.getElementById("valBattery");
+      const remainEl = document.getElementById("batteryRemainDisplay");
+      const levelMetaEl = document.getElementById("batteryLevelMeta");
+      const chargingEl = document.getElementById("batDetailCharging");
+      const apiNoteEl = document.getElementById("batApiNote");
+
+      const hasRealBattery = Boolean(battery && battery.supported && typeof battery.level === "number");
+
+      if (hasRealBattery) {
+        valBatEl.textContent = `${battery.level}%`;
+        valBatEl.classList.remove("data-error");
+
+        if (battery.charging && typeof battery.chargingTime === "number" && Number.isFinite(battery.chargingTime) && battery.chargingTime > 0) {
+          remainEl.textContent = `Ładowanie · ${formatDurationPl(battery.chargingTime * 1000)}`;
+          remainEl.classList.remove("data-error");
+        } else if (!battery.charging && typeof battery.dischargingTime === "number" && Number.isFinite(battery.dischargingTime) && battery.dischargingTime > 0) {
+          remainEl.textContent = `Pozostało ${formatDurationPl(battery.dischargingTime * 1000)}`;
+          remainEl.classList.remove("data-error");
+        } else {
+          remainEl.textContent = ERROR_TEXT;
+          remainEl.classList.add("data-error");
+        }
+
+        levelMetaEl.innerHTML = `Poziom naładowania: <strong>${battery.level}%</strong>`;
+
+        if (typeof battery.charging === "boolean") {
+          chargingEl.textContent = battery.charging ? "Tak (ładowanie)" : "Nie";
+          chargingEl.classList.remove("data-error");
+        } else {
+          chargingEl.textContent = ERROR_TEXT;
+          chargingEl.classList.add("data-error");
+        }
+
+        apiNoteEl.textContent = "Prawdziwy odczyt z Battery Status API. Przeglądarka nie podaje mAh dla aplikacji.";
+      } else {
+        valBatEl.textContent = ERROR_TEXT;
+        valBatEl.classList.add("data-error");
+
+        remainEl.textContent = ERROR_TEXT;
+        remainEl.classList.add("data-error");
+
+        levelMetaEl.innerHTML = `Poziom naładowania: <span class="data-error">${ERROR_TEXT}</span>`;
+
+        chargingEl.textContent = ERROR_TEXT;
+        chargingEl.classList.add("data-error");
+
+        apiNoteEl.innerHTML = `<span class="data-error">${ERROR_TEXT}</span> — Battery Status API / mAh per aplikacja niedostępne w przeglądarce.`;
+      }
+
+      renderRunningAppsBatteryList(runningApps);
+      updateRealActiveDisplay();
 
       document.getElementById("valBrightness").textContent = `${settings.brightness}%`;
       setSliderVisual(
@@ -2303,7 +2329,8 @@
       }
     });
 
-    renderBatteryDrainList();
+    renderRunningAppsBatteryList([]);
+    updateRealActiveDisplay();
     window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
   </script>
 </body>
