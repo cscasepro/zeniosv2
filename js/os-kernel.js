@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS = {
   virtualBluetooth: false,
   securityType: "none",   // "none" | "pattern" | "pin"
   securitySecret: "",     // np. "0-1-2-5-8" dla wzoru lub "1234" dla PIN
-  wallpaper: null         // null | "WallPapers/Tapeta1.png" | "WallPapers/Tapeta2.png" | "WallPapers/Tapeta3.png"
+  wallpaper: null         // null | "WallPapers/Tapeta1.png" .. "WallPapers/Tapeta6.png"
 };
 
 class PatternPad {
@@ -174,15 +174,17 @@ class PatternPad {
 class SystemKernel {
   constructor() {
     this.settings = this.loadSettings();
-    this.cardSnapshots = new Map(); // appId -> { title, lines } (kasowane po wejściu w kartę)
+    this.cardSnapshots = new Map();
     this.processes = new Map();
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
     this.isRecentsOpen = false;
     this.batteryState = {
       supported: false,
-      level: 46,
-      charging: false
+      level: null,
+      charging: null,
+      chargingTime: null,
+      dischargingTime: null
     };
 
     this.bindDOM();
@@ -324,7 +326,6 @@ class SystemKernel {
     }
   }
 
-  // Zsuwanie ekranu ostatnich aplikacji z góry w dół (slide down)
   initRecentsSlideDownGesture() {
     const handle = this.recentsScreen?.querySelector("#recentsPullHandle");
     if (!handle || !this.recentsScreen) return;
@@ -381,7 +382,6 @@ class SystemKernel {
     handle.addEventListener("pointercancel", finishSlide);
   }
 
-  // Pobiera aktualny stan otwartego okna do podglądu karty (kasowany przy wejściu w kartę)
   captureSingleAppSnapshot(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return null;
@@ -392,11 +392,11 @@ class SystemKernel {
     try {
       const doc = proc.element.querySelector("iframe")?.contentDocument;
       if (doc && doc.body) {
-        const activeHead = doc.querySelector("h1, h2, [data-view-title], .view-header-title");
+        const activeHead = doc.querySelector("h1, h2, [data-view-title], .view-header-title, .sub-title, .page-title");
         if (activeHead?.textContent?.trim()) {
           heading = activeHead.textContent.trim();
         }
-        const rows = Array.from(doc.querySelectorAll(".zen-row, .zen-card-title, .zen-banner-sub, button, li"));
+        const rows = Array.from(doc.querySelectorAll(".row-title, .about-card-title, button"));
         const seen = new Set();
         for (const el of rows) {
           if (lines.length >= 4) break;
@@ -412,7 +412,6 @@ class SystemKernel {
 
     if (lines.length === 0) {
       lines.push(`Aktywne od ${proc.openedAt}`);
-      lines.push("Kliknij, aby wejść");
     }
 
     return { title: heading, lines };
@@ -481,25 +480,32 @@ class SystemKernel {
     const allowed = [
       "WallPapers/Tapeta1.png",
       "WallPapers/Tapeta2.png",
-      "WallPapers/Tapeta3.png"
+      "WallPapers/Tapeta3.png",
+      "WallPapers/Tapeta4.png",
+      "WallPapers/Tapeta5.png",
+      "WallPapers/Tapeta6.png"
     ];
-    const target = this.settings.wallpaper;
+    const raw = this.settings.wallpaper;
+    const target = typeof raw === "string" ? raw.replace(/^(\.\.\/)+/, "") : null;
 
     if (!target || !allowed.includes(target)) {
       this.wallpaperImage.classList.remove("visible");
+      this.wallpaperImage.style.opacity = "0";
       this.wallpaperImage.removeAttribute("src");
       return;
     }
 
     const probe = new Image();
     probe.onload = () => {
-      if (this.settings.wallpaper === target) {
+      if (this.settings.wallpaper === raw) {
         this.wallpaperImage.src = target;
         this.wallpaperImage.classList.add("visible");
+        this.wallpaperImage.style.opacity = "1";
       }
     };
     probe.onerror = () => {
       this.wallpaperImage.classList.remove("visible");
+      this.wallpaperImage.style.opacity = "0";
       this.wallpaperImage.removeAttribute("src");
     };
     probe.src = target;
@@ -510,7 +516,9 @@ class SystemKernel {
 
     const brightness = Math.max(25, Math.min(100, Number(this.settings.brightness) || 100));
     const overlayOpacity = (100 - brightness) / 108;
-    this.brightnessLayer.style.opacity = overlayOpacity.toFixed(3);
+    if (this.brightnessLayer) {
+      this.brightnessLayer.style.opacity = overlayOpacity.toFixed(3);
+    }
 
     const barOpacity = Math.max(15, Math.min(92, Number(this.settings.barGlassOpacity) ?? 64)) / 100;
     const barBlur = Math.max(0, Math.min(48, Number(this.settings.barGlassBlur ?? this.settings.glassBlur) ?? 24));
@@ -590,9 +598,9 @@ class SystemKernel {
       month: "long"
     });
 
-    this.statusTime.textContent = formattedTime;
-    this.lockClock.textContent = formattedTime;
-    this.lockDate.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+    if (this.statusTime) this.statusTime.textContent = formattedTime;
+    if (this.lockClock) this.lockClock.textContent = formattedTime;
+    if (this.lockDate) this.lockDate.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
   }
 
   async initBatteryMonitor() {
@@ -608,6 +616,8 @@ class SystemKernel {
       const syncBattery = () => {
         this.batteryState.level = Math.round(battery.level * 100);
         this.batteryState.charging = Boolean(battery.charging);
+        this.batteryState.chargingTime = Number.isFinite(battery.chargingTime) ? battery.chargingTime : null;
+        this.batteryState.dischargingTime = Number.isFinite(battery.dischargingTime) ? battery.dischargingTime : null;
         this.renderBattery();
         this.broadcastToApps("BATTERY_UPDATED", { ...this.batteryState });
       };
@@ -621,10 +631,16 @@ class SystemKernel {
   }
 
   renderBattery() {
-    const pct = typeof this.batteryState.level === "number" ? this.batteryState.level : 46;
-    this.batteryPct.textContent = `${pct}%`;
-    this.batteryFill.style.width = `${Math.max(4, pct)}%`;
-    this.batteryFill.classList.toggle("low", pct <= 20 && !this.batteryState.charging);
+    if (!this.batteryPct || !this.batteryFill) return;
+    if (typeof this.batteryState.level === "number") {
+      const pct = this.batteryState.level;
+      this.batteryPct.textContent = `${pct}%`;
+      this.batteryFill.style.width = `${Math.max(4, pct)}%`;
+      this.batteryFill.classList.toggle("low", pct <= 20 && !this.batteryState.charging);
+    } else {
+      this.batteryPct.textContent = "—";
+      this.batteryFill.style.width = "0%";
+    }
   }
 
   initNetworkMonitor() {
