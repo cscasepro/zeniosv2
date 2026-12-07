@@ -189,6 +189,7 @@ class SystemKernel {
     this.bindAppMessages();
     this.applySystemSettings();
     this.renderHomeScreen();
+    this.renderGlobalRunningDock();
     this.startClock();
     this.initBatteryMonitor();
     this.initNetworkMonitor();
@@ -234,9 +235,70 @@ class SystemKernel {
     this.gestureBarIndicator = document.getElementById("gestureBarIndicator");
 
     this.enhanceRecentsUI();
+    this.ensureGlobalRunningDock();
 
     this.clearAllRecentsBtn.addEventListener("click", () => this.terminateAllProcesses());
     this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
+  }
+
+  // Globalny pasek otwartych aplikacji widoczny w menu oraz w każdym widoku
+  ensureGlobalRunningDock() {
+    if (!this.shell || this.globalRunningDock) return;
+
+    const dock = document.createElement("div");
+    dock.className = "global-running-dock empty";
+    dock.id = "globalRunningAppsBar";
+    dock.innerHTML = `
+      <div class="global-running-list" id="globalRunningList"></div>
+      <button type="button" class="global-running-recents-btn" id="globalRunningRecentsBtn">Ostatnie</button>
+    `;
+
+    dock.querySelector("#globalRunningRecentsBtn")?.addEventListener("click", () => {
+      if (this.isRecentsOpen) {
+        this.closeRecents();
+      } else {
+        this.openRecents();
+      }
+    });
+
+    this.shell.appendChild(dock);
+    this.globalRunningDock = dock;
+    this.globalRunningList = dock.querySelector("#globalRunningList");
+  }
+
+  renderGlobalRunningDock() {
+    this.ensureGlobalRunningDock();
+    if (!this.globalRunningDock || !this.globalRunningList) return;
+
+    const list = Array.from(this.processes.values());
+    this.globalRunningDock.classList.toggle("locked-hidden", Boolean(this.isLocked));
+    this.globalRunningDock.classList.toggle("empty", list.length === 0);
+
+    this.globalRunningList.innerHTML = "";
+    list.forEach((proc) => {
+      const act = this.appActivity[proc.config.id] || { view: "menu", label: "Menu", state: null };
+      const chip = document.createElement("div");
+      chip.className = `global-running-chip${this.activeAppId === proc.config.id ? " is-active" : ""}`;
+      chip.innerHTML = `
+        <span class="global-running-chip-text">
+          <span class="global-running-chip-name">${proc.config.name}</span>
+          <span class="global-running-chip-state">${act.label}</span>
+        </span>
+        <button type="button" class="global-running-chip-close" aria-label="Zamknij ${proc.config.name}">×</button>
+      `;
+
+      chip.addEventListener("click", (e) => {
+        if (e.target.closest(".global-running-chip-close")) return;
+        this.launchApp(proc.config.id);
+      });
+
+      chip.querySelector(".global-running-chip-close")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.terminateProcess(proc.config.id);
+      });
+
+      this.globalRunningList.appendChild(chip);
+    });
   }
 
   enhanceRecentsUI() {
@@ -371,6 +433,7 @@ class SystemKernel {
               titleEl.textContent = `${proc.config.name} · ${nextAct.label}`;
             }
           }
+          this.renderGlobalRunningDock();
         };
 
         doc.addEventListener("click", (e) => {
@@ -550,6 +613,7 @@ class SystemKernel {
         titleEl.textContent = `${proc.config.name} · ${nextAct.label}`;
       }
     }
+    this.renderGlobalRunningDock();
   }
 
   bindAppMessages() {
@@ -608,6 +672,7 @@ class SystemKernel {
     if (this.processes.has("settings")) {
       this.processes.get("settings").activity = this.appActivity["settings"];
     }
+    this.renderGlobalRunningDock();
 
     this.broadcastToApps("SETTINGS_UPDATED", this.getSystemSnapshot());
   }
@@ -813,6 +878,7 @@ class SystemKernel {
     this.hideLockAuth();
     this.lockScreen.style.transform = "";
     this.lockScreen.classList.add("hidden");
+    this.renderGlobalRunningDock();
   }
 
   showLockAuth() {
@@ -979,6 +1045,7 @@ class SystemKernel {
 
     this.activeAppId = null;
     this.homeScreen.classList.remove("dimmed");
+    this.renderGlobalRunningDock();
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -1004,6 +1071,7 @@ class SystemKernel {
 
     this.activeAppId = appId;
     this.homeScreen.classList.add("dimmed");
+    this.renderGlobalRunningDock();
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -1098,6 +1166,7 @@ class SystemKernel {
       iframe.addEventListener("load", () => {
         const refreshed = this.snapshotWindowActivity(appId, {});
         this.saveAppActivity(appId, refreshed);
+        this.renderGlobalRunningDock();
         iframe.contentWindow?.postMessage(
           {
             source: "GLASS_OS",
@@ -1144,6 +1213,7 @@ class SystemKernel {
 
     this.activeAppId = appId;
     this.homeScreen.classList.add("dimmed");
+    this.renderGlobalRunningDock();
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -1168,6 +1238,7 @@ class SystemKernel {
     }
     this.activeAppId = null;
     this.homeScreen.classList.remove("dimmed");
+    this.renderGlobalRunningDock();
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -1185,6 +1256,7 @@ class SystemKernel {
       this.homeScreen.classList.remove("dimmed");
     }
 
+    this.renderGlobalRunningDock();
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
     if (this.isRecentsOpen) {
       this.renderRecents();
@@ -1205,6 +1277,7 @@ class SystemKernel {
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
+    this.renderGlobalRunningDock();
     this.recentsScreen.classList.add("open");
   }
 
@@ -1214,6 +1287,7 @@ class SystemKernel {
     if (!this.activeAppId) {
       this.homeScreen.classList.remove("dimmed");
     }
+    this.renderGlobalRunningDock();
   }
 
   formatStateValue(val) {
