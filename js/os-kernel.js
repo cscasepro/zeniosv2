@@ -315,19 +315,34 @@ class SystemKernel {
     }
   }
 
-  // Robi zrzut (SCR) aktualnie wyświetlanego ekranu / okna do obrazu PNG
+  // Zrzut (SCR) dopasowany do aktualnego rozmiaru i proporcji ekranu
   captureWindowScreenshot(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return null;
 
+    const shellRect = this.shell?.getBoundingClientRect();
+    const screenW = Math.max(240, Math.round(shellRect?.width || window.innerWidth || 393));
+    const screenH = Math.max(240, Math.round(shellRect?.height || window.innerHeight || 852));
+
+    // Skala dostosowana do aktualnego rozmiaru ekranu (na szerszym/mniejszym ekranie nie jest nadmiernie powiększona)
+    const sizeFactor = Math.max(0.6, Math.min(1.05, Math.min(screenW / 393, screenH / 852)));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+
     const canvas = document.createElement("canvas");
-    canvas.width = 393;
-    canvas.height = 700;
+    canvas.width = Math.round(screenW * dpr);
+    canvas.height = Math.round(screenH * dpr);
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
+    ctx.scale(dpr, dpr);
     ctx.fillStyle = "#06080c";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, screenW, screenH);
+
+    const padX = Math.round(18 * sizeFactor);
+    const titleSize = Math.max(13, Math.round(18 * sizeFactor));
+    const rowFontSize = Math.max(11, Math.round(13 * sizeFactor));
+    const rowHeight = Math.max(24, Math.round(32 * sizeFactor));
+    const rowGap = Math.max(5, Math.round(7 * sizeFactor));
 
     const iframe = proc.element.querySelector("iframe");
     let drewFromIframe = false;
@@ -340,17 +355,17 @@ class SystemKernel {
           proc.config.name;
 
         ctx.fillStyle = "#f5f7fa";
-        ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.fillText(heading.slice(0, 28), 20, 42);
+        ctx.font = `600 ${titleSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillText(heading.slice(0, 32), padX, Math.round(28 * sizeFactor));
 
-        let y = 78;
+        let y = Math.round(48 * sizeFactor);
         const rows = Array.from(
           doc.querySelectorAll(".setting-row, .list-item, .menu-item, li, tr, [role='listitem'], a, button, p, div")
         );
 
         const seen = new Set();
         for (const el of rows) {
-          if (y > canvas.height - 36) break;
+          if (y + rowHeight > screenH - padX) break;
           if (el.closest(".floating-handle")) continue;
           const rect = el.getBoundingClientRect();
           if (rect.height === 0 || rect.width === 0) continue;
@@ -365,19 +380,21 @@ class SystemKernel {
             const sig = `${left}|${right}`;
             if (!seen.has(sig) && left !== right) {
               seen.add(sig);
-              ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-              ctx.fillRect(16, y - 22, canvas.width - 32, 34);
 
+              ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
+              ctx.fillRect(padX, y, screenW - padX * 2, rowHeight);
+
+              const textY = y + Math.round(rowHeight * 0.64);
               ctx.fillStyle = "#f5f7fa";
-              ctx.font = "500 14px -apple-system, BlinkMacSystemFont, sans-serif";
-              ctx.fillText(left, 24, y);
+              ctx.font = `500 ${rowFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+              ctx.fillText(left, padX + 10, textY);
 
-              ctx.fillStyle = "rgba(245, 247, 250, 0.65)";
+              ctx.fillStyle = "rgba(245, 247, 250, 0.68)";
               ctx.textAlign = "right";
-              ctx.fillText(right, canvas.width - 24, y);
+              ctx.fillText(right, screenW - padX - 10, textY);
               ctx.textAlign = "left";
 
-              y += 40;
+              y += rowHeight + rowGap;
               drewFromIframe = true;
             }
           }
@@ -386,10 +403,11 @@ class SystemKernel {
         if (!drewFromIframe) {
           const txt = (doc.body.innerText || "").trim().replace(/\s+/g, " ").slice(0, 220);
           ctx.fillStyle = "rgba(245, 247, 250, 0.78)";
-          ctx.font = "400 14px -apple-system, BlinkMacSystemFont, sans-serif";
-          ctx.fillText(txt.slice(0, 42), 20, 90);
-          if (txt.length > 42) ctx.fillText(txt.slice(42, 84), 20, 114);
-          if (txt.length > 84) ctx.fillText(txt.slice(84, 126), 20, 138);
+          ctx.font = `400 ${rowFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          const step = Math.max(18, Math.round(rowFontSize * 1.45));
+          ctx.fillText(txt.slice(0, 46), padX, y + step);
+          if (txt.length > 46) ctx.fillText(txt.slice(46, 92), padX, y + step * 2);
+          if (txt.length > 92) ctx.fillText(txt.slice(92, 138), padX, y + step * 3);
           drewFromIframe = true;
         }
       }
@@ -399,11 +417,11 @@ class SystemKernel {
 
     if (!drewFromIframe) {
       ctx.fillStyle = "#f5f7fa";
-      ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText(proc.config.name, 20, 44);
+      ctx.font = `600 ${titleSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillText(proc.config.name, padX, Math.round(30 * sizeFactor));
       ctx.fillStyle = "rgba(245, 247, 250, 0.65)";
-      ctx.font = "400 14px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText("Zrzut aktywnego okna", 20, 76);
+      ctx.font = `400 ${rowFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillText("Zrzut aktywnego okna", padX, Math.round(56 * sizeFactor));
     }
 
     try {
@@ -903,7 +921,6 @@ class SystemKernel {
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
-    // Wejście w aplikację / kartę usuwa zapisany zrzut (SCR) dla tej aplikacji
     this.screenshots.delete(appId);
 
     this.closeRecents();
@@ -1000,7 +1017,6 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
-    // Przy każdym otwarciu ostatnich aplikacji robi świeży zrzut (SCR) aktualnego stanu
     this.captureAllScreenshots();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
@@ -1058,7 +1074,6 @@ class SystemKernel {
 
       card.addEventListener("click", (e) => {
         if (e.target.closest(".recent-kill-btn")) return;
-        // Wejście w kartę usuwa zrzut i otwiera aplikację
         this.screenshots.delete(config.id);
         this.launchApp(config.id);
       });
@@ -1109,7 +1124,6 @@ class SystemKernel {
     });
   }
 
-  // Przytrzymanie 700 ms + przesunięcie w górę działa w aplikacji oraz na pulpicie (w menu)
   initBottomBarGesture() {
     let startX = 0;
     let startY = 0;
