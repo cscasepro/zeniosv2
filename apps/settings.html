@@ -270,7 +270,6 @@
       transform: translateX(18px);
     }
 
-    /* Kafelki O telefonie — styl ZENI */
     .about-hero-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -339,7 +338,6 @@
       line-height: 1.3;
     }
 
-    /* Sekcja Baterii */
     .battery-hero-banner {
       border-radius: 22px;
       padding: 18px;
@@ -350,10 +348,10 @@
     }
 
     .battery-hero-main {
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 700;
-      letter-spacing: -0.4px;
-      line-height: 1.15;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
     }
 
     .battery-hero-meta {
@@ -516,6 +514,7 @@
     }
 
     .wallpaper-item {
+      position: relative;
       border-radius: 16px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.05);
@@ -524,6 +523,7 @@
       display: flex;
       flex-direction: column;
       padding: 0;
+      aspect-ratio: 9 / 16;
     }
 
     .wallpaper-item.selected {
@@ -533,10 +533,31 @@
 
     .wallpaper-thumb {
       width: 100%;
-      aspect-ratio: 9 / 16;
+      height: 100%;
       object-fit: cover;
       display: block;
       background: #0b0e14;
+    }
+
+    .wallpaper-missing {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--red);
+      background: rgba(255, 69, 58, 0.08);
+    }
+
+    .wallpaper-item.broken .wallpaper-thumb {
+      display: none;
+    }
+
+    .wallpaper-item.broken .wallpaper-missing {
+      display: flex;
     }
 
     .note-box {
@@ -806,7 +827,6 @@
       </div>
 
       <div class="scroll-area" id="mainScroll">
-        <!-- Grupa 1: Łączność i bateria -->
         <div class="group-card">
           <button type="button" class="row clickable" data-open="wifi">
             <div class="row-left">
@@ -861,7 +881,6 @@
           </button>
         </div>
 
-        <!-- Grupa 2: Ekran, paski Liquid Glass, tapety, zabezpieczenia, system -->
         <div class="group-card">
           <button type="button" class="row clickable" data-open="display">
             <div class="row-left">
@@ -1319,7 +1338,7 @@
 
         <div class="group-card">
           <div class="note-box">
-            Przeglądarka nie udostępnia danych sprzętowych ani systemowych urządzenia (RAM, procesor, pamięć wewnętrzna, wersja systemu) — brakujące parametry są oznaczone jako niedostępne.
+            Przeglądarka nie udostępnia danych sprzętowych ani systemowych urządzenia — brakujące parametry są oznaczane jako nieodczytane.
           </div>
         </div>
 
@@ -1363,7 +1382,7 @@
       </div>
     </div>
 
-    <!-- Uniwersalny modal potwierdzeń, ustawiania i sprawdzania wzoru/PIN -->
+    <!-- Modal potwierdzeń, wzoru i PIN -->
     <div class="modal-backdrop hidden" id="modalBackdrop">
       <div class="modal-card" id="modalCard">
         <div class="modal-icon" id="modalIcon">
@@ -1383,12 +1402,12 @@
 
   <script>
     const WALLPAPERS = [
-      { label: "Tapeta1.png", path: "../WallPapers/Tapeta1.png" },
-      { label: "Tapeta2.png", path: "../WallPapers/Tapeta2.png" },
-      { label: "Tapeta3.png", path: "../WallPapers/Tapeta3.png" },
-      { label: "Tapeta4.png", path: "../WallPapers/Tapeta4.png" },
-      { label: "Tapeta5.png", path: "../WallPapers/Tapeta5.png" },
-      { label: "Tapeta6.png", path: "../WallPapers/Tapeta6.png" }
+      "../WallPapers/Tapeta1.png",
+      "../WallPapers/Tapeta2.png",
+      "../WallPapers/Tapeta3.png",
+      "../WallPapers/Tapeta4.png",
+      "../WallPapers/Tapeta5.png",
+      "../WallPapers/Tapeta6.png"
     ];
 
     const ERROR_TEXT = "Nie udało się odczytać danych";
@@ -1396,9 +1415,8 @@
     let currentPage = null;
     let latestSnapshot = null;
 
-    // Prawdziwy pomiar czasu aktywnego w tej sesji
     let activeAccumulatedMs = 0;
-    let activeSegmentStart = (!document.hidden && document.hasFocus()) ? performance.now() : (!document.hidden ? performance.now() : null);
+    let activeSegmentStart = !document.hidden ? performance.now() : null;
 
     function syncActiveSegment() {
       const isNowActive = !document.hidden;
@@ -1494,7 +1512,7 @@
               <div class="running-app-icon">${iconChar}</div>
               <div>
                 <div class="running-app-name">${appName}</div>
-                <div class="running-app-mah data-error">${ERROR_TEXT} (mAh)</div>
+                <div class="running-app-mah data-error">${ERROR_TEXT}</div>
               </div>
             </div>
             <span class="data-error" style="font-size:12px;">${ERROR_TEXT}</span>
@@ -1535,7 +1553,6 @@
       modalSub.classList.remove("error");
     }
 
-    // Gest zsuwania modalu w dół (slide down)
     (function initModalSlideDown() {
       let startY = 0;
       let deltaY = 0;
@@ -1958,22 +1975,43 @@
       if (labelEl) labelEl.textContent = `${val}${suffix}`;
     }
 
+    function normalizeWpPath(p) {
+      return typeof p === "string" ? p.replace(/^(\.\.\/)+/, "") : "";
+    }
+
     function renderWallpaperPicker(currentPath) {
       const grid = document.getElementById("wallpaperGrid");
       if (!grid) return;
       grid.innerHTML = "";
+      const normCurrent = normalizeWpPath(currentPath);
 
-      WALLPAPERS.forEach((wp) => {
+      WALLPAPERS.forEach((wpPath) => {
+        const isSelected = normCurrent && normCurrent === normalizeWpPath(wpPath);
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "wallpaper-item" + (currentPath === wp.path ? " selected" : "");
+        card.className = "wallpaper-item" + (isSelected ? " selected" : "");
         card.setAttribute("aria-label", "Tapeta");
-        card.innerHTML = `
-          <img class="wallpaper-thumb" src="${wp.path}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
-        `;
-        card.addEventListener("click", () => {
-          sendSettingPatch({ wallpaper: wp.path });
+
+        const img = document.createElement("img");
+        img.className = "wallpaper-thumb";
+        img.src = wpPath;
+        img.alt = "";
+        img.loading = "lazy";
+        img.addEventListener("error", () => {
+          card.classList.add("broken");
         });
+
+        const missing = document.createElement("span");
+        missing.className = "wallpaper-missing";
+        missing.textContent = "Nie udało się odczytać danych";
+
+        card.appendChild(img);
+        card.appendChild(missing);
+
+        card.addEventListener("click", () => {
+          sendSettingPatch({ wallpaper: wpPath });
+        });
+
         grid.appendChild(card);
       });
     }
@@ -2018,7 +2056,6 @@
       mainView.classList.remove("hidden");
     }
 
-    // Gest slide w dół na nagłówku podstrony zamyka podstronę
     Object.values(pages).forEach((panel) => {
       const header = panel?.querySelector(".sub-header");
       if (!header) return;
@@ -2079,7 +2116,10 @@
     function renderSnapshot(snap) {
       if (!snap) return;
       latestSnapshot = snap;
-      const { settings, battery, network, runningApps } = snap;
+      const settings = snap.settings || {};
+      const battery = snap.battery || {};
+      const network = snap.network || { online: Boolean(navigator.onLine) };
+      const runningApps = snap.runningApps || [];
 
       const barOpacityVal = Number(settings.barGlassOpacity ?? 62);
       const barBlurVal = Number(settings.barGlassBlur ?? 24);
@@ -2130,7 +2170,7 @@
           chargingEl.classList.add("data-error");
         }
 
-        apiNoteEl.textContent = "Prawdziwy odczyt z Battery Status API. Przeglądarka nie podaje mAh dla aplikacji.";
+        apiNoteEl.textContent = "Odczyt z Battery Status API. Przeglądarka nie podaje danych dla aplikacji.";
       } else {
         valBatEl.textContent = ERROR_TEXT;
         valBatEl.classList.add("data-error");
@@ -2143,15 +2183,16 @@
         chargingEl.textContent = ERROR_TEXT;
         chargingEl.classList.add("data-error");
 
-        apiNoteEl.innerHTML = `<span class="data-error">${ERROR_TEXT}</span> — Battery Status API / mAh per aplikacja niedostępne w przeglądarce.`;
+        apiNoteEl.innerHTML = `<span class="data-error">${ERROR_TEXT}</span> — Battery Status API niedostępne w przeglądarce.`;
       }
 
       renderRunningAppsBatteryList(runningApps);
       updateRealActiveDisplay();
 
-      document.getElementById("valBrightness").textContent = `${settings.brightness}%`;
+      const brightnessVal = Number(settings.brightness ?? 100);
+      document.getElementById("valBrightness").textContent = `${brightnessVal}%`;
       setSliderVisual(
-        settings.brightness,
+        brightnessVal,
         25,
         100,
         document.getElementById("fillBrightness"),
@@ -2165,7 +2206,7 @@
       setSliderVisual(barSatVal, 100, 220, document.getElementById("fillBarSaturate"), document.getElementById("barSaturateLabel"), "%");
       setSliderVisual(barSpecVal, 0, 100, document.getElementById("fillBarSpecular"), document.getElementById("barSpecularLabel"), "%");
 
-      const activeWp = WALLPAPERS.find((w) => w.path === settings.wallpaper);
+      const activeWp = WALLPAPERS.find((w) => normalizeWpPath(w) === normalizeWpPath(settings.wallpaper));
       document.getElementById("valWallpaper").textContent = activeWp ? "Wybrano" : "Domyślna";
       renderWallpaperPicker(settings.wallpaper);
 
@@ -2175,7 +2216,8 @@
       document.getElementById("secCurrentType").textContent = secText;
       document.getElementById("btnDisableSecurity").classList.toggle("hidden", settings.securityType === "none");
 
-      document.getElementById("valFormat24").textContent = settings.hour24 ? "24h" : "12h";
+      const is24 = settings.hour24 !== false;
+      document.getElementById("valFormat24").textContent = is24 ? "24h" : "12h";
 
       document.getElementById("wifiBrowserStatus").textContent = network.online
         ? "Przeglądarka zgłasza dostęp do sieci (online)"
@@ -2186,12 +2228,12 @@
       document.getElementById("netDownlinkText").textContent =
         typeof network.downlink === "number" ? `${network.downlink} Mb/s` : "Brak danych API";
 
-      setSwitchState(document.getElementById("swFocus"), settings.focusMode);
-      setSwitchState(document.getElementById("swVirtualWifi"), settings.virtualWifi);
-      setSwitchState(document.getElementById("swVirtualBt"), settings.virtualBluetooth);
-      setSwitchState(document.getElementById("swAnimations"), settings.animations);
-      setSwitchState(document.getElementById("swHour24"), settings.hour24);
-      setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart);
+      setSwitchState(document.getElementById("swFocus"), Boolean(settings.focusMode));
+      setSwitchState(document.getElementById("swVirtualWifi"), settings.virtualWifi !== false);
+      setSwitchState(document.getElementById("swVirtualBt"), Boolean(settings.virtualBluetooth));
+      setSwitchState(document.getElementById("swAnimations"), settings.animations !== false);
+      setSwitchState(document.getElementById("swHour24"), is24);
+      setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart !== false);
 
       renderAboutSection(snap);
     }
@@ -2235,7 +2277,7 @@
       (val) => {
         document.getElementById("barBlurLabel").textContent = `${val}px`;
         document.getElementById("valBarGlass").textContent = `${val}px`;
-        sendSettingPatch({ barGlassBlur: val });
+        sendSettingPatch({ barGlassBlur: val, glassBlur: val });
       }
     );
 
@@ -2261,6 +2303,7 @@
       sendSettingPatch({
         barGlassOpacity: 26,
         barGlassBlur: 12,
+        glassBlur: 12,
         barGlassSaturate: 165,
         barGlassSpecular: 55
       });
@@ -2270,6 +2313,7 @@
       sendSettingPatch({
         barGlassOpacity: 48,
         barGlassBlur: 38,
+        glassBlur: 38,
         barGlassSaturate: 195,
         barGlassSpecular: 45
       });
@@ -2279,6 +2323,7 @@
       sendSettingPatch({
         barGlassOpacity: 84,
         barGlassBlur: 18,
+        glassBlur: 18,
         barGlassSaturate: 120,
         barGlassSpecular: 14
       });
@@ -2305,27 +2350,27 @@
     document.getElementById("btnResetSettings").addEventListener("click", openFactoryResetConfirm);
 
     document.getElementById("swFocus").addEventListener("click", () => {
-      sendSettingPatch({ focusMode: !latestSnapshot?.settings.focusMode });
+      sendSettingPatch({ focusMode: !latestSnapshot?.settings?.focusMode });
     });
 
     document.getElementById("swVirtualWifi").addEventListener("click", () => {
-      sendSettingPatch({ virtualWifi: !latestSnapshot?.settings.virtualWifi });
+      sendSettingPatch({ virtualWifi: !(latestSnapshot?.settings?.virtualWifi !== false) });
     });
 
     document.getElementById("swVirtualBt").addEventListener("click", () => {
-      sendSettingPatch({ virtualBluetooth: !latestSnapshot?.settings.virtualBluetooth });
+      sendSettingPatch({ virtualBluetooth: !latestSnapshot?.settings?.virtualBluetooth });
     });
 
     document.getElementById("swAnimations").addEventListener("click", () => {
-      sendSettingPatch({ animations: !latestSnapshot?.settings.animations });
+      sendSettingPatch({ animations: !(latestSnapshot?.settings?.animations !== false) });
     });
 
     document.getElementById("swHour24").addEventListener("click", () => {
-      sendSettingPatch({ hour24: !latestSnapshot?.settings.hour24 });
+      sendSettingPatch({ hour24: !(latestSnapshot?.settings?.hour24 !== false) });
     });
 
     document.getElementById("swLockOnStart").addEventListener("click", () => {
-      sendSettingPatch({ lockOnStart: !latestSnapshot?.settings.lockOnStart });
+      sendSettingPatch({ lockOnStart: !(latestSnapshot?.settings?.lockOnStart !== false) });
     });
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
