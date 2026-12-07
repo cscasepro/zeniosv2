@@ -293,8 +293,7 @@ class SystemKernel {
         this.closeRecents();
         this.returnHome();
       } else if (tool === "scan") {
-        this.captureAllScreenshots();
-        this.renderRecents();
+        this.captureAllScreenshots().then(() => this.renderRecents());
       }
     });
 
@@ -315,129 +314,95 @@ class SystemKernel {
     }
   }
 
-  // Zrzut (SCR) dopasowany do aktualnego rozmiaru i proporcji ekranu
-  captureWindowScreenshot(appId) {
+  // Prawdziwy zrzut ekranu (SCR) z DOM / iframe przez SVG foreignObject -> Canvas -> PNG
+  async captureWindowScreenshot(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return null;
 
     const shellRect = this.shell?.getBoundingClientRect();
-    const screenW = Math.max(240, Math.round(shellRect?.width || window.innerWidth || 393));
-    const screenH = Math.max(240, Math.round(shellRect?.height || window.innerHeight || 852));
-
-    // Skala dostosowana do aktualnego rozmiaru ekranu (na szerszym/mniejszym ekranie nie jest nadmiernie powiększona)
-    const sizeFactor = Math.max(0.6, Math.min(1.05, Math.min(screenW / 393, screenH / 852)));
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(screenW * dpr);
-    canvas.height = Math.round(screenH * dpr);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#06080c";
-    ctx.fillRect(0, 0, screenW, screenH);
-
-    const padX = Math.round(18 * sizeFactor);
-    const titleSize = Math.max(13, Math.round(18 * sizeFactor));
-    const rowFontSize = Math.max(11, Math.round(13 * sizeFactor));
-    const rowHeight = Math.max(24, Math.round(32 * sizeFactor));
-    const rowGap = Math.max(5, Math.round(7 * sizeFactor));
+    const w = Math.max(240, Math.round(shellRect?.width || window.innerWidth || 393));
+    const h = Math.max(240, Math.round(shellRect?.height || window.innerHeight || 852));
 
     const iframe = proc.element.querySelector("iframe");
-    let drewFromIframe = false;
+    let sourceHtml = "";
+    let sourceStyles = "";
 
     try {
       const doc = iframe?.contentDocument;
-      if (doc && doc.body) {
-        const heading =
-          doc.querySelector("h1, h2, h3, [data-current-view], .active-tab, .nav-item.active")?.textContent?.trim() ||
-          proc.config.name;
-
-        ctx.fillStyle = "#f5f7fa";
-        ctx.font = `600 ${titleSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        ctx.fillText(heading.slice(0, 32), padX, Math.round(28 * sizeFactor));
-
-        let y = Math.round(48 * sizeFactor);
-        const rows = Array.from(
-          doc.querySelectorAll(".setting-row, .list-item, .menu-item, li, tr, [role='listitem'], a, button, p, div")
-        );
-
-        const seen = new Set();
-        for (const el of rows) {
-          if (y + rowHeight > screenH - padX) break;
-          if (el.closest(".floating-handle")) continue;
-          const rect = el.getBoundingClientRect();
-          if (rect.height === 0 || rect.width === 0) continue;
-
-          const childrenText = Array.from(el.children)
-            .map((c) => c.textContent?.trim()?.replace(/\s+/g, " "))
-            .filter((t) => t && t !== ">");
-
-          if (childrenText.length >= 2) {
-            const left = childrenText[0].slice(0, 26);
-            const right = childrenText[childrenText.length - 1].slice(0, 20);
-            const sig = `${left}|${right}`;
-            if (!seen.has(sig) && left !== right) {
-              seen.add(sig);
-
-              ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
-              ctx.fillRect(padX, y, screenW - padX * 2, rowHeight);
-
-              const textY = y + Math.round(rowHeight * 0.64);
-              ctx.fillStyle = "#f5f7fa";
-              ctx.font = `500 ${rowFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-              ctx.fillText(left, padX + 10, textY);
-
-              ctx.fillStyle = "rgba(245, 247, 250, 0.68)";
-              ctx.textAlign = "right";
-              ctx.fillText(right, screenW - padX - 10, textY);
-              ctx.textAlign = "left";
-
-              y += rowHeight + rowGap;
-              drewFromIframe = true;
-            }
-          }
-        }
-
-        if (!drewFromIframe) {
-          const txt = (doc.body.innerText || "").trim().replace(/\s+/g, " ").slice(0, 220);
-          ctx.fillStyle = "rgba(245, 247, 250, 0.78)";
-          ctx.font = `400 ${rowFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-          const step = Math.max(18, Math.round(rowFontSize * 1.45));
-          ctx.fillText(txt.slice(0, 46), padX, y + step);
-          if (txt.length > 46) ctx.fillText(txt.slice(46, 92), padX, y + step * 2);
-          if (txt.length > 92) ctx.fillText(txt.slice(92, 138), padX, y + step * 3);
-          drewFromIframe = true;
-        }
+      if (doc && doc.documentElement) {
+        const cloneDoc = doc.documentElement.cloneNode(true);
+        cloneDoc.querySelectorAll("script").forEach((s) => s.remove());
+        sourceHtml = cloneDoc.outerHTML;
       }
     } catch {
-      drewFromIframe = false;
+      sourceHtml = "";
     }
 
-    if (!drewFromIframe) {
-      ctx.fillStyle = "#f5f7fa";
-      ctx.font = `600 ${titleSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.fillText(proc.config.name, padX, Math.round(30 * sizeFactor));
-      ctx.fillStyle = "rgba(245, 247, 250, 0.65)";
-      ctx.font = `400 ${rowFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.fillText("Zrzut aktywnego okna", padX, Math.round(56 * sizeFactor));
+    if (!sourceHtml && this.shell) {
+      const shellClone = this.shell.cloneNode(true);
+      shellClone.querySelectorAll("#recentsScreen, #lockScreen, script").forEach((el) => el.remove());
+      sourceHtml = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;background:#050608;color:#f5f7fa;overflow:hidden;">${shellClone.innerHTML}</div>`;
+      sourceStyles = Array.from(document.querySelectorAll("style"))
+        .map((s) => s.textContent || "")
+        .join("\n");
     }
+
+    if (!sourceHtml) return null;
+
+    const svgPayload = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+        <foreignObject width="100%" height="100%">
+          ${sourceStyles ? `<style xmlns="http://www.w3.org/1999/xhtml">${sourceStyles}</style>` : ""}
+          ${sourceHtml}
+        </foreignObject>
+      </svg>
+    `;
 
     try {
-      return canvas.toDataURL("image/png");
+      const blob = new Blob([svgPayload], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const dataUrl = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.fillStyle = "#050608";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/png"));
+              return;
+            }
+          } catch {
+            // tainted canvas
+          }
+          resolve(null);
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+
+      URL.revokeObjectURL(url);
+      if (dataUrl) return dataUrl;
     } catch {
-      return null;
+      // ignoruj błąd renderowania
     }
+
+    return null;
   }
 
-  captureAllScreenshots() {
-    this.processes.forEach((_, appId) => {
-      const dataUrl = this.captureWindowScreenshot(appId);
-      if (dataUrl) {
-        this.screenshots.set(appId, dataUrl);
+  async captureAllScreenshots() {
+    const entries = Array.from(this.processes.keys());
+    for (const appId of entries) {
+      const shot = await this.captureWindowScreenshot(appId);
+      if (shot) {
+        this.screenshots.set(appId, shot);
       }
-    });
+    }
   }
 
   bindAppMessages() {
@@ -1015,9 +980,9 @@ class SystemKernel {
     Array.from(this.processes.keys()).forEach((id) => this.terminateProcess(id));
   }
 
-  openRecents() {
+  async openRecents() {
     if (this.isLocked) return;
-    this.captureAllScreenshots();
+    await this.captureAllScreenshots();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
@@ -1050,7 +1015,7 @@ class SystemKernel {
 
     list.forEach((proc) => {
       const { config } = proc;
-      const scrUrl = this.screenshots.get(config.id) || this.captureWindowScreenshot(config.id);
+      const scrUrl = this.screenshots.get(config.id) || "";
 
       const slot = document.createElement("div");
       slot.className = "recent-slot";
