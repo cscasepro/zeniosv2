@@ -523,6 +523,7 @@
       cursor: pointer;
       display: flex;
       flex-direction: column;
+      padding: 0;
     }
 
     .wallpaper-item.selected {
@@ -536,16 +537,6 @@
       object-fit: cover;
       display: block;
       background: #0b0e14;
-    }
-
-    .wallpaper-name {
-      padding: 8px 6px;
-      font-size: 11.5px;
-      text-align: center;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .note-box {
@@ -1192,7 +1183,7 @@
         <div class="group-card">
           <div class="wallpaper-grid" id="wallpaperGrid"></div>
           <div class="note-box">
-            Ładuje pliki z folderu WallPapers/ (Tapeta1.png, Tapeta2.png, Tapeta3.png).
+            Ładuje pliki z folderu WallPapers/ (Tapeta1.png – Tapeta6.png).
           </div>
         </div>
         <button type="button" class="danger-btn" id="btnClearWallpaper">Usuń tapetę (tło systemowe)</button>
@@ -1392,7 +1383,10 @@
     const WALLPAPERS = [
       { label: "Tapeta1.png", path: "WallPapers/Tapeta1.png" },
       { label: "Tapeta2.png", path: "WallPapers/Tapeta2.png" },
-      { label: "Tapeta3.png", path: "WallPapers/Tapeta3.png" }
+      { label: "Tapeta3.png", path: "WallPapers/Tapeta3.png" },
+      { label: "Tapeta4.png", path: "WallPapers/Tapeta4.png" },
+      { label: "Tapeta5.png", path: "WallPapers/Tapeta5.png" },
+      { label: "Tapeta6.png", path: "WallPapers/Tapeta6.png" }
     ];
 
     const ERROR_TEXT = "Nie udało się odczytać danych";
@@ -1938,9 +1932,9 @@
         const card = document.createElement("button");
         card.type = "button";
         card.className = "wallpaper-item" + (currentPath === wp.path ? " selected" : "");
+        card.setAttribute("aria-label", "Tapeta");
         card.innerHTML = `
-          <img class="wallpaper-thumb" src="../${wp.path}" alt="${wp.label}" onerror="this.style.visibility='hidden'" />
-          <span class="wallpaper-name">${wp.label}</span>
+          <img class="wallpaper-thumb" src="${wp.path}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
         `;
         card.addEventListener("click", () => {
           sendSettingPatch({ wallpaper: wp.path });
@@ -2137,7 +2131,7 @@
       setSliderVisual(barSpecVal, 0, 100, document.getElementById("fillBarSpecular"), document.getElementById("barSpecularLabel"), "%");
 
       const activeWp = WALLPAPERS.find((w) => w.path === settings.wallpaper);
-      document.getElementById("valWallpaper").textContent = activeWp ? activeWp.label : "Domyślna";
+      document.getElementById("valWallpaper").textContent = activeWp ? "Wybrano" : "Domyślna";
       renderWallpaperPicker(settings.wallpaper);
 
       const secMap = { none: "Brak", pattern: "Wzór", pin: "PIN" };
@@ -2329,6 +2323,7 @@
       }
     });
 
+    renderWallpaperPicker(null);
     renderRunningAppsBatteryList([]);
     updateRealActiveDisplay();
     window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
