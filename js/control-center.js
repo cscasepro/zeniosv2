@@ -26,6 +26,7 @@
 
   let state = { ...DEFAULTS };
   let isOpen = false;
+  let connExpanded = false;
   let playingMedia = false;
 
   let gestureActive = false;
@@ -78,6 +79,7 @@
       }
 
       .cc-sheet {
+        position: relative;
         position: absolute;
         inset: 0;
         z-index: 175;
@@ -114,33 +116,10 @@
       .no-blur .cc-slider,
       .no-blur .cc-aa-pill,
       .no-blur .cc-top-btn,
-      .no-blur .cc-top-pill {
+      .no-blur .cc-top-pill,
+      .no-blur .cc-conn-expanded-panel {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-      }
-
-      /* Powiększanie przy przytrzymaniu jak w iOS */
-      .cc-holdable {
-        transform-origin: center center;
-        transition:
-          transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1),
-          background-color 0.2s ease,
-          color 0.2s ease,
-          box-shadow 0.24s ease;
-      }
-
-      .cc-holdable.cc-expanded {
-        transform: scale(1.08);
-        z-index: 10;
-        box-shadow:
-          inset 0 1.4px 0 rgba(255, 255, 255, 0.6),
-          0 18px 36px rgba(0, 0, 0, 0.42);
-      }
-
-      .cc-big-conn.cc-expanded,
-      .cc-sub-conn.cc-expanded {
-        transform: scale(1.18);
-        z-index: 10;
       }
 
       .cc-top-row {
@@ -171,6 +150,7 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: transform 0.15s ease;
       }
 
       .cc-top-btn:active {
@@ -226,7 +206,151 @@
         box-shadow:
           inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
           0 14px 30px rgba(8, 6, 18, 0.34);
-        overflow: visible;
+        overflow: hidden;
+        transition: transform 0.22s cubic-bezier(0.22, 1.15, 0.36, 1), box-shadow 0.22s ease;
+      }
+
+      .cc-card.cc-pressing {
+        transform: scale(1.05);
+        box-shadow:
+          inset 0 1.4px 0 rgba(255, 255, 255, 0.65),
+          0 20px 42px rgba(8, 6, 18, 0.45);
+      }
+
+      /* Rozwinięty boks łączności po przytrzymaniu */
+      .cc-conn-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 210;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 20px;
+        background: rgba(8, 8, 16, 0.45);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .cc-conn-overlay.open {
+        display: flex;
+      }
+
+      .cc-conn-expanded-panel {
+        width: 100%;
+        max-width: 360px;
+        border-radius: 36px;
+        padding: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        background: linear-gradient(
+          165deg,
+          rgba(255, 255, 255, 0.26),
+          rgba(150, 125, 210, 0.18) 55%,
+          rgba(95, 80, 160, 0.16)
+        );
+        backdrop-filter: blur(34px) saturate(185%);
+        -webkit-backdrop-filter: blur(34px) saturate(185%);
+        box-shadow:
+          inset 0 1.4px 0 rgba(255, 255, 255, 0.55),
+          0 24px 50px rgba(5, 4, 14, 0.55);
+        animation: ccPopIn 0.24s cubic-bezier(0.22, 1.2, 0.36, 1);
+      }
+
+      @keyframes ccPopIn {
+        from {
+          transform: scale(0.86);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .cc-conn-expanded-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .cc-conn-expanded-close {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .cc-conn-expanded-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px 10px;
+        justify-items: center;
+      }
+
+      .cc-exp-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        background: transparent;
+        border: 0;
+        color: #ffffff;
+        padding: 4px;
+      }
+
+      .cc-exp-circle {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        transition: transform 0.14s ease, background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .cc-exp-item:active .cc-exp-circle {
+        transform: scale(0.9);
+      }
+
+      .cc-exp-circle.blue-on {
+        background: #0a84ff;
+        border-color: rgba(255, 255, 255, 0.4);
+      }
+
+      .cc-exp-circle.orange-on {
+        background: #ff9f0a;
+        border-color: rgba(255, 255, 255, 0.4);
+      }
+
+      .cc-exp-circle.green-on {
+        background: #30d158;
+        border-color: rgba(255, 255, 255, 0.4);
+      }
+
+      .cc-exp-circle.white-on {
+        background: #ffffff;
+        color: #0a84ff;
+      }
+
+      .cc-exp-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.92);
+        text-align: center;
+        line-height: 1.15;
       }
 
       .cc-conn-grid {
@@ -252,6 +376,12 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+      }
+
+      .cc-big-conn:active,
+      .cc-sub-conn:active {
+        transform: scale(0.9);
       }
 
       .cc-big-conn.blue-on {
@@ -295,6 +425,7 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
       }
 
       .cc-sub-conn.green-on {
@@ -400,6 +531,11 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .cc-round:active {
+        transform: scale(0.91);
       }
 
       .cc-round.active-white {
@@ -436,6 +572,11 @@
         gap: 10px;
         color: #ffffff;
         cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .cc-focus-pill:active {
+        transform: scale(0.96);
       }
 
       .cc-focus-pill.active-white {
@@ -541,6 +682,11 @@
         gap: 4px;
         cursor: pointer;
         overflow: hidden;
+        transition: transform 0.15s ease;
+      }
+
+      .cc-aa-pill:active {
+        transform: scale(0.95);
       }
 
       .cc-aa-fill {
@@ -667,13 +813,26 @@
   function syncUI() {
     if (!sheetEl) return;
 
-    sheetEl.querySelector("#ccAirplane")?.classList.toggle("orange-on", Boolean(state.airplane));
-    sheetEl.querySelector("#ccAirdrop")?.classList.toggle("blue-on", Boolean(state.airdrop) && !state.airplane);
-    sheetEl.querySelector("#ccWifi")?.classList.toggle("blue-on", Boolean(state.wifi) && !state.airplane);
+    const airOn = Boolean(state.airplane);
+    const wifiOn = Boolean(state.wifi) && !airOn;
+    const dropOn = Boolean(state.airdrop) && !airOn;
+    const cellOn = Boolean(state.cellular) && !airOn;
+    const btOn = Boolean(state.bluetooth);
+    const hotOn = Boolean(state.hotspot) && !airOn;
 
-    sheetEl.querySelector("#ccCellular")?.classList.toggle("green-on", Boolean(state.cellular) && !state.airplane);
-    sheetEl.querySelector("#ccBluetooth")?.classList.toggle("white-on", Boolean(state.bluetooth));
-    sheetEl.querySelector("#ccHotspot")?.classList.toggle("green-on", Boolean(state.hotspot) && !state.airplane);
+    sheetEl.querySelector("#ccAirplane")?.classList.toggle("orange-on", airOn);
+    sheetEl.querySelector("#ccAirdrop")?.classList.toggle("blue-on", dropOn);
+    sheetEl.querySelector("#ccWifi")?.classList.toggle("blue-on", wifiOn);
+    sheetEl.querySelector("#ccCellular")?.classList.toggle("green-on", cellOn);
+    sheetEl.querySelector("#ccBluetooth")?.classList.toggle("white-on", btOn);
+    sheetEl.querySelector("#ccHotspot")?.classList.toggle("green-on", hotOn);
+
+    sheetEl.querySelector("#ccExpAirplane")?.classList.toggle("orange-on", airOn);
+    sheetEl.querySelector("#ccExpAirdrop")?.classList.toggle("blue-on", dropOn);
+    sheetEl.querySelector("#ccExpWifi")?.classList.toggle("blue-on", wifiOn);
+    sheetEl.querySelector("#ccExpCellular")?.classList.toggle("green-on", cellOn);
+    sheetEl.querySelector("#ccExpBluetooth")?.classList.toggle("white-on", btOn);
+    sheetEl.querySelector("#ccExpHotspot")?.classList.toggle("green-on", hotOn);
 
     sheetEl.querySelector("#ccOrient")?.classList.toggle("active-white", Boolean(state.orientationLock));
     sheetEl.querySelector("#ccOrientAlt")?.classList.toggle("active-white", Boolean(state.orientationLock));
@@ -702,8 +861,15 @@
     applyVisualEffects();
   }
 
+  function setConnExpanded(next) {
+    connExpanded = Boolean(next);
+    const overlay = sheetEl?.querySelector("#ccConnOverlay");
+    if (overlay) overlay.classList.toggle("open", connExpanded);
+  }
+
   function setOpen(nextOpen, dragOffsetPx = null) {
     isOpen = nextOpen;
+    if (!nextOpen) setConnExpanded(false);
     if (!sheetEl || !backdropEl) return;
 
     if (dragOffsetPx !== null) {
@@ -720,51 +886,6 @@
     sheetEl.style.opacity = "";
     sheetEl.classList.toggle("open", isOpen);
     backdropEl.classList.toggle("open", isOpen);
-  }
-
-  /* Powiększanie przy przytrzymaniu jak w iOS */
-  function attachLongPressExpand(el, onTap) {
-    if (!el) return;
-    el.classList.add("cc-holdable");
-
-    let timer = null;
-    let expanded = false;
-    let suppressedClick = false;
-
-    const clearHold = () => {
-      clearTimeout(timer);
-      timer = null;
-      if (expanded) {
-        expanded = false;
-        el.classList.remove("cc-expanded");
-      }
-    };
-
-    el.addEventListener("pointerdown", (e) => {
-      if (e.button !== undefined && e.button !== 0) return;
-      suppressedClick = false;
-      expanded = false;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        expanded = true;
-        suppressedClick = true;
-        el.classList.add("cc-expanded");
-      }, 220);
-    });
-
-    el.addEventListener("pointerup", clearHold);
-    el.addEventListener("pointercancel", clearHold);
-    el.addEventListener("pointerleave", clearHold);
-
-    el.addEventListener("click", (e) => {
-      if (suppressedClick) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        suppressedClick = false;
-        return;
-      }
-      if (typeof onTap === "function") onTap(e);
-    });
   }
 
   function bindVerticalSlider(trackSelector, keyName, minVal, maxVal) {
@@ -784,7 +905,7 @@
     track.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       track.setPointerCapture(e.pointerId);
-      track.classList.add("dragging", "cc-expanded");
+      track.classList.add("dragging");
       updateFromPointer(e.clientY);
     });
 
@@ -797,7 +918,7 @@
     const endSlide = (e) => {
       if (!track.classList.contains("dragging")) return;
       e.stopPropagation();
-      track.classList.remove("dragging", "cc-expanded");
+      track.classList.remove("dragging");
       try {
         track.releasePointerCapture(e.pointerId);
       } catch {}
@@ -807,38 +928,105 @@
     track.addEventListener("pointercancel", endSlide);
   }
 
-  function openAppFallback(appId, subTab = null) {
-    const payload = { source: "CC_BRIDGE", type: "OPEN_APP", appId };
-    if (subTab) {
-      payload.tab = subTab;
-      payload.section = subTab;
-    }
+  /* Wysyła rzeczywiste kliknięcie w aplikację / ikonę / zakładkę */
+  function sendRealClick(el) {
+    if (!el) return false;
     try {
-      window.postMessage(payload, "*");
+      el.scrollIntoView({ block: "nearest", inline: "nearest" });
     } catch {}
-    document.querySelectorAll("iframe").forEach((frame) => {
-      try {
-        frame.contentWindow?.postMessage(payload, "*");
-      } catch {}
-    });
+    try {
+      el.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      if (typeof el.click === "function") el.click();
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
+  function clickTabInScope(doc, tabKeywords) {
+    const candidates = Array.from(
+      doc.querySelectorAll(
+        "button, a, [role='tab'], [data-tab], [data-section], [data-settings-tab], .settings-item, .nav-item, li"
+      )
+    );
+    for (const el of candidates) {
+      const attrVal = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.id || ""}`.toLowerCase();
+      const textVal = (el.textContent || "").trim().toLowerCase();
+      const matchesAttr = tabKeywords.some((k) => attrVal.includes(k));
+      const matchesText = textVal.length > 0 && textVal.length < 40 && tabKeywords.some((k) => textVal.includes(k));
+      if (matchesAttr || matchesText) {
+        if (sendRealClick(el)) return true;
+      }
+    }
+    return false;
+  }
+
+  function clickAppInScope(doc, appId, labelKeywords) {
+    const direct = doc.querySelector(
+      `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"], #app-${appId}`
+    );
+    if (direct && sendRealClick(direct)) return true;
+
+    const tiles = Array.from(
+      doc.querySelectorAll(".app-tile, .app-icon, .dock-item, .home-app, [data-app-id], [data-app], button, a")
+    );
+    for (const el of tiles) {
+      const combined = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
+        .trim()
+        .toLowerCase();
+      if (combined.length > 0 && combined.length < 60 && labelKeywords.some((k) => combined.includes(k))) {
+        if (sendRealClick(el)) return true;
+      }
+    }
+    return false;
+  }
+
+  function openAppByClick(appId, subTab = null) {
     if (subTab) {
       try {
         sessionStorage.setItem("glassos_open_settings_tab", subTab);
       } catch {}
     }
 
-    const tile = document.querySelector(`.app-tile[data-app-id="${appId}"], [data-app="${appId}"]`);
-    if (tile) tile.click();
+    const msg = { source: "CC_BRIDGE", type: "OPEN_APP", appId, tab: subTab || undefined };
+    try {
+      window.postMessage(msg, "*");
+    } catch {}
+
+    const keywordsMap = {
+      settings: ["ustawienia", "settings"],
+      notes: ["notatnik", "notatki", "notes"]
+    };
+    const kw = keywordsMap[appId] || [appId];
+
+    let clicked = clickAppInScope(document, appId, kw);
+
+    document.querySelectorAll("iframe").forEach((frame) => {
+      try {
+        frame.contentWindow?.postMessage(msg, "*");
+        if (frame.contentDocument) {
+          if (clickAppInScope(frame.contentDocument, appId, kw)) clicked = true;
+          if (subTab) {
+            setTimeout(() => {
+              if (frame.contentDocument) {
+                clickTabInScope(frame.contentDocument, ["tapet", "wallpaper", subTab]);
+              }
+            }, 140);
+          }
+        }
+      } catch {}
+    });
 
     if (subTab) {
       setTimeout(() => {
-        const tabBtn = document.querySelector(
-          `[data-settings-tab="${subTab}"], [data-tab="${subTab}"], [data-section="${subTab}"], #tab-${subTab}`
-        );
-        if (tabBtn) tabBtn.click();
-      }, 120);
+        clickTabInScope(document, ["tapet", "wallpaper", subTab]);
+      }, 140);
     }
+
+    return clicked;
   }
 
   function openRecentsFallback() {
@@ -876,7 +1064,7 @@
       </div>
 
       <div class="cc-grid">
-        <div class="cc-card">
+        <div class="cc-card" id="ccConnCard" title="Przytrzymaj, aby rozwinąć">
           <div class="cc-conn-grid">
             <button type="button" class="cc-big-conn" id="ccAirplane" title="Tryb samolotowy">
               <svg class="cc-svg" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
@@ -891,12 +1079,12 @@
               <button type="button" class="cc-sub-conn" id="ccCellular" title="Dane komórkowe">📶</button>
               <button type="button" class="cc-sub-conn" id="ccBluetooth" title="Bluetooth">ᛒ</button>
               <button type="button" class="cc-sub-conn" id="ccHotspot" title="Hotspot">⛓</button>
-              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Zmiana tapety">✎</button>
+              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Tapety">✎</button>
             </div>
           </div>
         </div>
 
-        <div class="cc-card cc-holdable" id="ccMediaCard">
+        <div class="cc-card">
           <div class="cc-media-wrap">
             <div class="cc-media-top">
               <div class="cc-album-art">♫</div>
@@ -948,7 +1136,7 @@
           <svg class="cc-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line><line x1="6" y1="11" x2="6" y2="13"></line></svg>
         </button>
 
-        <button type="button" class="cc-round" id="ccNotesRound" title="Notatnik">
+        <button type="button" class="cc-round" id="ccNotesRound" title="Tapety w Ustawieniach">
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
         </button>
 
@@ -975,6 +1163,41 @@
 
       <div class="cc-handle-footer">
         <div class="cc-handle-bar" id="ccBottomHandle" title="Zamknij"></div>
+      </div>
+
+      <div class="cc-conn-overlay" id="ccConnOverlay">
+        <div class="cc-conn-expanded-panel" id="ccConnExpandedPanel">
+          <div class="cc-conn-expanded-head">
+            <span>Łączność</span>
+            <button type="button" class="cc-conn-expanded-close" id="ccConnClose" title="Zamknij">✕</button>
+          </div>
+          <div class="cc-conn-expanded-grid">
+            <button type="button" class="cc-exp-item" id="ccExpAirplaneBtn">
+              <span class="cc-exp-circle" id="ccExpAirplane">✈</span>
+              <span class="cc-exp-label">Samolot</span>
+            </button>
+            <button type="button" class="cc-exp-item" id="ccExpWifiBtn">
+              <span class="cc-exp-circle" id="ccExpWifi">📶</span>
+              <span class="cc-exp-label">Wi-Fi</span>
+            </button>
+            <button type="button" class="cc-exp-item" id="ccExpBluetoothBtn">
+              <span class="cc-exp-circle" id="ccExpBluetooth">ᛒ</span>
+              <span class="cc-exp-label">Bluetooth</span>
+            </button>
+            <button type="button" class="cc-exp-item" id="ccExpCellularBtn">
+              <span class="cc-exp-circle" id="ccExpCellular">▤</span>
+              <span class="cc-exp-label">Dane kom.</span>
+            </button>
+            <button type="button" class="cc-exp-item" id="ccExpHotspotBtn">
+              <span class="cc-exp-circle" id="ccExpHotspot">⛓</span>
+              <span class="cc-exp-label">Hotspot</span>
+            </button>
+            <button type="button" class="cc-exp-item" id="ccExpWallpaperBtn">
+              <span class="cc-exp-circle" id="ccExpWallpaper">✎</span>
+              <span class="cc-exp-label">Tapety</span>
+            </button>
+          </div>
+        </div>
       </div>
     `;
 
@@ -1021,7 +1244,48 @@
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => setOpen(false));
 
-    attachLongPressExpand(sheetEl.querySelector("#ccAirplane"), () => {
+    /* Przytrzymanie lewego górnego boksu łączności rozwija wszystkie ikony */
+    const connCard = sheetEl.querySelector("#ccConnCard");
+    let connHoldTimer = null;
+    let suppressNextTap = false;
+
+    const clearConnHold = () => {
+      clearTimeout(connHoldTimer);
+      connHoldTimer = null;
+      connCard?.classList.remove("cc-pressing");
+    };
+
+    connCard?.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      suppressNextTap = false;
+      connCard.classList.add("cc-pressing");
+      clearTimeout(connHoldTimer);
+      connHoldTimer = setTimeout(() => {
+        suppressNextTap = true;
+        connCard.classList.remove("cc-pressing");
+        setConnExpanded(true);
+      }, 280);
+    });
+
+    connCard?.addEventListener("pointerup", clearConnHold);
+    connCard?.addEventListener("pointercancel", clearConnHold);
+    connCard?.addEventListener("pointerleave", clearConnHold);
+
+    connCard?.addEventListener("click", (e) => {
+      if (suppressNextTap) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        suppressNextTap = false;
+      }
+    });
+
+    const connOverlay = sheetEl.querySelector("#ccConnOverlay");
+    connOverlay?.addEventListener("click", (e) => {
+      if (e.target === connOverlay) setConnExpanded(false);
+    });
+    sheetEl.querySelector("#ccConnClose")?.addEventListener("click", () => setConnExpanded(false));
+
+    const toggleAirplane = () => {
       state.airplane = !state.airplane;
       if (state.airplane) {
         state.wifi = false;
@@ -1030,107 +1294,117 @@
       }
       syncUI();
       writeSavedState(true);
-    });
+    };
 
-    attachLongPressExpand(sheetEl.querySelector("#ccAirdrop"), () => {
+    const toggleWifi = () => {
+      state.wifi = !state.wifi;
+      if (state.wifi) state.airplane = false;
+      syncUI();
+      writeSavedState(true);
+    };
+
+    const toggleCellular = () => {
+      state.cellular = !state.cellular;
+      if (state.cellular) state.airplane = false;
+      syncUI();
+      writeSavedState(true);
+    };
+
+    const toggleBluetooth = () => {
+      state.bluetooth = !state.bluetooth;
+      syncUI();
+      writeSavedState(true);
+    };
+
+    const toggleHotspot = () => {
+      state.hotspot = !state.hotspot;
+      if (state.hotspot) state.airplane = false;
+      syncUI();
+      writeSavedState(true);
+    };
+
+    const openWallpaperSettings = () => {
+      setOpen(false);
+      openAppByClick("settings", "wallpaper");
+    };
+
+    sheetEl.querySelector("#ccAirplane")?.addEventListener("click", toggleAirplane);
+    sheetEl.querySelector("#ccExpAirplaneBtn")?.addEventListener("click", toggleAirplane);
+
+    sheetEl.querySelector("#ccAirdrop")?.addEventListener("click", () => {
       state.airdrop = !state.airdrop;
       syncUI();
       writeSavedState(true);
     });
 
-    attachLongPressExpand(sheetEl.querySelector("#ccWifi"), () => {
-      state.wifi = !state.wifi;
-      if (state.wifi) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    });
+    sheetEl.querySelector("#ccWifi")?.addEventListener("click", toggleWifi);
+    sheetEl.querySelector("#ccExpWifiBtn")?.addEventListener("click", toggleWifi);
 
-    attachLongPressExpand(sheetEl.querySelector("#ccCellular"), () => {
-      state.cellular = !state.cellular;
-      if (state.cellular) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    });
+    sheetEl.querySelector("#ccCellular")?.addEventListener("click", toggleCellular);
+    sheetEl.querySelector("#ccExpCellularBtn")?.addEventListener("click", toggleCellular);
 
-    attachLongPressExpand(sheetEl.querySelector("#ccBluetooth"), () => {
-      state.bluetooth = !state.bluetooth;
-      syncUI();
-      writeSavedState(true);
-    });
+    sheetEl.querySelector("#ccBluetooth")?.addEventListener("click", toggleBluetooth);
+    sheetEl.querySelector("#ccExpBluetoothBtn")?.addEventListener("click", toggleBluetooth);
 
-    attachLongPressExpand(sheetEl.querySelector("#ccHotspot"), () => {
-      state.hotspot = !state.hotspot;
-      if (state.hotspot) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    });
+    sheetEl.querySelector("#ccHotspot")?.addEventListener("click", toggleHotspot);
+    sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", toggleHotspot);
 
-    /* Pióro w boksiku łączności przenosi do zmiany tapety w Ustawieniach */
-    const openWallpaperSettings = () => {
-      setOpen(false);
-      openAppFallback("settings", "wallpaper");
-    };
-    attachLongPressExpand(sheetEl.querySelector("#ccWallpaperQuick"), openWallpaperSettings);
-
-    /* Notatnik otwiera aplikację Notatnik */
-    const openNotes = () => {
-      setOpen(false);
-      openAppFallback("notes");
-    };
-    attachLongPressExpand(sheetEl.querySelector("#ccNotesRound"), openNotes);
+    /* Pióro / długopis przenosi do Ustawień -> Tapety */
+    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", openWallpaperSettings);
+    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", openWallpaperSettings);
+    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", openWallpaperSettings);
 
     const toggleFocus = () => {
       state.focusMode = !state.focusMode;
       syncUI();
       writeSavedState(true);
     };
-    attachLongPressExpand(sheetEl.querySelector("#ccFocus"), toggleFocus);
-    attachLongPressExpand(sheetEl.querySelector("#ccFocusRound"), toggleFocus);
+    sheetEl.querySelector("#ccFocus")?.addEventListener("click", toggleFocus);
+    sheetEl.querySelector("#ccFocusRound")?.addEventListener("click", toggleFocus);
 
     const toggleOrient = () => {
       state.orientationLock = !state.orientationLock;
       syncUI();
       writeSavedState(true);
     };
-    attachLongPressExpand(sheetEl.querySelector("#ccOrient"), toggleOrient);
-    attachLongPressExpand(sheetEl.querySelector("#ccOrientAlt"), toggleOrient);
+    sheetEl.querySelector("#ccOrient")?.addEventListener("click", toggleOrient);
+    sheetEl.querySelector("#ccOrientAlt")?.addEventListener("click", toggleOrient);
 
-    attachLongPressExpand(sheetEl.querySelector("#ccFlash"), () => {
+    sheetEl.querySelector("#ccFlash")?.addEventListener("click", () => {
       state.flashlight = !state.flashlight;
       syncUI();
       writeSavedState(true);
     });
 
-    attachLongPressExpand(sheetEl.querySelector("#ccLowPower"), () => {
+    sheetEl.querySelector("#ccLowPower")?.addEventListener("click", () => {
       state.lowPower = !state.lowPower;
       syncUI();
       writeSavedState(true);
     });
 
-    attachLongPressExpand(sheetEl.querySelector("#ccTextScale"), () => {
+    sheetEl.querySelector("#ccTextScale")?.addEventListener("click", () => {
       state.textScale = state.textScale >= 120 ? 100 : (Number(state.textScale) || 100) + 10;
       syncUI();
       writeSavedState(true);
     });
 
-    sheetEl.querySelector("#ccPlayToggle")?.addEventListener("click", (e) => {
-      e.stopPropagation();
+    sheetEl.querySelector("#ccPlayToggle")?.addEventListener("click", () => {
       playingMedia = !playingMedia;
       const title = sheetEl.querySelector("#ccMediaTitle");
       if (title) title.textContent = playingMedia ? "Odtwarzanie · GlassOS" : "Nie odtwarza";
       syncUI();
     });
 
-    /* Ustawienia otwierają aplikację Ustawień */
+    /* Kliknięcie w Ustawienia odpala kliknięcie w aplikację Ustawień */
     const openSettings = () => {
       setOpen(false);
-      openAppFallback("settings");
+      openAppByClick("settings");
     };
     sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", openSettings);
     sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", openSettings);
-    attachLongPressExpand(sheetEl.querySelector("#ccSettingsRound"), openSettings);
+    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", openSettings);
 
-    attachLongPressExpand(sheetEl.querySelector("#ccRecentsBtn"), () => {
+    sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", () => {
       setOpen(false);
       openRecentsFallback();
     });
