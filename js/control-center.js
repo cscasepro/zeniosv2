@@ -5,10 +5,11 @@
     brightness: 100,
     volume: 70,
     wifi: true,
-    bluetooth: false,
+    bluetooth: true,
     cellular: true,
     airdrop: true,
     airplane: false,
+    hotspot: false,
     orientationLock: false,
     focusMode: false,
     lowPower: false,
@@ -35,6 +36,524 @@
   let sheetEl = null;
   let hitZoneEl = null;
   let flashlightOverlay = null;
+
+  function injectStyles() {
+    if (document.getElementById("cc-injected-styles")) return;
+    const style = document.createElement("style");
+    style.id = "cc-injected-styles";
+    style.textContent = `
+      .cc-hit-zone {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 48%;
+        height: calc(54px + env(safe-area-inset-top, 0px));
+        z-index: 150;
+        touch-action: none;
+        cursor: ns-resize;
+      }
+
+      .cc-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 165;
+        background: rgba(8, 10, 18, 0.42);
+        backdrop-filter: blur(26px) saturate(165%);
+        -webkit-backdrop-filter: blur(26px) saturate(165%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1));
+      }
+
+      .cc-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .cc-sheet {
+        position: absolute;
+        inset: 0;
+        z-index: 175;
+        padding: calc(50px + env(safe-area-inset-top, 0px)) 18px calc(48px + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+        overflow-x: hidden;
+        transform: translate3d(0, -100%, 0);
+        opacity: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+        transition:
+          transform 0.38s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1)),
+          opacity 0.26s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1));
+      }
+
+      .cc-sheet::-webkit-scrollbar {
+        display: none;
+      }
+
+      .cc-sheet.open {
+        transform: translate3d(0, 0, 0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .cc-sheet.dragging {
+        transition: none !important;
+      }
+
+      .no-blur .cc-backdrop,
+      .no-blur .cc-card,
+      .no-blur .cc-circle-btn,
+      .no-blur .cc-focus-pill,
+      .no-blur .cc-slider,
+      .no-blur .cc-top-btn,
+      .no-blur .cc-top-pill {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+
+      .cc-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+
+      .cc-top-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(22px) saturate(160%);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+        font-size: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.18s ease;
+      }
+
+      .cc-top-btn:active {
+        transform: scale(0.92);
+      }
+
+      .cc-top-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(22px) saturate(160%);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+        color: #ffffff;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      /* Główna siatka 4-kolumnowa iOS */
+      .cc-grid {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        align-items: center;
+        justify-items: center;
+      }
+
+      .cc-card {
+        width: 100%;
+        height: 158px;
+        grid-column: span 2;
+        border-radius: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          160deg,
+          rgba(255, 255, 255, 0.19),
+          rgba(255, 255, 255, 0.08)
+        );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.32),
+          0 12px 28px rgba(0, 0, 0, 0.32);
+        overflow: hidden;
+      }
+
+      /* Lewy górny widget łączności: 2 duże koła u góry, 1 duże + klaster 4 małych na dole */
+      .cc-conn-grid {
+        width: 100%;
+        height: 100%;
+        padding: 13px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 10px;
+        place-items: center;
+      }
+
+      .cc-big-conn {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+      }
+
+      .cc-big-conn:active,
+      .cc-sub-conn:active {
+        transform: scale(0.9);
+      }
+
+      .cc-big-conn.blue-on {
+        background: #0a84ff;
+        border-color: rgba(255, 255, 255, 0.32);
+        color: #ffffff;
+      }
+
+      .cc-big-conn.orange-on {
+        background: #ff9f0a;
+        border-color: rgba(255, 255, 255, 0.32);
+        color: #ffffff;
+      }
+
+      .cc-sub-cluster {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 5px;
+        place-items: center;
+      }
+
+      .cc-sub-conn {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.13);
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+      }
+
+      .cc-sub-conn.green-on {
+        background: #30d158;
+        color: #ffffff;
+        border-color: transparent;
+      }
+
+      .cc-sub-conn.white-on {
+        background: #ffffff;
+        color: #0a84ff;
+        border-color: transparent;
+      }
+
+      /* Prawy górny widget mediów */
+      .cc-media-wrap {
+        width: 100%;
+        height: 100%;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .cc-media-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+
+      .cc-album-art {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 18px;
+      }
+
+      .cc-airplay-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 13px;
+      }
+
+      .cc-media-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.9);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .cc-media-btns {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4px;
+      }
+
+      .cc-media-btns button {
+        border: 0;
+        background: transparent;
+        color: #ffffff;
+        font-size: 18px;
+        cursor: pointer;
+        padding: 2px 6px;
+        opacity: 0.92;
+      }
+
+      .cc-media-btns button:active {
+        transform: scale(0.88);
+      }
+
+      /* Okrągłe przyciski 1x1 */
+      .cc-circle-btn {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          160deg,
+          rgba(255, 255, 255, 0.19),
+          rgba(255, 255, 255, 0.08)
+        );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.3),
+          0 10px 22px rgba(0, 0, 0, 0.3);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .cc-circle-btn:active {
+        transform: scale(0.92);
+      }
+
+      .cc-circle-btn.active-white {
+        background: rgba(255, 255, 255, 0.94);
+        color: #0b0d12;
+        border-color: rgba(255, 255, 255, 0.95);
+      }
+
+      .cc-circle-btn.active-yellow {
+        background: rgba(255, 255, 255, 0.94);
+        color: #ff9f0a;
+        border-color: rgba(255, 255, 255, 0.95);
+      }
+
+      /* Kapsułka Skupienie 2x1 pod Obrót / Okna */
+      .cc-focus-pill {
+        grid-column: span 2;
+        width: 100%;
+        height: 72px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          160deg,
+          rgba(255, 255, 255, 0.19),
+          rgba(255, 255, 255, 0.08)
+        );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.3),
+          0 10px 22px rgba(0, 0, 0, 0.3);
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #ffffff;
+        cursor: pointer;
+        transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .cc-focus-pill:active {
+        transform: scale(0.96);
+      }
+
+      .cc-focus-pill.active-white {
+        background: rgba(255, 255, 255, 0.94);
+        color: #0b0d12;
+      }
+
+      .cc-focus-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .cc-focus-pill.active-white .cc-focus-icon {
+        background: #5e5ce6;
+        color: #ffffff;
+      }
+
+      .cc-focus-text {
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.15;
+        text-align: left;
+      }
+
+      /* Pionowe suwaki 1x2 */
+      .cc-slider {
+        position: relative;
+        grid-row: span 2;
+        width: 72px;
+        height: 158px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.16),
+          rgba(255, 255, 255, 0.08)
+        );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.3),
+          0 10px 22px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        touch-action: none;
+        cursor: ns-resize;
+      }
+
+      .cc-slider-fill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 75%;
+        background: rgba(255, 255, 255, 0.94);
+        transition: height 0.14s ease;
+        pointer-events: none;
+      }
+
+      .cc-slider.dragging .cc-slider-fill {
+        transition: none;
+      }
+
+      .cc-slider-glyph {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 18px;
+        z-index: 2;
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      /* Pigułka AA na dole po prawej */
+      .cc-aa-pill {
+        grid-column: span 2;
+        width: 100%;
+        height: 72px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          160deg,
+          rgba(255, 255, 255, 0.19),
+          rgba(255, 255, 255, 0.08)
+        );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.3),
+          0 10px 22px rgba(0, 0, 0, 0.3);
+        padding: 0 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #ffffff;
+        cursor: pointer;
+        transition: transform 0.15s ease;
+      }
+
+      .cc-aa-pill:active {
+        transform: scale(0.96);
+      }
+
+      .cc-aa-letters {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0a84ff;
+        letter-spacing: -0.5px;
+      }
+
+      .cc-aa-pct {
+        font-size: 13px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.88);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cc-svg {
+        width: 24px;
+        height: 24px;
+        stroke: currentColor;
+        stroke-width: 2;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .cc-handle-footer {
+        margin-top: 18px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .cc-handle-bar {
+        width: 42px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.45);
+        cursor: pointer;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   function readSavedState() {
     try {
@@ -86,43 +605,29 @@
   function syncUI() {
     if (!sheetEl) return;
 
-    const btnAirplane = sheetEl.querySelector("#ccAirplane");
-    const btnWifi = sheetEl.querySelector("#ccWifi");
-    const btnCellular = sheetEl.querySelector("#ccCellular");
-    const btnBluetooth = sheetEl.querySelector("#ccBluetooth");
-    const btnAirdrop = sheetEl.querySelector("#ccAirdrop");
-    const btnOrient = sheetEl.querySelector("#ccOrient");
-    const btnFocus = sheetEl.querySelector("#ccFocus");
-    const btnFlash = sheetEl.querySelector("#ccFlash");
-    const btnLowPower = sheetEl.querySelector("#ccLowPower");
+    sheetEl.querySelector("#ccAirplane")?.classList.toggle("orange-on", Boolean(state.airplane));
+    sheetEl.querySelector("#ccAirdrop")?.classList.toggle("blue-on", Boolean(state.airdrop) && !state.airplane);
+    sheetEl.querySelector("#ccWifi")?.classList.toggle("blue-on", Boolean(state.wifi) && !state.airplane);
+
+    sheetEl.querySelector("#ccCellular")?.classList.toggle("green-on", Boolean(state.cellular) && !state.airplane);
+    sheetEl.querySelector("#ccBluetooth")?.classList.toggle("white-on", Boolean(state.bluetooth));
+    sheetEl.querySelector("#ccHotspot")?.classList.toggle("green-on", Boolean(state.hotspot) && !state.airplane);
+
+    sheetEl.querySelector("#ccOrient")?.classList.toggle("active-white", Boolean(state.orientationLock));
+    sheetEl.querySelector("#ccFocus")?.classList.toggle("active-white", Boolean(state.focusMode));
+    sheetEl.querySelector("#ccFlash")?.classList.toggle("active-white", Boolean(state.flashlight));
+    sheetEl.querySelector("#ccLowPower")?.classList.toggle("active-yellow", Boolean(state.lowPower));
+
     const btnPlay = sheetEl.querySelector("#ccPlayToggle");
-
-    btnAirplane?.classList.toggle("accent-on", Boolean(state.airplane));
-    btnWifi?.classList.toggle("active-blue", Boolean(state.wifi) && !state.airplane);
-    btnCellular?.classList.toggle("active-green", Boolean(state.cellular) && !state.airplane);
-    btnBluetooth?.classList.toggle("active-blue", Boolean(state.bluetooth));
-    btnAirdrop?.classList.toggle("active-blue", Boolean(state.airdrop));
-
-    btnOrient?.classList.toggle("on", Boolean(state.orientationLock));
-    btnFocus?.classList.toggle("on", Boolean(state.focusMode));
-    btnFlash?.classList.toggle("on", Boolean(state.flashlight));
-    btnLowPower?.classList.toggle("on", Boolean(state.lowPower));
-
-    if (btnPlay) {
-      btnPlay.textContent = playingMedia ? "❚❚" : "▶";
-    }
+    if (btnPlay) btnPlay.textContent = playingMedia ? "❚❚" : "▶";
 
     const bFill = sheetEl.querySelector("#ccBrightFill");
-    const bVal = sheetEl.querySelector("#ccBrightVal");
     const bright = Math.max(25, Math.min(100, Number(state.brightness) || 100));
     if (bFill) bFill.style.height = `${bright}%`;
-    if (bVal) bVal.textContent = `${bright}%`;
 
     const vFill = sheetEl.querySelector("#ccVolFill");
-    const vVal = sheetEl.querySelector("#ccVolVal");
     const vol = Math.max(0, Math.min(100, Number(state.volume) || 70));
     if (vFill) vFill.style.height = `${vol}%`;
-    if (vVal) vVal.textContent = `${vol}%`;
 
     const aaVal = sheetEl.querySelector("#ccTextScaleVal");
     if (aaVal) aaVal.textContent = `${Number(state.textScale) || 100}%`;
@@ -135,8 +640,7 @@
     if (!sheetEl || !backdropEl) return;
 
     if (dragOffsetPx !== null) {
-      sheetEl.classList.add("dragging");
-      sheetEl.classList.add("open");
+      sheetEl.classList.add("dragging", "open");
       backdropEl.classList.add("open");
       const clamped = Math.min(0, dragOffsetPx);
       sheetEl.style.transform = `translate3d(0, ${clamped}px, 0)`;
@@ -160,8 +664,7 @@
       if (!rect.height) return;
       const ratio = 1 - (clientY - rect.top) / rect.height;
       const clampedRatio = Math.max(0, Math.min(1, ratio));
-      const val = Math.round(minVal + clampedRatio * (maxVal - minVal));
-      state[keyName] = val;
+      state[keyName] = Math.round(minVal + clampedRatio * (maxVal - minVal));
       syncUI();
       writeSavedState(true);
     };
@@ -193,6 +696,7 @@
   }
 
   function buildDOM() {
+    injectStyles();
     readSavedState();
 
     hitZoneEl = document.createElement("div");
@@ -205,82 +709,104 @@
     sheetEl = document.createElement("div");
     sheetEl.className = "cc-sheet";
     sheetEl.innerHTML = `
-      <div class="cc-top-bar">
-        <button type="button" class="cc-top-pill" id="ccOpenSettings">
-          <span>⚙</span>
-          <span>Ustawienia</span>
+      <div class="cc-top-row">
+        <button type="button" class="cc-top-btn" id="ccOpenSettings" title="Ustawienia">
+          <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         </button>
-        <button type="button" class="cc-icon-circle" id="ccCloseBtn" aria-label="Zamknij">✕</button>
+        <div class="cc-top-pill" id="ccSettingsPill">
+          <span>⚙ Ustawienia</span>
+        </div>
+        <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Zamknij">
+          <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+        </button>
       </div>
 
       <div class="cc-grid">
-        <div class="cc-tile span-2 row-2">
-          <div class="cc-conn-matrix">
-            <button type="button" class="cc-mini-btn" id="ccAirplane" title="Tryb samolotowy">✈</button>
-            <button type="button" class="cc-mini-btn" id="ccAirdrop" title="AirDrop">◎</button>
-            <button type="button" class="cc-mini-btn" id="ccWifi" title="Wi-Fi">⌁</button>
-            <button type="button" class="cc-mini-btn" id="ccCellular" title="Dane komórkowe">📶</button>
-            <button type="button" class="cc-mini-btn" id="ccBluetooth" title="Bluetooth">ᛒ</button>
-            <button type="button" class="cc-mini-btn" id="ccFocus" title="Skupienie">☾</button>
+        <!-- Lewy górny widget łączności -->
+        <div class="cc-card">
+          <div class="cc-conn-grid">
+            <button type="button" class="cc-big-conn" id="ccAirplane" title="Tryb samolotowy">
+              <svg class="cc-svg" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
+            </button>
+            <button type="button" class="cc-big-conn" id="ccAirdrop" title="AirDrop">
+              <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-7.07 17.07"></path><path d="M12 6a6 6 0 0 0-4.24 10.24"></path><path d="M12 10a2 2 0 0 0-1.41 3.41"></path><path d="M19.07 19.07A10 10 0 0 0 12 2"></path><path d="M16.24 16.24A6 6 0 0 0 12 6"></path><circle cx="12" cy="12" r="1"></circle></svg>
+            </button>
+            <button type="button" class="cc-big-conn" id="ccWifi" title="Wi-Fi">
+              <svg class="cc-svg" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+            </button>
+            <div class="cc-sub-cluster">
+              <button type="button" class="cc-sub-conn" id="ccCellular" title="Dane komórkowe">📶</button>
+              <button type="button" class="cc-sub-conn" id="ccBluetooth" title="Bluetooth">ᛒ</button>
+              <button type="button" class="cc-sub-conn" id="ccHotspot" title="Hotspot">⛓</button>
+              <button type="button" class="cc-sub-conn" id="ccNotesQuick" title="Notatnik">✎</button>
+            </div>
           </div>
         </div>
 
-        <div class="cc-tile span-2 row-2">
-          <div class="cc-media-box">
-            <div class="cc-media-title" id="ccMediaTitle">Nie odtwarza</div>
-            <div class="cc-media-controls">
+        <!-- Prawy górny widget mediów -->
+        <div class="cc-card">
+          <div class="cc-media-wrap">
+            <div class="cc-media-top">
+              <div class="cc-album-art">♫</div>
+              <div class="cc-airplay-badge">◎</div>
+            </div>
+            <div class="cc-media-label" id="ccMediaTitle">Nie odtwarza</div>
+            <div class="cc-media-btns">
               <button type="button" id="ccPrev" aria-label="Poprzedni">⏮</button>
-              <button type="button" id="ccPlayToggle" aria-label="Odtwórz/Pauza">▶</button>
+              <button type="button" id="ccPlayToggle" aria-label="Odtwórz">▶</button>
               <button type="button" id="ccNext" aria-label="Następny">⏭</button>
             </div>
           </div>
         </div>
 
-        <button type="button" class="cc-tile square" id="ccOrient">
-          <span style="font-size:18px;">↻</span>
-          <span class="cc-label">Obrót</span>
+        <!-- Wiersz 3: Obrót, Okna oraz 2 pionowe suwaki (span 2 wiersze) -->
+        <button type="button" class="cc-circle-btn" id="ccOrient" title="Blokada obrotu">
+          <svg class="cc-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
         </button>
 
-        <button type="button" class="cc-tile square" id="ccRecentsBtn">
-          <span style="font-size:17px;">❐</span>
-          <span class="cc-label">Okna</span>
+        <button type="button" class="cc-circle-btn" id="ccRecentsBtn" title="Ostatnie okna">
+          <svg class="cc-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="10" rx="2"></rect><rect x="8" y="10" width="13" height="10" rx="2"></rect></svg>
         </button>
 
-        <div class="cc-slider-track row-2" id="ccBrightTrack">
+        <div class="cc-slider" id="ccBrightTrack" title="Jasność">
           <div class="cc-slider-fill" id="ccBrightFill"></div>
-          <div class="cc-slider-icon">
-            <span>☀</span>
-            <span class="cc-slider-val" id="ccBrightVal">100%</span>
+          <div class="cc-slider-glyph">
+            <svg class="cc-svg" style="color:#ff9f0a;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
           </div>
         </div>
 
-        <div class="cc-slider-track row-2" id="ccVolTrack">
+        <div class="cc-slider" id="ccVolTrack" title="Głośność">
           <div class="cc-slider-fill" id="ccVolFill"></div>
-          <div class="cc-slider-icon">
-            <span>🔊</span>
-            <span class="cc-slider-val" id="ccVolVal">70%</span>
+          <div class="cc-slider-glyph">
+            <svg class="cc-svg" style="color:#0a84ff;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
           </div>
         </div>
 
-        <button type="button" class="cc-tile square" id="ccFlash">
-          <span style="font-size:18px;">🔦</span>
-          <span class="cc-label">Latarka</span>
+        <!-- Wiersz 4: Skupienie 2x1 dokładnie pod Obrót i Okna -->
+        <button type="button" class="cc-focus-pill" id="ccFocus">
+          <span class="cc-focus-icon">
+            <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          </span>
+          <span class="cc-focus-text">Skupie-<br>nie</span>
         </button>
 
-        <button type="button" class="cc-tile square" id="ccLowPower">
-          <span style="font-size:18px;">🔋</span>
-          <span class="cc-label">Bateria</span>
+        <!-- Wiersz 5: 4 okrągłe przyciski narzędzi -->
+        <button type="button" class="cc-circle-btn" id="ccFlash" title="Latarka">
+          <svg class="cc-svg" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path><line x1="6" y1="6" x2="18" y2="6"></line></svg>
         </button>
 
-        <button type="button" class="cc-tile pill-wide" id="ccTextScale">
-          <span style="font-size:16px;font-weight:800;color:var(--accent);">AA</span>
-          <span class="cc-label" style="font-size:13px;">Rozmiar tekstu</span>
-          <span class="cc-slider-val" id="ccTextScaleVal" style="margin-left:auto;">100%</span>
+        <button type="button" class="cc-circle-btn" id="ccLowPower" title="Tryb niskiego zużycia energii">
+          <svg class="cc-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line><line x1="6" y1="11" x2="6" y2="13"></line></svg>
+        </button>
+
+        <button type="button" class="cc-aa-pill" id="ccTextScale" title="Rozmiar tekstu">
+          <span class="cc-aa-letters">AA</span>
+          <span class="cc-aa-pct" id="ccTextScaleVal">100%</span>
         </button>
       </div>
 
-      <div class="cc-handle-bottom">
-        <div class="cc-handle-pill" id="ccBottomHandle" title="Zamknij"></div>
+      <div class="cc-handle-footer">
+        <div class="cc-handle-bar" id="ccBottomHandle" title="Zamknij"></div>
       </div>
     `;
 
@@ -330,7 +856,14 @@
       if (state.airplane) {
         state.wifi = false;
         state.cellular = false;
+        state.hotspot = false;
       }
+      syncUI();
+      writeSavedState(true);
+    });
+
+    sheetEl.querySelector("#ccAirdrop")?.addEventListener("click", () => {
+      state.airdrop = !state.airdrop;
       syncUI();
       writeSavedState(true);
     });
@@ -355,10 +888,16 @@
       writeSavedState(true);
     });
 
-    sheetEl.querySelector("#ccAirdrop")?.addEventListener("click", () => {
-      state.airdrop = !state.airdrop;
+    sheetEl.querySelector("#ccHotspot")?.addEventListener("click", () => {
+      state.hotspot = !state.hotspot;
+      if (state.hotspot) state.airplane = false;
       syncUI();
       writeSavedState(true);
+    });
+
+    sheetEl.querySelector("#ccNotesQuick")?.addEventListener("click", () => {
+      setOpen(false);
+      window.postMessage({ source: "CC_BRIDGE", type: "OPEN_APP", appId: "notes" }, "*");
     });
 
     sheetEl.querySelector("#ccFocus")?.addEventListener("click", () => {
@@ -398,10 +937,12 @@
       syncUI();
     });
 
-    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => {
+    const openSettings = () => {
       setOpen(false);
       window.postMessage({ source: "CC_BRIDGE", type: "OPEN_APP", appId: "settings" }, "*");
-    });
+    };
+    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", openSettings);
+    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", openSettings);
 
     sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", () => {
       setOpen(false);
