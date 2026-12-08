@@ -29,9 +29,9 @@
   let playingMedia = false;
 
   let gestureActive = false;
+  let didDrag = false;
   let startY = 0;
   let currentY = 0;
-  let holdOpenTimer = null;
 
   let backdropEl = null;
   let sheetEl = null;
@@ -55,7 +55,7 @@
         height: calc(58px + env(safe-area-inset-top, 0px));
         z-index: 155;
         touch-action: none;
-        cursor: ns-resize;
+        cursor: pointer;
       }
 
       .cc-backdrop {
@@ -730,7 +730,7 @@
       backdropEl.classList.add("open");
       const clamped = Math.min(0, dragOffsetPx);
       sheetEl.style.transform = `translate3d(0, ${clamped}px, 0)`;
-      sheetEl.style.opacity = String(Math.max(0.25, 1 + clamped / 420));
+      sheetEl.style.opacity = String(Math.max(0.45, 1 + clamped / 500));
       return;
     }
 
@@ -757,7 +757,9 @@
 
     track.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      track.setPointerCapture(e.pointerId);
+      try {
+        track.setPointerCapture(e.pointerId);
+      } catch {}
       track.classList.add("dragging");
       updateFromPointer(e.clientY);
     });
@@ -933,38 +935,34 @@
 
     hitZoneEl.addEventListener("pointerdown", (e) => {
       gestureActive = true;
+      didDrag = false;
       startY = e.clientY;
       currentY = e.clientY;
       try {
         hitZoneEl.setPointerCapture(e.pointerId);
       } catch {}
-      clearTimeout(holdOpenTimer);
-      holdOpenTimer = setTimeout(() => {
-        if (gestureActive && Math.abs(currentY - startY) < 10) {
-          gestureActive = false;
-          setOpen(true);
-        }
-      }, 260);
-      setOpen(true, -320);
     });
 
     hitZoneEl.addEventListener("pointermove", (e) => {
       if (!gestureActive) return;
       currentY = e.clientY;
       const delta = Math.max(0, currentY - startY);
-      if (delta > 8) clearTimeout(holdOpenTimer);
-      setOpen(true, -320 + Math.min(320, delta * 1.4));
+      if (delta > 8) {
+        didDrag = true;
+        setOpen(true, -320 + Math.min(320, delta * 1.4));
+      }
     });
 
     const finishPullDown = (e) => {
-      clearTimeout(holdOpenTimer);
       if (!gestureActive) return;
       gestureActive = false;
       try {
         hitZoneEl.releasePointerCapture(e.pointerId);
       } catch {}
       const delta = Math.max(0, currentY - startY);
-      if (delta > 22) {
+      if (!didDrag) {
+        setOpen(!isOpen);
+      } else if (delta > 18) {
         setOpen(true);
       } else {
         setOpen(false);
@@ -973,7 +971,6 @@
 
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
-    hitZoneEl.addEventListener("dblclick", () => setOpen(!isOpen));
 
     backdropEl.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
