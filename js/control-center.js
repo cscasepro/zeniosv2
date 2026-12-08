@@ -61,9 +61,12 @@
         position: absolute;
         inset: 0;
         z-index: 165;
-        background: rgba(8, 10, 18, 0.42);
-        backdrop-filter: blur(26px) saturate(165%);
-        -webkit-backdrop-filter: blur(26px) saturate(165%);
+        background:
+          radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.22), transparent 55%),
+          radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.16), transparent 55%),
+          rgba(12, 11, 20, 0.44);
+        backdrop-filter: blur(32px) saturate(175%);
+        -webkit-backdrop-filter: blur(32px) saturate(175%);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.28s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1));
@@ -78,7 +81,7 @@
         position: absolute;
         inset: 0;
         z-index: 175;
-        padding: calc(50px + env(safe-area-inset-top, 0px)) 20px calc(48px + env(safe-area-inset-bottom, 0px));
+        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(44px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
@@ -116,6 +119,7 @@
         -webkit-backdrop-filter: none !important;
       }
 
+      /* Czysty pasek górny z "+" po lewej i "Ustawienia / zasilanie" po prawej */
       .cc-top-row {
         display: flex;
         align-items: center;
@@ -123,45 +127,69 @@
         margin-bottom: 16px;
       }
 
+      .cc-top-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
       .cc-top-btn {
         width: 34px;
         height: 34px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: linear-gradient(
+          165deg,
+          rgba(255, 255, 255, 0.24),
+          rgba(165, 145, 225, 0.14)
+        );
+        backdrop-filter: blur(24px) saturate(170%);
+        -webkit-backdrop-filter: blur(24px) saturate(170%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.45),
+          0 6px 16px rgba(0, 0, 0, 0.22);
         color: #ffffff;
-        font-size: 16px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.15s ease;
+        transition: transform 0.14s ease, background-color 0.18s ease;
       }
 
       .cc-top-btn:active {
-        transform: scale(0.92);
+        transform: scale(0.9);
       }
 
       .cc-top-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 6px 14px;
+        height: 34px;
+        padding: 0 13px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.12);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
-        color: #ffffff;
-        font-size: 12.5px;
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        background: linear-gradient(
+          165deg,
+          rgba(255, 255, 255, 0.22),
+          rgba(165, 145, 225, 0.14)
+        );
+        backdrop-filter: blur(24px) saturate(170%);
+        -webkit-backdrop-filter: blur(24px) saturate(170%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.42),
+          0 6px 16px rgba(0, 0, 0, 0.22);
+        color: rgba(255, 255, 255, 0.94);
+        font-size: 12px;
         font-weight: 600;
         cursor: pointer;
+        transition: transform 0.14s ease;
       }
 
+      .cc-top-pill:active {
+        transform: scale(0.95);
+      }
+
+      /* Główna siatka 4-kolumnowa */
       .cc-grid {
         width: 100%;
         display: grid;
@@ -175,21 +203,24 @@
         width: 100%;
         height: 154px;
         grid-column: span 2;
-        border-radius: 32px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 34px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
-          160deg,
-          rgba(255, 255, 255, 0.2),
-          rgba(255, 255, 255, 0.08)
+          165deg,
+          rgba(255, 255, 255, 0.24),
+          rgba(150, 125, 210, 0.14) 55%,
+          rgba(110, 95, 175, 0.12)
         );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          0 12px 28px rgba(0, 0, 0, 0.34);
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+          0 14px 30px rgba(8, 6, 18, 0.34);
         overflow: hidden;
       }
 
+      /* Lewy górny widget łączności */
       .cc-conn-grid {
         width: 100%;
         height: 100%;
@@ -205,14 +236,15 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
         color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+        transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
       }
 
       .cc-big-conn:active,
@@ -222,13 +254,19 @@
 
       .cc-big-conn.blue-on {
         background: #0a84ff;
-        border-color: rgba(255, 255, 255, 0.32);
+        border-color: rgba(255, 255, 255, 0.38);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.5),
+          0 4px 14px rgba(10, 132, 255, 0.45);
         color: #ffffff;
       }
 
       .cc-big-conn.orange-on {
         background: #ff9f0a;
-        border-color: rgba(255, 255, 255, 0.32);
+        border-color: rgba(255, 255, 255, 0.38);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.5),
+          0 4px 14px rgba(255, 159, 10, 0.45);
         color: #ffffff;
       }
 
@@ -246,33 +284,35 @@
         width: 25px;
         height: 25px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(255, 255, 255, 0.14);
-        color: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        color: rgba(255, 255, 255, 0.85);
         font-size: 10.5px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
+        transition: transform 0.14s ease, background-color 0.2s ease, color 0.2s ease;
       }
 
       .cc-sub-conn.green-on {
         background: #30d158;
         color: #ffffff;
-        border-color: transparent;
+        border-color: rgba(255, 255, 255, 0.35);
       }
 
       .cc-sub-conn.white-on {
         background: #ffffff;
         color: #0a84ff;
-        border-color: transparent;
+        border-color: rgba(255, 255, 255, 0.9);
       }
 
+      /* Prawy górny widget mediów */
       .cc-media-wrap {
         width: 100%;
         height: 100%;
-        padding: 13px;
+        padding: 13px 14px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -285,15 +325,16 @@
       }
 
       .cc-album-art {
-        width: 42px;
-        height: 42px;
-        border-radius: 11px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(255, 255, 255, 0.65);
         font-size: 17px;
       }
 
@@ -301,18 +342,20 @@
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.88);
+        color: rgba(255, 255, 255, 0.9);
         font-size: 13px;
       }
 
       .cc-media-label {
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 600;
-        color: rgba(255, 255, 255, 0.92);
+        color: rgba(255, 255, 255, 0.96);
+        letter-spacing: -0.15px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -322,7 +365,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 4px;
+        padding: 0 2px;
       }
 
       .cc-media-btns button {
@@ -332,27 +375,31 @@
         font-size: 18px;
         cursor: pointer;
         padding: 2px 6px;
+        opacity: 0.95;
+        transition: transform 0.12s ease, opacity 0.15s ease;
       }
 
       .cc-media-btns button:active {
-        transform: scale(0.88);
+        transform: scale(0.86);
+        opacity: 0.7;
       }
 
+      /* Czyste okrągłe przyciski szkła */
       .cc-round {
         width: 68px;
         height: 68px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
-          160deg,
-          rgba(255, 255, 255, 0.2),
-          rgba(255, 255, 255, 0.08)
+          165deg,
+          rgba(255, 255, 255, 0.24),
+          rgba(150, 125, 210, 0.14)
         );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          0 10px 22px rgba(0, 0, 0, 0.32);
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          0 10px 24px rgba(8, 6, 18, 0.3);
         color: #ffffff;
         display: inline-flex;
         align-items: center;
@@ -366,33 +413,37 @@
       }
 
       .cc-round.active-white {
-        background: rgba(255, 255, 255, 0.95);
-        color: #0b0d12;
-        border-color: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.96);
+        color: #11131a;
+        border-color: rgba(255, 255, 255, 0.98);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 1),
+          0 8px 20px rgba(0, 0, 0, 0.25);
       }
 
       .cc-round.active-yellow {
-        background: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.96);
         color: #ff9f0a;
-        border-color: rgba(255, 255, 255, 0.95);
+        border-color: rgba(255, 255, 255, 0.98);
       }
 
+      /* Kapsułka Skupienie */
       .cc-focus-pill {
         grid-column: span 2;
         width: 100%;
         height: 68px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
-          160deg,
-          rgba(255, 255, 255, 0.2),
-          rgba(255, 255, 255, 0.08)
+          165deg,
+          rgba(255, 255, 255, 0.24),
+          rgba(150, 125, 210, 0.14)
         );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          0 10px 22px rgba(0, 0, 0, 0.32);
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          0 10px 24px rgba(8, 6, 18, 0.3);
         padding: 0 12px;
         display: flex;
         align-items: center;
@@ -407,15 +458,16 @@
       }
 
       .cc-focus-pill.active-white {
-        background: rgba(255, 255, 255, 0.95);
-        color: #0b0d12;
+        background: rgba(255, 255, 255, 0.96);
+        color: #11131a;
       }
 
       .cc-focus-icon {
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -430,27 +482,28 @@
       .cc-focus-text {
         font-size: 13px;
         font-weight: 600;
-        line-height: 1.12;
+        line-height: 1.15;
         text-align: left;
       }
 
+      /* Pionowe suwaki jasności i głośności */
       .cc-slider {
         position: relative;
         grid-row: span 2;
         width: 68px;
         height: 150px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
           180deg,
-          rgba(255, 255, 255, 0.17),
-          rgba(255, 255, 255, 0.08)
+          rgba(255, 255, 255, 0.2),
+          rgba(150, 125, 210, 0.13)
         );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          0 10px 22px rgba(0, 0, 0, 0.32);
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          0 10px 24px rgba(8, 6, 18, 0.3);
         overflow: hidden;
         touch-action: none;
         cursor: ns-resize;
@@ -462,7 +515,7 @@
         right: 0;
         bottom: 0;
         height: 75%;
-        background: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.96);
         transition: height 0.14s ease;
         pointer-events: none;
       }
@@ -482,6 +535,7 @@
         pointer-events: none;
       }
 
+      /* Wysoka pionowa pigułka AA z wypełnieniem podglądu rozmiaru tekstu */
       .cc-aa-pill {
         position: relative;
         grid-column: 4;
@@ -489,17 +543,17 @@
         width: 68px;
         height: 150px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
           180deg,
-          rgba(255, 255, 255, 0.17),
-          rgba(255, 255, 255, 0.08)
+          rgba(255, 255, 255, 0.2),
+          rgba(150, 125, 210, 0.13)
         );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          0 10px 22px rgba(0, 0, 0, 0.32);
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          0 10px 24px rgba(8, 6, 18, 0.3);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -515,18 +569,39 @@
         transform: scale(0.95);
       }
 
+      .cc-aa-fill {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 36%;
+        background: rgba(255, 255, 255, 0.96);
+        transition: height 0.22s ease;
+        pointer-events: none;
+      }
+
+      .cc-aa-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        pointer-events: none;
+      }
+
       .cc-aa-letters {
         font-size: 21px;
         font-weight: 800;
         color: #0a84ff;
-        letter-spacing: -0.5px;
+        letter-spacing: -0.6px;
         line-height: 1;
       }
 
       .cc-aa-pct {
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
-        color: rgba(255, 255, 255, 0.85);
+        color: #11131a;
         font-variant-numeric: tabular-nums;
       }
 
@@ -602,7 +677,8 @@
   }
 
   function applyVisualEffects() {
-    document.documentElement.style.fontSize = `${Math.max(85, Math.min(130, Number(state.textScale) || 100))}%`;
+    const scale = Math.max(85, Math.min(130, Number(state.textScale) || 100));
+    document.documentElement.style.fontSize = `${scale}%`;
 
     if (!flashlightOverlay) {
       flashlightOverlay = document.createElement("div");
@@ -643,8 +719,11 @@
     const vol = Math.max(0, Math.min(100, Number(state.volume) || 70));
     if (vFill) vFill.style.height = `${vol}%`;
 
+    const scale = Math.max(85, Math.min(130, Number(state.textScale) || 100));
     const aaVal = sheetEl.querySelector("#ccTextScaleVal");
-    if (aaVal) aaVal.textContent = `${Number(state.textScale) || 100}%`;
+    const aaFill = sheetEl.querySelector("#ccTextScaleFill");
+    if (aaVal) aaVal.textContent = `${scale}%`;
+    if (aaFill) aaFill.style.height = `${Math.round(((scale - 80) / 50) * 100)}%`;
 
     applyVisualEffects();
   }
@@ -738,15 +817,17 @@
     sheetEl.className = "cc-sheet";
     sheetEl.innerHTML = `
       <div class="cc-top-row">
-        <button type="button" class="cc-top-btn" id="ccOpenSettings" title="Ustawienia">
-          <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <button type="button" class="cc-top-btn" id="ccAddBtn" title="Dodaj kafelek">
+          <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         </button>
-        <div class="cc-top-pill" id="ccSettingsPill">
-          <span>⚙ Ustawienia</span>
+        <div class="cc-top-right">
+          <button type="button" class="cc-top-pill" id="ccOpenSettings" title="Ustawienia">
+            <span>⚙ Ustawienia</span>
+          </button>
+          <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Zamknij">
+            <svg class="cc-svg" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+          </button>
         </div>
-        <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Zamknij">
-          <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-        </button>
       </div>
 
       <div class="cc-grid">
@@ -827,8 +908,11 @@
         </button>
 
         <button type="button" class="cc-aa-pill" id="ccTextScale" title="Rozmiar tekstu">
-          <span class="cc-aa-letters">AA</span>
-          <span class="cc-aa-pct" id="ccTextScaleVal">100%</span>
+          <div class="cc-aa-fill" id="ccTextScaleFill"></div>
+          <div class="cc-aa-content">
+            <span class="cc-aa-letters">AA</span>
+            <span class="cc-aa-pct" id="ccTextScaleVal">100%</span>
+          </div>
         </button>
 
         <button type="button" class="cc-round" id="ccOrientAlt" title="Obrót">
@@ -889,6 +973,11 @@
     backdropEl.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => setOpen(false));
+
+    sheetEl.querySelector("#ccAddBtn")?.addEventListener("click", () => {
+      setOpen(false);
+      openAppFallback("settings");
+    });
 
     sheetEl.querySelector("#ccAirplane")?.addEventListener("click", () => {
       state.airplane = !state.airplane;
@@ -987,7 +1076,6 @@
       openAppFallback("settings");
     };
     sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", openSettings);
-    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", openSettings);
     sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", openSettings);
 
     sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", () => {
@@ -1025,3 +1113,4 @@
     buildDOM();
   }
 })();
+```[cite: 12]
