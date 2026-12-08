@@ -50,8 +50,8 @@
         position: absolute;
         top: 0;
         right: 0;
-        width: 48%;
-        height: calc(54px + env(safe-area-inset-top, 0px));
+        width: 52%;
+        height: calc(56px + env(safe-area-inset-top, 0px));
         z-index: 150;
         touch-action: none;
         cursor: ns-resize;
@@ -162,7 +162,6 @@
         cursor: pointer;
       }
 
-      /* 4 kolumny w układzie jak na drugim zdjęciu */
       .cc-grid {
         width: 100%;
         display: grid;
@@ -191,7 +190,6 @@
         overflow: hidden;
       }
 
-      /* Lewy górny widget łączności */
       .cc-conn-grid {
         width: 100%;
         height: 100%;
@@ -271,7 +269,6 @@
         border-color: transparent;
       }
 
-      /* Prawy górny widget mediów */
       .cc-media-wrap {
         width: 100%;
         height: 100%;
@@ -341,7 +338,6 @@
         transform: scale(0.88);
       }
 
-      /* Czyste okrągłe przyciski ikonowe */
       .cc-round {
         width: 68px;
         height: 68px;
@@ -381,7 +377,6 @@
         border-color: rgba(255, 255, 255, 0.95);
       }
 
-      /* Kapsułka Skupienie 2x1 */
       .cc-focus-pill {
         grid-column: span 2;
         width: 100%;
@@ -439,7 +434,6 @@
         text-align: left;
       }
 
-      /* Pionowe suwaki 1x2 */
       .cc-slider {
         position: relative;
         grid-row: span 2;
@@ -488,7 +482,6 @@
         pointer-events: none;
       }
 
-      /* Wysoka pionowa pigułka AA na dole po prawej (jak na zdjęciu) */
       .cc-aa-pill {
         position: relative;
         grid-column: 4;
@@ -572,10 +565,20 @@
     } catch {}
   }
 
+  function applyBrightnessLayer() {
+    const layer = document.getElementById("brightnessLayer");
+    const bright = Math.max(25, Math.min(100, Number(state.brightness) || 100));
+    if (layer) {
+      layer.style.opacity = ((100 - bright) / 105).toFixed(3);
+    }
+  }
+
   function writeSavedState(broadcast = true) {
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(state));
     } catch {}
+
+    applyBrightnessLayer();
 
     if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.applySettings === "function") {
       window.LiquidThemeBridge.applySettings(state);
@@ -608,6 +611,7 @@
       document.body.appendChild(flashlightOverlay);
     }
     flashlightOverlay.style.opacity = state.flashlight ? "1" : "0";
+    applyBrightnessLayer();
   }
 
   function syncUI() {
@@ -622,7 +626,9 @@
     sheetEl.querySelector("#ccHotspot")?.classList.toggle("green-on", Boolean(state.hotspot) && !state.airplane);
 
     sheetEl.querySelector("#ccOrient")?.classList.toggle("active-white", Boolean(state.orientationLock));
+    sheetEl.querySelector("#ccOrientAlt")?.classList.toggle("active-white", Boolean(state.orientationLock));
     sheetEl.querySelector("#ccFocus")?.classList.toggle("active-white", Boolean(state.focusMode));
+    sheetEl.querySelector("#ccFocusRound")?.classList.toggle("active-white", Boolean(state.focusMode));
     sheetEl.querySelector("#ccFlash")?.classList.toggle("active-white", Boolean(state.flashlight));
     sheetEl.querySelector("#ccLowPower")?.classList.toggle("active-yellow", Boolean(state.lowPower));
 
@@ -703,6 +709,20 @@
     track.addEventListener("pointercancel", endSlide);
   }
 
+  function openAppFallback(appId) {
+    window.postMessage({ source: "CC_BRIDGE", type: "OPEN_APP", appId }, "*");
+    const tile = document.querySelector(`.app-tile[data-app-id="${appId}"], [data-app="${appId}"]`);
+    if (tile) tile.click();
+  }
+
+  function openRecentsFallback() {
+    window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*");
+    const recents = document.getElementById("recentsScreen");
+    if (recents && !recents.classList.contains("open")) {
+      recents.classList.add("open");
+    }
+  }
+
   function buildDOM() {
     injectStyles();
     readSavedState();
@@ -730,7 +750,6 @@
       </div>
 
       <div class="cc-grid">
-        <!-- Lewy górny widget łączności -->
         <div class="cc-card">
           <div class="cc-conn-grid">
             <button type="button" class="cc-big-conn" id="ccAirplane" title="Tryb samolotowy">
@@ -751,7 +770,6 @@
           </div>
         </div>
 
-        <!-- Prawy górny widget mediów -->
         <div class="cc-card">
           <div class="cc-media-wrap">
             <div class="cc-media-top">
@@ -767,7 +785,6 @@
           </div>
         </div>
 
-        <!-- Wiersz 3: Obrót, Okna + 2 pionowe suwaki -->
         <button type="button" class="cc-round" id="ccOrient" title="Blokada obrotu">
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
         </button>
@@ -790,7 +807,6 @@
           </div>
         </div>
 
-        <!-- Wiersz 4: Skupienie 2x1 -->
         <button type="button" class="cc-focus-pill" id="ccFocus">
           <span class="cc-focus-icon">
             <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
@@ -798,7 +814,6 @@
           <span class="cc-focus-text">Skupie-<br>nie</span>
         </button>
 
-        <!-- Wiersz 5: 3 okrągłe przyciski po lewej + wysoka pionowa pigułka AA po prawej -->
         <button type="button" class="cc-round" id="ccFlash" title="Latarka">
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path><line x1="6" y1="6" x2="18" y2="6"></line></svg>
         </button>
@@ -816,7 +831,6 @@
           <span class="cc-aa-pct" id="ccTextScaleVal">100%</span>
         </button>
 
-        <!-- Wiersz 6: okrągłe skróty po lewej -->
         <button type="button" class="cc-round" id="ccOrientAlt" title="Obrót">
           <svg class="cc-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M8 12h8"></path></svg>
         </button>
@@ -922,7 +936,7 @@
 
     const openNotes = () => {
       setOpen(false);
-      window.postMessage({ source: "CC_BRIDGE", type: "OPEN_APP", appId: "notes" }, "*");
+      openAppFallback("notes");
     };
     sheetEl.querySelector("#ccNotesQuick")?.addEventListener("click", openNotes);
     sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", openNotes);
@@ -970,7 +984,7 @@
 
     const openSettings = () => {
       setOpen(false);
-      window.postMessage({ source: "CC_BRIDGE", type: "OPEN_APP", appId: "settings" }, "*");
+      openAppFallback("settings");
     };
     sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", openSettings);
     sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", openSettings);
@@ -978,7 +992,7 @@
 
     sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", () => {
       setOpen(false);
-      window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*");
+      openRecentsFallback();
     });
 
     bindVerticalSlider("#ccBrightTrack", "brightness", 25, 100);
@@ -1011,4 +1025,3 @@
     buildDOM();
   }
 })();
-```[cite: 10, 11]
