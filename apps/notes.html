@@ -7,15 +7,18 @@
   <style>
     :root {
       --bg: #050608;
-      --surface: #0c0e13;
-      --card: rgba(24, 27, 35, 0.78);
+      --surface: #0b0d12;
+      --card: rgba(24, 27, 36, 0.84);
+      --card-elevated: rgba(34, 38, 50, 0.94);
       --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.22);
       --text: #f5f7fa;
       --muted: rgba(245, 247, 250, 0.56);
       --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --ok: #30d158;
       --warn: #ff9f0a;
       --danger: #ff453a;
-      --ok: #30d158;
       --ease-ios: cubic-bezier(0.2, 0.9, 0.3, 1);
     }
 
@@ -46,14 +49,23 @@
       padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
     }
 
-    /* Górny pasek: powrót, cofnij, ponów */
+    /* Górny pasek */
     .top-bar {
-      height: 52px;
-      padding: 0 16px;
+      height: 54px;
+      padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       background: var(--bg);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .top-left-group,
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .icon-btn {
@@ -67,17 +79,22 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.16s var(--ease-ios), background-color 0.16s var(--ease-ios), opacity 0.16s var(--ease-ios);
+      transition: transform 0.15s var(--ease-ios), background-color 0.15s var(--ease-ios), opacity 0.15s var(--ease-ios);
     }
 
     .icon-btn:active {
       transform: scale(0.9);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .icon-btn:disabled {
-      opacity: 0.28;
+      opacity: 0.25;
       pointer-events: none;
+    }
+
+    .icon-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
     }
 
     .icon-btn svg {
@@ -90,18 +107,50 @@
       stroke-linejoin: round;
     }
 
-    .top-right-actions {
-      display: flex;
+    .save-pill-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      background: var(--accent-soft);
+      color: #6ab4ff;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease-ios), background-color 0.15s var(--ease-ios), color 0.15s var(--ease-ios);
     }
 
-    /* Obszar edycji notatki */
+    .save-pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .save-pill-btn.saved {
+      border-color: rgba(48, 209, 88, 0.3);
+      background: rgba(48, 209, 88, 0.12);
+      color: #5ee67e;
+    }
+
+    .save-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+      transition: background-color 0.2s ease;
+    }
+
+    .save-pill-btn.saved .save-dot {
+      background: var(--ok);
+    }
+
+    /* Obszar edycji */
     .editor-scroll {
       position: relative;
       flex: 1;
       overflow-y: auto;
-      padding: 8px 20px 90px;
+      padding: 12px 20px 104px;
     }
 
     .editor-scroll::-webkit-scrollbar {
@@ -128,6 +177,7 @@
 
     .meta-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       font-size: 12px;
@@ -136,8 +186,12 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .autosave-tag {
+      color: rgba(245, 247, 250, 0.72);
+    }
+
     .note-body {
-      min-height: 240px;
+      min-height: 260px;
       outline: 0;
       font-size: 16px;
       line-height: 1.55;
@@ -149,7 +203,7 @@
     }
 
     .note-body:empty::before {
-      content: "Zacznij pisać";
+      content: "Zacznij pisać — notatka zapisuje się automatycznie";
       color: rgba(245, 247, 250, 0.34);
       pointer-events: none;
     }
@@ -159,12 +213,12 @@
       font-size: 1.45em;
       line-height: 1.35;
       color: #ffffff;
-      background: rgba(10, 132, 255, 0.14);
+      background: rgba(10, 132, 255, 0.16);
       border-radius: 6px;
       padding: 1px 4px;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
-      transition: font-size 0.22s var(--ease-ios), background-color 0.22s var(--ease-ios);
+      transition: font-size 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);
     }
 
     .checklist-item {
@@ -181,7 +235,7 @@
       border-radius: 5px;
       border: 1.5px solid var(--muted);
       background: transparent;
-      color: #050608;
+      color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -194,7 +248,6 @@
     .checklist-box.checked {
       background: var(--accent);
       border-color: var(--accent);
-      color: #ffffff;
     }
 
     .checklist-text {
@@ -209,7 +262,7 @@
       color: var(--muted);
     }
 
-    /* Pływający pasek przytrzymania tekstu */
+    /* Pływające menu przy przytrzymaniu tekstu */
     .hold-menu {
       position: fixed;
       z-index: 60;
@@ -219,8 +272,8 @@
       padding: 6px 10px;
       border-radius: 999px;
       background: rgba(26, 30, 40, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       transform: translate3d(-50%, -100%, 0) scale(0.94);
@@ -261,7 +314,7 @@
       color: #ffffff;
     }
 
-    /* Dolny pasek narzędzi (bez klawiatury) */
+    /* Dolny pasek narzędzi */
     .bottom-toolbar {
       position: fixed;
       left: 0;
@@ -283,7 +336,7 @@
       border-radius: 12px;
       border: 0;
       background: transparent;
-      color: rgba(245, 247, 250, 0.76);
+      color: rgba(245, 247, 250, 0.78);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -298,7 +351,7 @@
 
     .tool-btn.active {
       color: var(--accent);
-      background: rgba(10, 132, 255, 0.14);
+      background: var(--accent-soft);
     }
 
     .tool-btn svg {
@@ -311,12 +364,169 @@
       stroke-linejoin: round;
     }
 
-    /* Podgląd powiększonego tekstu (modal przytrzymania) */
+    /* Szuflada zapisanych notatek */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(3, 4, 7, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      padding: calc(54px + env(safe-area-inset-top, 0px)) 16px calc(54px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .drawer-card {
+      flex: 1;
+      border-radius: 26px;
+      background: #0e1118;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .new-note-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .drawer-search-wrap {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .drawer-search {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .drawer-search::placeholder {
+      color: var(--muted);
+    }
+
+    .notes-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .note-item {
+      border-radius: 18px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s var(--ease-ios), border-color 0.15s var(--ease-ios);
+    }
+
+    .note-item.active {
+      border-color: rgba(10, 132, 255, 0.55);
+      background: rgba(10, 132, 255, 0.1);
+    }
+
+    .note-item-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .note-item-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-item-snippet {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-item-date {
+      margin-top: 5px;
+      font-size: 11px;
+      color: rgba(245, 247, 250, 0.42);
+    }
+
+    .note-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-act-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-act-btn.pinned {
+      color: var(--warn);
+      border-color: rgba(255, 159, 10, 0.35);
+    }
+
+    .mini-act-btn.del {
+      color: var(--danger);
+    }
+
+    /* Modal lupy / powiększenia */
     .zoom-modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 80;
-      background: rgba(4, 5, 8, 0.86);
+      z-index: 85;
+      background: rgba(4, 5, 8, 0.88);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       display: flex;
@@ -392,11 +602,20 @@
 <body>
   <div class="notes-app">
     <div class="top-bar">
-      <button type="button" class="icon-btn" id="btnBack" aria-label="Wstecz">
-        <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-      </button>
+      <div class="top-left-group">
+        <button type="button" class="icon-btn" id="btnBack" aria-label="Wstecz">
+          <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnNotesList" aria-label="Zapisane notatki">
+          <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle></svg>
+        </button>
+      </div>
 
-      <div class="top-right-actions">
+      <div class="top-right-group">
+        <button type="button" class="save-pill-btn saved" id="btnSaveNow" title="Zapisz teraz">
+          <span class="save-dot"></span>
+          <span id="saveStatusLabel">Zapisano</span>
+        </button>
         <button type="button" class="icon-btn" id="btnUndo" aria-label="Cofnij" disabled>
           <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
         </button>
@@ -412,11 +631,13 @@
         <span id="noteDate">—</span>
         <span>|</span>
         <span id="noteCharCount">0 znak</span>
+        <span>|</span>
+        <span class="autosave-tag" id="autosaveDetail">Autozapis aktywny</span>
       </div>
       <div class="note-body" id="noteBody" contenteditable="true" spellcheck="false"></div>
     </div>
 
-    <!-- Menu przytrzymania tekstu -->
+    <!-- Pływające menu przy przytrzymaniu tekstu -->
     <div class="hold-menu" id="holdMenu" role="menu">
       <button type="button" class="hold-pill-btn primary" id="btnZoomInline">Powiększ tekst</button>
       <button type="button" class="hold-pill-btn" id="btnZoomPopup">Lupa</button>
@@ -425,16 +646,12 @@
 
     <!-- Dolny pasek narzędzi -->
     <div class="bottom-toolbar">
-      <button type="button" class="tool-btn" id="toolVoice" aria-label="Głos">
-        <svg viewBox="0 0 24 24"><line x1="6" y1="10" x2="6" y2="14"></line><line x1="10" y1="7" x2="10" y2="17"></line><line x1="14" y1="5" x2="14" y2="19"></line><line x1="18" y1="9" x2="18" y2="15"></line></svg>
+      <button type="button" class="tool-btn" id="toolNewNote" aria-label="Nowa notatka">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
       </button>
 
-      <button type="button" class="tool-btn" id="toolImage" aria-label="Obraz">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline><line x1="4" y1="4" x2="20" y2="20"></line></svg>
-      </button>
-
-      <button type="button" class="tool-btn" id="toolDraw" aria-label="Rysowanie">
-        <svg viewBox="0 0 24 24"><path d="M3 17c3-5 6-5 9 0s6 5 9 0"></path><path d="M16 5l3 3-8 8H8v-3l8-8z"></path></svg>
+      <button type="button" class="tool-btn" id="toolPin" aria-label="Przypnij notatkę">
+        <svg viewBox="0 0 24 24"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
       </button>
 
       <button type="button" class="tool-btn" id="toolChecklist" aria-label="Lista zadań">
@@ -446,7 +663,24 @@
       </button>
     </div>
 
-    <!-- Modal podglądu powiększonego tekstu -->
+    <!-- Lista zapisanych notatek -->
+    <div class="drawer-backdrop hidden" id="notesDrawer">
+      <div class="drawer-card">
+        <div class="drawer-header">
+          <span class="drawer-title">Zapisane notatki</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="new-note-btn" id="drawerNewNote">+ Nowa</button>
+            <button type="button" class="icon-btn" id="drawerClose" aria-label="Zamknij listę">✕</button>
+          </div>
+        </div>
+        <div class="drawer-search-wrap">
+          <input type="text" class="drawer-search" id="drawerSearch" placeholder="Szukaj w zapisanych notatkach..." autocomplete="off" />
+        </div>
+        <div class="notes-list" id="notesList"></div>
+      </div>
+    </div>
+
+    <!-- Modal lupy / powiększenia -->
     <div class="zoom-modal-backdrop hidden" id="zoomModal">
       <div class="zoom-modal-card">
         <div class="zoom-modal-label">Powiększony podgląd tekstu</div>
@@ -461,26 +695,39 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zenios_notes_v1";
+    const DB_KEY = "zenios_notes_collection_v2";
+    const ACTIVE_ID_KEY = "zenios_notes_active_id_v2";
+    const LEGACY_KEY = "zenios_notes_v1";
+
     const titleEl = document.getElementById("noteTitle");
     const bodyEl = document.getElementById("noteBody");
     const dateEl = document.getElementById("noteDate");
     const countEl = document.getElementById("noteCharCount");
+    const saveBtn = document.getElementById("btnSaveNow");
+    const saveStatusLabel = document.getElementById("saveStatusLabel");
+    const autosaveDetail = document.getElementById("autosaveDetail");
     const holdMenu = document.getElementById("holdMenu");
     const zoomModal = document.getElementById("zoomModal");
     const zoomModalText = document.getElementById("zoomModalText");
+    const notesDrawer = document.getElementById("notesDrawer");
+    const notesListEl = document.getElementById("notesList");
+    const drawerSearchEl = document.getElementById("drawerSearch");
 
     const undoBtn = document.getElementById("btnUndo");
     const redoBtn = document.getElementById("btnRedo");
     const toolTextZoom = document.getElementById("toolTextZoom");
     const toolChecklist = document.getElementById("toolChecklist");
+    const toolPin = document.getElementById("toolPin");
 
+    let notes = [];
+    let activeNoteId = null;
     let historyStack = [];
     let historyIndex = -1;
-    let isApplyingHistory = false;
+    let isApplyingState = false;
     let savedRange = null;
     let modalFontPx = 28;
     let holdTimer = null;
+    let autoSaveTimer = null;
 
     function formatNowDate() {
       const now = new Date();
@@ -491,85 +738,206 @@
       return `${day}.${month}.${year} ${time}`;
     }
 
-    function updateCharCount() {
-      const titleLen = titleEl.value.length;
-      const bodyText = (bodyEl.innerText || "").replace(/\n/g, "");
-      const total = titleLen + bodyText.length;
-      countEl.textContent = `${total} znak`;
-    }
-
-    function snapshotState() {
+    function createEmptyNote() {
+      const nowStr = formatNowDate();
       return {
-        title: titleEl.value,
-        html: bodyEl.innerHTML,
-        updatedAt: formatNowDate()
+        id: "note_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        title: "",
+        html: "",
+        bodyFontSize: 16,
+        pinned: false,
+        updatedAt: nowStr,
+        timestamp: Date.now()
       };
     }
 
-    function pushHistory(force = false) {
-      if (isApplyingHistory) return;
-      const snap = snapshotState();
-      const prev = historyStack[historyIndex];
-      if (!force && prev && prev.title === snap.title && prev.html === snap.html) {
-        return;
+    function setSaveBadge(state, detailText = null) {
+      if (state === "saving") {
+        saveBtn.classList.remove("saved");
+        saveStatusLabel.textContent = "Zapisywanie...";
+        autosaveDetail.textContent = detailText || "Zapisywanie zmian...";
+      } else {
+        saveBtn.classList.add("saved");
+        saveStatusLabel.textContent = "Zapisano";
+        autosaveDetail.textContent = detailText || `Autozapis · ${formatNowDate().split(" ")[1]}`;
       }
-      historyStack = historyStack.slice(0, historyIndex + 1);
-      historyStack.push(snap);
-      historyIndex = historyStack.length - 1;
+    }
 
-      undoBtn.disabled = historyIndex <= 0;
-      redoBtn.disabled = historyIndex >= historyStack.length - 1;
-
-      dateEl.textContent = snap.updatedAt;
-      updateCharCount();
+    function persistCollection() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
-      } catch {}
+        localStorage.setItem(DB_KEY, JSON.stringify(notes));
+        if (activeNoteId) {
+          localStorage.setItem(ACTIVE_ID_KEY, activeNoteId);
+        }
+        setSaveBadge("saved");
+      } catch {
+        saveStatusLabel.textContent = "Błąd zapisu";
+      }
+    }
+
+    function getActiveNote() {
+      return notes.find((n) => n.id === activeNoteId) || null;
+    }
+
+    function syncActiveNoteFromEditor(recordUndo = true) {
+      const note = getActiveNote();
+      if (!note) return;
+
+      const nowStr = formatNowDate();
+      note.title = titleEl.value;
+      note.html = bodyEl.innerHTML;
+      note.bodyFontSize = parseFloat(bodyEl.style.fontSize) || 16;
+      note.updatedAt = nowStr;
+      note.timestamp = Date.now();
+
+      dateEl.textContent = nowStr;
+      updateCharCount();
+      updatePinButtonUI();
+
+      if (recordUndo && !isApplyingState) {
+        const last = historyStack[historyIndex];
+        if (!last || last.title !== note.title || last.html !== note.html || last.bodyFontSize !== note.bodyFontSize) {
+          historyStack = historyStack.slice(0, historyIndex + 1);
+          historyStack.push({
+            title: note.title,
+            html: note.html,
+            bodyFontSize: note.bodyFontSize
+          });
+          historyIndex = historyStack.length - 1;
+          undoBtn.disabled = historyIndex <= 0;
+          redoBtn.disabled = historyIndex >= historyStack.length - 1;
+        }
+      }
+
+      setSaveBadge("saving");
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        persistCollection();
+      }, 220);
+    }
+
+    function flushSaveNow() {
+      clearTimeout(autoSaveTimer);
+      const note = getActiveNote();
+      if (note) {
+        note.title = titleEl.value;
+        note.html = bodyEl.innerHTML;
+        note.bodyFontSize = parseFloat(bodyEl.style.fontSize) || 16;
+        note.updatedAt = formatNowDate();
+        note.timestamp = Date.now();
+        dateEl.textContent = note.updatedAt;
+      }
+      persistCollection();
+    }
+
+    function rebindChecklistHandlers() {
+      bodyEl.querySelectorAll(".checklist-item").forEach((item) => {
+        const box = item.querySelector(".checklist-box");
+        const text = item.querySelector(".checklist-text");
+        if (!box || !text) return;
+        box.onclick = () => {
+          const checked = box.classList.toggle("checked");
+          box.textContent = checked ? "✓" : "";
+          text.classList.toggle("done", checked);
+          syncActiveNoteFromEditor(true);
+        };
+      });
+    }
+
+    function loadNoteIntoEditor(noteId) {
+      const note = notes.find((n) => n.id === noteId) || notes[0];
+      if (!note) return;
+
+      activeNoteId = note.id;
+      isApplyingState = true;
+      titleEl.value = note.title || "";
+      bodyEl.innerHTML = note.html || "";
+      bodyEl.style.fontSize = `${note.bodyFontSize || 16}px`;
+      dateEl.textContent = note.updatedAt || formatNowDate();
+
+      historyStack = [{
+        title: note.title || "",
+        html: note.html || "",
+        bodyFontSize: note.bodyFontSize || 16
+      }];
+      historyIndex = 0;
+      undoBtn.disabled = true;
+      redoBtn.disabled = true;
+
+      rebindChecklistHandlers();
+      updateCharCount();
+      updatePinButtonUI();
+      persistCollection();
+      isApplyingState = false;
+    }
+
+    function updatePinButtonUI() {
+      const note = getActiveNote();
+      toolPin.classList.toggle("active", Boolean(note?.pinned));
+    }
+
+    function updateCharCount() {
+      const titleLen = titleEl.value.length;
+      const bodyText = (bodyEl.innerText || "").replace(/\n/g, "");
+      countEl.textContent = `${titleLen + bodyText.length} znak`;
     }
 
     function applyHistoryAt(idx) {
       if (idx < 0 || idx >= historyStack.length) return;
-      isApplyingHistory = true;
+      const snap = historyStack[idx];
+      isApplyingState = true;
       historyIndex = idx;
-      const item = historyStack[idx];
-      titleEl.value = item.title;
-      bodyEl.innerHTML = item.html;
-      dateEl.textContent = item.updatedAt;
+      titleEl.value = snap.title;
+      bodyEl.innerHTML = snap.html;
+      bodyEl.style.fontSize = `${snap.bodyFontSize || 16}px`;
+      rebindChecklistHandlers();
       updateCharCount();
       undoBtn.disabled = historyIndex <= 0;
       redoBtn.disabled = historyIndex >= historyStack.length - 1;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(item));
-      } catch {}
-      isApplyingHistory = false;
+      isApplyingState = false;
+      syncActiveNoteFromEditor(false);
+      flushSaveNow();
     }
 
-    function loadInitialNote() {
+    function loadInitialCollection() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(DB_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          titleEl.value = parsed.title || "";
-          bodyEl.innerHTML = parsed.html || "";
-          dateEl.textContent = parsed.updatedAt || formatNowDate();
-          historyStack = [{
-            title: titleEl.value,
-            html: bodyEl.innerHTML,
-            updatedAt: dateEl.textContent
-          }];
-          historyIndex = 0;
-          updateCharCount();
-          return;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            notes = parsed;
+            const savedActive = localStorage.getItem(ACTIVE_ID_KEY);
+            activeNoteId = notes.some((n) => n.id === savedActive) ? savedActive : notes[0].id;
+            loadNoteIntoEditor(activeNoteId);
+            return;
+          }
         }
       } catch {}
 
-      const nowStr = formatNowDate();
-      dateEl.textContent = nowStr;
-      historyStack = [{ title: "", html: "", updatedAt: nowStr }];
-      historyIndex = 0;
-      updateCharCount();
+      try {
+        const legacyRaw = localStorage.getItem(LEGACY_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          if (legacy && (legacy.title || legacy.html)) {
+            const first = createEmptyNote();
+            first.title = legacy.title || "";
+            first.html = legacy.html || "";
+            first.updatedAt = legacy.updatedAt || formatNowDate();
+            notes = [first];
+            activeNoteId = first.id;
+            loadNoteIntoEditor(first.id);
+            return;
+          }
+        }
+      } catch {}
+
+      const initial = createEmptyNote();
+      notes = [initial];
+      activeNoteId = initial.id;
+      loadNoteIntoEditor(initial.id);
     }
 
+    /* Powiększanie tekstu przy przytrzymaniu */
     function captureSelectionIfInsideBody() {
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return false;
@@ -582,8 +950,8 @@
     }
 
     function showHoldMenuAt(clientX, clientY) {
-      holdMenu.style.left = `${Math.max(96, Math.min(window.innerWidth - 96, clientX))}px`;
-      holdMenu.style.top = `${Math.max(70, clientY)}px`;
+      holdMenu.style.left = `${Math.max(108, Math.min(window.innerWidth - 108, clientX))}px`;
+      holdMenu.style.top = `${Math.max(76, clientY)}px`;
       holdMenu.classList.add("open");
     }
 
@@ -611,7 +979,7 @@
 
         if (parentZoom) {
           const currentSize = parseFloat(getComputedStyle(parentZoom).fontSize) || 23;
-          parentZoom.style.fontSize = `${Math.min(44, Math.round(currentSize * 1.25))}px`;
+          parentZoom.style.fontSize = `${Math.min(46, Math.round(currentSize * 1.25))}px`;
         } else {
           const span = document.createElement("span");
           span.className = "zoomed-span";
@@ -624,15 +992,15 @@
           }
         }
         hideHoldMenu();
-        pushHistory();
+        syncActiveNoteFromEditor(true);
         return;
       }
 
       const currentBodySize = parseFloat(getComputedStyle(bodyEl).fontSize) || 16;
-      const nextSize = currentBodySize >= 24 ? 16 : Math.min(28, Math.round(currentBodySize * 1.25));
+      const nextSize = currentBodySize >= 26 ? 16 : Math.min(30, Math.round(currentBodySize * 1.25));
       bodyEl.style.fontSize = `${nextSize}px`;
       hideHoldMenu();
-      pushHistory();
+      syncActiveNoteFromEditor(true);
     }
 
     function resetTextZoom() {
@@ -645,7 +1013,7 @@
         parent.removeChild(span);
       });
       hideHoldMenu();
-      pushHistory();
+      syncActiveNoteFromEditor(true);
     }
 
     function openZoomModal() {
@@ -658,13 +1026,12 @@
       zoomModal.classList.remove("hidden");
     }
 
-    /* Przytrzymanie tekstu w notatce */
     bodyEl.addEventListener("pointerdown", (e) => {
       clearTimeout(holdTimer);
       holdTimer = setTimeout(() => {
         captureSelectionIfInsideBody();
         showHoldMenuAt(e.clientX, e.clientY);
-      }, 420);
+      }, 400);
     });
 
     bodyEl.addEventListener("pointermove", () => {
@@ -712,7 +1079,7 @@
       zoomModal.classList.add("hidden");
     });
 
-    /* Lista zadań z dolnego paska */
+    /* Lista zadań */
     toolChecklist.addEventListener("click", () => {
       const item = document.createElement("div");
       item.className = "checklist-item";
@@ -727,20 +1094,138 @@
       text.contentEditable = "true";
       text.textContent = "Nowe zadanie";
 
-      box.addEventListener("click", () => {
-        const checked = box.classList.toggle("checked");
-        box.textContent = checked ? "✓" : "";
-        text.classList.toggle("done", checked);
-        pushHistory();
-      });
-
       item.appendChild(box);
       item.appendChild(text);
       bodyEl.appendChild(item);
-      pushHistory();
+      rebindChecklistHandlers();
+      syncActiveNoteFromEditor(true);
     });
 
-    /* Cofnij / Ponów / Powrót */
+    /* Przypinanie oraz tworzenie nowej notatki */
+    toolPin.addEventListener("click", () => {
+      const note = getActiveNote();
+      if (!note) return;
+      note.pinned = !note.pinned;
+      updatePinButtonUI();
+      persistCollection();
+    });
+
+    function createAndOpenNewNote() {
+      flushSaveNow();
+      const fresh = createEmptyNote();
+      notes.unshift(fresh);
+      loadNoteIntoEditor(fresh.id);
+      notesDrawer.classList.add("hidden");
+      titleEl.focus();
+    }
+
+    document.getElementById("toolNewNote").addEventListener("click", createAndOpenNewNote);
+    document.getElementById("drawerNewNote").addEventListener("click", createAndOpenNewNote);
+
+    /* Szuflada zapisanych notatek */
+    function renderNotesDrawer() {
+      const q = (drawerSearchEl.value || "").trim().toLowerCase();
+      const sorted = [...notes].sort((a, b) => {
+        if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+        return (b.timestamp || 0) - (a.timestamp || 0);
+      });
+
+      const filtered = q
+        ? sorted.filter((n) => {
+            const temp = document.createElement("div");
+            temp.innerHTML = n.html || "";
+            const plain = (temp.textContent || "").toLowerCase();
+            return (n.title || "").toLowerCase().includes(q) || plain.includes(q);
+          })
+        : sorted;
+
+      if (filtered.length === 0) {
+        notesListEl.innerHTML = `<div style="padding:28px 12px;text-align:center;color:var(--muted);font-size:13px;">Brak zapisanych notatek</div>`;
+        return;
+      }
+
+      notesListEl.innerHTML = filtered.map((n) => {
+        const temp = document.createElement("div");
+        temp.innerHTML = n.html || "";
+        const plain = (temp.textContent || "").replace(/\s+/g, " ").trim();
+        const isCurrent = n.id === activeNoteId;
+        return `
+          <div class="note-item ${isCurrent ? "active" : ""}" data-id="${n.id}">
+            <div class="note-item-main">
+              <div class="note-item-title">${n.pinned ? "📌 " : ""}${escapeHtml(n.title || "Bez tytułu")}</div>
+              <div class="note-item-snippet">${escapeHtml(plain || "Pusta notatka")}</div>
+              <div class="note-item-date">${escapeHtml(n.updatedAt || "")}</div>
+            </div>
+            <div class="note-item-actions">
+              <button type="button" class="mini-act-btn ${n.pinned ? "pinned" : ""}" data-pin="${n.id}" title="Przypnij">📌</button>
+              <button type="button" class="mini-act-btn del" data-del="${n.id}" title="Usuń">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      notesListEl.querySelectorAll(".note-item").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-pin], [data-del]")) return;
+          flushSaveNow();
+          loadNoteIntoEditor(el.dataset.id);
+          notesDrawer.classList.add("hidden");
+        });
+      });
+
+      notesListEl.querySelectorAll("[data-pin]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const target = notes.find((x) => x.id === btn.dataset.pin);
+          if (!target) return;
+          target.pinned = !target.pinned;
+          persistCollection();
+          if (target.id === activeNoteId) updatePinButtonUI();
+          renderNotesDrawer();
+        });
+      });
+
+      notesListEl.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.del;
+          notes = notes.filter((x) => x.id !== id);
+          if (notes.length === 0) {
+            const replacement = createEmptyNote();
+            notes = [replacement];
+          }
+          if (activeNoteId === id) {
+            loadNoteIntoEditor(notes[0].id);
+          } else {
+            persistCollection();
+          }
+          renderNotesDrawer();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("btnNotesList").addEventListener("click", () => {
+      flushSaveNow();
+      drawerSearchEl.value = "";
+      renderNotesDrawer();
+      notesDrawer.classList.remove("hidden");
+    });
+
+    document.getElementById("drawerClose").addEventListener("click", () => {
+      notesDrawer.classList.add("hidden");
+    });
+
+    drawerSearchEl.addEventListener("input", renderNotesDrawer);
+
+    /* Cofnij / Ponów / Zapisz teraz / Powrót */
     undoBtn.addEventListener("click", () => {
       if (historyIndex > 0) applyHistoryAt(historyIndex - 1);
     });
@@ -749,15 +1234,28 @@
       if (historyIndex < historyStack.length - 1) applyHistoryAt(historyIndex + 1);
     });
 
+    saveBtn.addEventListener("click", () => {
+      flushSaveNow();
+      setSaveBadge("saved", `Zapisano ręcznie · ${formatNowDate().split(" ")[1]}`);
+    });
+
     document.getElementById("btnBack").addEventListener("click", () => {
-      pushHistory(true);
+      flushSaveNow();
       window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
     });
 
-    titleEl.addEventListener("input", () => pushHistory());
-    bodyEl.addEventListener("input", () => pushHistory());
+    titleEl.addEventListener("input", () => syncActiveNoteFromEditor(true));
+    bodyEl.addEventListener("input", () => syncActiveNoteFromEditor(true));
 
-    loadInitialNote();
+    /* Gwarantowany autozapis przy wyjściu z widoku / karty */
+    window.addEventListener("blur", flushSaveNow);
+    window.addEventListener("pagehide", flushSaveNow);
+    window.addEventListener("beforeunload", flushSaveNow);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushSaveNow();
+    });
+
+    loadInitialCollection();
   </script>
 </body>
 </html>
