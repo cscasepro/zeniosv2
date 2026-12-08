@@ -29,7 +29,6 @@
   let playingMedia = false;
 
   let gestureActive = false;
-  let didDrag = false;
   let startY = 0;
   let currentY = 0;
 
@@ -51,23 +50,23 @@
         position: absolute;
         top: 0;
         right: 0;
-        width: 55%;
-        height: calc(58px + env(safe-area-inset-top, 0px));
-        z-index: 155;
+        width: 52%;
+        height: calc(56px + env(safe-area-inset-top, 0px));
+        z-index: 150;
         touch-action: none;
-        cursor: pointer;
+        cursor: ns-resize;
       }
 
       .cc-backdrop {
         position: absolute;
         inset: 0;
-        z-index: 185;
+        z-index: 165;
         background:
-          radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.22), transparent 55%),
-          radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.16), transparent 55%),
-          rgba(12, 11, 20, 0.44);
-        backdrop-filter: blur(32px) saturate(175%);
-        -webkit-backdrop-filter: blur(32px) saturate(175%);
+          radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.2), transparent 55%),
+          radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.14), transparent 55%),
+          rgba(10, 10, 18, 0.44);
+        backdrop-filter: blur(30px) saturate(172%);
+        -webkit-backdrop-filter: blur(30px) saturate(172%);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.28s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1));
@@ -81,8 +80,8 @@
       .cc-sheet {
         position: absolute;
         inset: 0;
-        z-index: 195;
-        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(48px + env(safe-area-inset-bottom, 0px));
+        z-index: 175;
+        padding: calc(50px + env(safe-area-inset-top, 0px)) 20px calc(48px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
@@ -127,12 +126,6 @@
         margin-bottom: 16px;
       }
 
-      .cc-top-right {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
       .cc-top-btn {
         width: 34px;
         height: 34px;
@@ -143,29 +136,29 @@
           rgba(255, 255, 255, 0.24),
           rgba(165, 145, 225, 0.14)
         );
-        backdrop-filter: blur(24px) saturate(170%);
-        -webkit-backdrop-filter: blur(24px) saturate(170%);
+        backdrop-filter: blur(24px) saturate(168%);
+        -webkit-backdrop-filter: blur(24px) saturate(168%);
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.44),
           0 6px 16px rgba(0, 0, 0, 0.22);
         color: #ffffff;
+        font-size: 16px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.18s ease;
+        transition: transform 0.15s ease;
       }
 
       .cc-top-btn:active {
-        transform: scale(0.9);
+        transform: scale(0.92);
       }
 
       .cc-top-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 34px;
-        padding: 0 13px;
+        padding: 6px 14px;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.26);
         background: linear-gradient(
@@ -173,20 +166,15 @@
           rgba(255, 255, 255, 0.22),
           rgba(165, 145, 225, 0.14)
         );
-        backdrop-filter: blur(24px) saturate(170%);
-        -webkit-backdrop-filter: blur(24px) saturate(170%);
+        backdrop-filter: blur(24px) saturate(168%);
+        -webkit-backdrop-filter: blur(24px) saturate(168%);
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.42),
+          inset 0 1px 0 rgba(255, 255, 255, 0.4),
           0 6px 16px rgba(0, 0, 0, 0.22);
-        color: rgba(255, 255, 255, 0.94);
-        font-size: 12px;
+        color: #ffffff;
+        font-size: 12.5px;
         font-weight: 600;
         cursor: pointer;
-        transition: transform 0.14s ease;
-      }
-
-      .cc-top-pill:active {
-        transform: scale(0.95);
       }
 
       .cc-grid {
@@ -210,11 +198,10 @@
           rgba(150, 125, 210, 0.14) 55%,
           rgba(110, 95, 175, 0.12)
         );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
         box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
-          inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
           0 14px 30px rgba(8, 6, 18, 0.34);
         overflow: hidden;
       }
@@ -242,7 +229,7 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
       }
 
       .cc-big-conn:active,
@@ -252,19 +239,19 @@
 
       .cc-big-conn.blue-on {
         background: #0a84ff;
-        border-color: rgba(255, 255, 255, 0.38);
+        border-color: rgba(255, 255, 255, 0.36);
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.5),
-          0 4px 14px rgba(10, 132, 255, 0.45);
+          inset 0 1px 0 rgba(255, 255, 255, 0.48),
+          0 4px 14px rgba(10, 132, 255, 0.42);
         color: #ffffff;
       }
 
       .cc-big-conn.orange-on {
         background: #ff9f0a;
-        border-color: rgba(255, 255, 255, 0.38);
+        border-color: rgba(255, 255, 255, 0.36);
         box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.5),
-          0 4px 14px rgba(255, 159, 10, 0.45);
+          inset 0 1px 0 rgba(255, 255, 255, 0.48),
+          0 4px 14px rgba(255, 159, 10, 0.42);
         color: #ffffff;
       }
 
@@ -285,19 +272,19 @@
         border: 1px solid rgba(255, 255, 255, 0.2);
         background: rgba(255, 255, 255, 0.16);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        color: rgba(255, 255, 255, 0.85);
+        color: rgba(255, 255, 255, 0.84);
         font-size: 10.5px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.2s ease, color 0.2s ease;
+        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
       }
 
       .cc-sub-conn.green-on {
         background: #30d158;
         color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.35);
+        border-color: rgba(255, 255, 255, 0.32);
       }
 
       .cc-sub-conn.white-on {
@@ -309,7 +296,7 @@
       .cc-media-wrap {
         width: 100%;
         height: 100%;
-        padding: 13px 14px;
+        padding: 13px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -322,9 +309,9 @@
       }
 
       .cc-album-art {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
         background: rgba(255, 255, 255, 0.16);
         border: 1px solid rgba(255, 255, 255, 0.22);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
@@ -349,10 +336,9 @@
       }
 
       .cc-media-label {
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 600;
-        color: rgba(255, 255, 255, 0.96);
-        letter-spacing: -0.15px;
+        color: rgba(255, 255, 255, 0.95);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -362,7 +348,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 2px;
+        padding: 0 4px;
       }
 
       .cc-media-btns button {
@@ -372,13 +358,10 @@
         font-size: 18px;
         cursor: pointer;
         padding: 2px 6px;
-        opacity: 0.95;
-        transition: transform 0.12s ease, opacity 0.15s ease;
       }
 
       .cc-media-btns button:active {
-        transform: scale(0.86);
-        opacity: 0.7;
+        transform: scale(0.88);
       }
 
       .cc-round {
@@ -391,10 +374,10 @@
           rgba(255, 255, 255, 0.24),
           rgba(150, 125, 210, 0.14)
         );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
         box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
           0 10px 24px rgba(8, 6, 18, 0.3);
         color: #ffffff;
         display: inline-flex;
@@ -412,9 +395,6 @@
         background: rgba(255, 255, 255, 0.96);
         color: #11131a;
         border-color: rgba(255, 255, 255, 0.98);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 1),
-          0 8px 20px rgba(0, 0, 0, 0.25);
       }
 
       .cc-round.active-yellow {
@@ -434,10 +414,10 @@
           rgba(255, 255, 255, 0.24),
           rgba(150, 125, 210, 0.14)
         );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
         box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
           0 10px 24px rgba(8, 6, 18, 0.3);
         padding: 0 12px;
         display: flex;
@@ -493,10 +473,10 @@
           rgba(255, 255, 255, 0.2),
           rgba(150, 125, 210, 0.13)
         );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
         box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
           0 10px 24px rgba(8, 6, 18, 0.3);
         overflow: hidden;
         touch-action: none;
@@ -542,10 +522,10 @@
           rgba(255, 255, 255, 0.2),
           rgba(150, 125, 210, 0.13)
         );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 175%));
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
         box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.48),
+          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
           0 10px 24px rgba(8, 6, 18, 0.3);
         display: flex;
         flex-direction: column;
@@ -587,12 +567,12 @@
         font-size: 21px;
         font-weight: 800;
         color: #0a84ff;
-        letter-spacing: -0.6px;
+        letter-spacing: -0.5px;
         line-height: 1;
       }
 
       .cc-aa-pct {
-        font-size: 10.5px;
+        font-size: 11px;
         font-weight: 700;
         color: #11131a;
         font-variant-numeric: tabular-nums;
@@ -730,7 +710,7 @@
       backdropEl.classList.add("open");
       const clamped = Math.min(0, dragOffsetPx);
       sheetEl.style.transform = `translate3d(0, ${clamped}px, 0)`;
-      sheetEl.style.opacity = String(Math.max(0.45, 1 + clamped / 500));
+      sheetEl.style.opacity = String(Math.max(0.2, 1 + clamped / 420));
       return;
     }
 
@@ -757,9 +737,7 @@
 
     track.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      try {
-        track.setPointerCapture(e.pointerId);
-      } catch {}
+      track.setPointerCapture(e.pointerId);
       track.classList.add("dragging");
       updateFromPointer(e.clientY);
     });
@@ -812,17 +790,15 @@
     sheetEl.className = "cc-sheet";
     sheetEl.innerHTML = `
       <div class="cc-top-row">
-        <button type="button" class="cc-top-btn" id="ccAddBtn" title="Dodaj kafelek">
-          <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <button type="button" class="cc-top-btn" id="ccOpenSettings" title="Ustawienia">
+          <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         </button>
-        <div class="cc-top-right">
-          <button type="button" class="cc-top-pill" id="ccOpenSettings" title="Ustawienia">
-            <span>⚙ Ustawienia</span>
-          </button>
-          <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Zamknij">
-            <svg class="cc-svg" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-          </button>
+        <div class="cc-top-pill" id="ccSettingsPill">
+          <span>⚙ Ustawienia</span>
         </div>
+        <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Zamknij">
+          <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+        </button>
       </div>
 
       <div class="cc-grid">
@@ -935,22 +911,19 @@
 
     hitZoneEl.addEventListener("pointerdown", (e) => {
       gestureActive = true;
-      didDrag = false;
       startY = e.clientY;
       currentY = e.clientY;
       try {
         hitZoneEl.setPointerCapture(e.pointerId);
       } catch {}
+      setOpen(true, -320);
     });
 
     hitZoneEl.addEventListener("pointermove", (e) => {
       if (!gestureActive) return;
       currentY = e.clientY;
       const delta = Math.max(0, currentY - startY);
-      if (delta > 8) {
-        didDrag = true;
-        setOpen(true, -320 + Math.min(320, delta * 1.4));
-      }
+      setOpen(true, -320 + Math.min(320, delta * 1.15));
     });
 
     const finishPullDown = (e) => {
@@ -960,9 +933,7 @@
         hitZoneEl.releasePointerCapture(e.pointerId);
       } catch {}
       const delta = Math.max(0, currentY - startY);
-      if (!didDrag) {
-        setOpen(!isOpen);
-      } else if (delta > 18) {
+      if (delta > 36) {
         setOpen(true);
       } else {
         setOpen(false);
@@ -975,11 +946,6 @@
     backdropEl.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => setOpen(false));
-
-    sheetEl.querySelector("#ccAddBtn")?.addEventListener("click", () => {
-      setOpen(false);
-      openAppFallback("settings");
-    });
 
     sheetEl.querySelector("#ccAirplane")?.addEventListener("click", () => {
       state.airplane = !state.airplane;
@@ -1078,6 +1044,7 @@
       openAppFallback("settings");
     };
     sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", openSettings);
+    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", openSettings);
     sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", openSettings);
 
     sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", () => {
