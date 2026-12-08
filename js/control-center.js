@@ -31,6 +31,7 @@
   let gestureActive = false;
   let startY = 0;
   let currentY = 0;
+  let holdOpenTimer = null;
 
   let backdropEl = null;
   let sheetEl = null;
@@ -50,9 +51,9 @@
         position: absolute;
         top: 0;
         right: 0;
-        width: 52%;
-        height: calc(56px + env(safe-area-inset-top, 0px));
-        z-index: 150;
+        width: 55%;
+        height: calc(58px + env(safe-area-inset-top, 0px));
+        z-index: 155;
         touch-action: none;
         cursor: ns-resize;
       }
@@ -60,7 +61,7 @@
       .cc-backdrop {
         position: absolute;
         inset: 0;
-        z-index: 165;
+        z-index: 185;
         background:
           radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.22), transparent 55%),
           radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.16), transparent 55%),
@@ -80,8 +81,8 @@
       .cc-sheet {
         position: absolute;
         inset: 0;
-        z-index: 175;
-        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(44px + env(safe-area-inset-bottom, 0px));
+        z-index: 195;
+        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(48px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
@@ -119,7 +120,6 @@
         -webkit-backdrop-filter: none !important;
       }
 
-      /* Czysty pasek górny z "+" po lewej i "Ustawienia / zasilanie" po prawej */
       .cc-top-row {
         display: flex;
         align-items: center;
@@ -189,7 +189,6 @@
         transform: scale(0.95);
       }
 
-      /* Główna siatka 4-kolumnowa */
       .cc-grid {
         width: 100%;
         display: grid;
@@ -220,7 +219,6 @@
         overflow: hidden;
       }
 
-      /* Lewy górny widget łączności */
       .cc-conn-grid {
         width: 100%;
         height: 100%;
@@ -308,7 +306,6 @@
         border-color: rgba(255, 255, 255, 0.9);
       }
 
-      /* Prawy górny widget mediów */
       .cc-media-wrap {
         width: 100%;
         height: 100%;
@@ -384,7 +381,6 @@
         opacity: 0.7;
       }
 
-      /* Czyste okrągłe przyciski szkła */
       .cc-round {
         width: 68px;
         height: 68px;
@@ -427,7 +423,6 @@
         border-color: rgba(255, 255, 255, 0.98);
       }
 
-      /* Kapsułka Skupienie */
       .cc-focus-pill {
         grid-column: span 2;
         width: 100%;
@@ -486,7 +481,6 @@
         text-align: left;
       }
 
-      /* Pionowe suwaki jasności i głośności */
       .cc-slider {
         position: relative;
         grid-row: span 2;
@@ -535,7 +529,6 @@
         pointer-events: none;
       }
 
-      /* Wysoka pionowa pigułka AA z wypełnieniem podglądu rozmiaru tekstu */
       .cc-aa-pill {
         position: relative;
         grid-column: 4;
@@ -737,7 +730,7 @@
       backdropEl.classList.add("open");
       const clamped = Math.min(0, dragOffsetPx);
       sheetEl.style.transform = `translate3d(0, ${clamped}px, 0)`;
-      sheetEl.style.opacity = String(Math.max(0.2, 1 + clamped / 420));
+      sheetEl.style.opacity = String(Math.max(0.25, 1 + clamped / 420));
       return;
     }
 
@@ -942,7 +935,16 @@
       gestureActive = true;
       startY = e.clientY;
       currentY = e.clientY;
-      hitZoneEl.setPointerCapture(e.pointerId);
+      try {
+        hitZoneEl.setPointerCapture(e.pointerId);
+      } catch {}
+      clearTimeout(holdOpenTimer);
+      holdOpenTimer = setTimeout(() => {
+        if (gestureActive && Math.abs(currentY - startY) < 10) {
+          gestureActive = false;
+          setOpen(true);
+        }
+      }, 260);
       setOpen(true, -320);
     });
 
@@ -950,17 +952,19 @@
       if (!gestureActive) return;
       currentY = e.clientY;
       const delta = Math.max(0, currentY - startY);
-      setOpen(true, -320 + Math.min(320, delta * 1.15));
+      if (delta > 8) clearTimeout(holdOpenTimer);
+      setOpen(true, -320 + Math.min(320, delta * 1.4));
     });
 
     const finishPullDown = (e) => {
+      clearTimeout(holdOpenTimer);
       if (!gestureActive) return;
       gestureActive = false;
       try {
         hitZoneEl.releasePointerCapture(e.pointerId);
       } catch {}
       const delta = Math.max(0, currentY - startY);
-      if (delta > 36) {
+      if (delta > 22) {
         setOpen(true);
       } else {
         setOpen(false);
@@ -969,6 +973,7 @@
 
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
+    hitZoneEl.addEventListener("dblclick", () => setOpen(!isOpen));
 
     backdropEl.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
@@ -1113,4 +1118,3 @@
     buildDOM();
   }
 })();
-```[cite: 12]
