@@ -28,6 +28,7 @@
   let isOpen = false;
   let connExpanded = false;
   let playingMedia = false;
+  let launchLock = false;
 
   let gestureActive = false;
   let startY = 0;
@@ -69,13 +70,13 @@
         backdrop-filter: blur(24px) saturate(165%);
         -webkit-backdrop-filter: blur(24px) saturate(165%);
         opacity: 0;
-        pointer-events: none;
+        pointer-events: none !important;
         transition: opacity 0.22s ease;
       }
 
       .cc-backdrop.open {
         opacity: 1;
-        pointer-events: auto;
+        pointer-events: auto !important;
       }
 
       .cc-sheet {
@@ -87,7 +88,7 @@
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
         opacity: 0;
-        pointer-events: none;
+        pointer-events: none !important;
         transition: transform 0.28s ease, opacity 0.2s ease;
       }
 
@@ -98,7 +99,7 @@
       .cc-sheet.open {
         transform: translate3d(0, 0, 0);
         opacity: 1;
-        pointer-events: auto;
+        pointer-events: auto !important;
       }
 
       .cc-sheet.dragging {
@@ -625,7 +626,7 @@
     if (overlay) overlay.classList.toggle("open", connExpanded);
   }
 
-  function closeControlCenterOnly() {
+  function forceCloseAllOverlays() {
     gestureActive = false;
     isOpen = false;
     connExpanded = false;
@@ -643,7 +644,7 @@
 
   function setOpen(nextOpen, dragOffsetPx = null) {
     if (!nextOpen) {
-      closeControlCenterOnly();
+      forceCloseAllOverlays();
       return;
     }
 
@@ -704,9 +705,9 @@
     track.addEventListener("pointercancel", endSlide);
   }
 
-  function clickSettingsApp(doc) {
+  function clickAppByName(doc, appId, keywords) {
     const direct = doc.querySelector(
-      '[data-app-id="settings"], [data-app="settings"], .app-tile[data-app="settings"], .app-icon[data-app="settings"]'
+      `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"]`
     );
     if (direct && typeof direct.click === "function") {
       direct.click();
@@ -718,7 +719,7 @@
       const txt = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
         .trim()
         .toLowerCase();
-      if (txt.length > 0 && txt.length < 50 && (txt.includes("ustawienia") || txt.includes("settings"))) {
+      if (txt.length > 0 && txt.length < 50 && keywords.some((k) => txt.includes(k))) {
         if (typeof el.click === "function") {
           el.click();
           return true;
@@ -728,7 +729,7 @@
     return false;
   }
 
-  function clickWallpaperInSettings(doc) {
+  function clickWallpaperTabOnce(doc) {
     const items = doc.querySelectorAll("button, a, [role='tab'], [data-tab], [data-section], [data-settings-tab], li");
     for (const el of items) {
       const meta = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.id || ""} ${el.textContent || ""}`
@@ -744,40 +745,53 @@
     return false;
   }
 
-  /* Przenosi po prostu na tapety albo ogólne menu Ustawień */
-  function goToSettingsOrWallpaper(goToWallpaper) {
-    closeControlCenterOnly();
+  function launchTarget(appId, openWallpaper = false) {
+    if (launchLock) return;
+    launchLock = true;
+    forceCloseAllOverlays();
 
     const msg = {
       source: "CC_BRIDGE",
       type: "OPEN_APP",
-      appId: "settings",
-      tab: goToWallpaper ? "wallpaper" : undefined
+      appId,
+      tab: openWallpaper ? "wallpaper" : undefined
     };
     try { window.postMessage(msg, "*"); } catch {}
 
-    clickSettingsApp(document);
+    const keywordsMap = {
+      settings: ["ustawienia", "settings"],
+      notes: ["notatnik", "notatki", "notes"]
+    };
+    const kw = keywordsMap[appId] || [appId];
+
+    clickAppByName(document, appId, kw);
     document.querySelectorAll("iframe").forEach((frame) => {
       try {
         frame.contentWindow?.postMessage(msg, "*");
-        if (frame.contentDocument) clickSettingsApp(frame.contentDocument);
+        if (frame.contentDocument) {
+          clickAppByName(frame.contentDocument, appId, kw);
+        }
       } catch {}
     });
 
-    if (goToWallpaper) {
+    if (openWallpaper) {
       setTimeout(() => {
-        clickWallpaperInSettings(document);
+        clickWallpaperTabOnce(document);
         document.querySelectorAll("iframe").forEach((frame) => {
           try {
-            if (frame.contentDocument) clickWallpaperInSettings(frame.contentDocument);
+            if (frame.contentDocument) clickWallpaperTabOnce(frame.contentDocument);
           } catch {}
         });
-      }, 120);
+      }, 140);
     }
+
+    setTimeout(() => {
+      launchLock = false;
+    }, 250);
   }
 
   function openRecentsFallback() {
-    closeControlCenterOnly();
+    forceCloseAllOverlays();
     window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*");
     const recents = document.getElementById("recentsScreen");
     if (recents && !recents.classList.contains("open")) {
@@ -955,7 +969,7 @@
     shell.appendChild(sheetEl);
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeControlCenterOnly();
+      if (e.key === "Escape") forceCloseAllOverlays();
     });
 
     hitZoneEl.addEventListener("pointerdown", (e) => {
@@ -984,9 +998,9 @@
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
 
-    backdropEl.addEventListener("click", () => closeControlCenterOnly());
-    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => closeControlCenterOnly());
-    sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => closeControlCenterOnly());
+    backdropEl.addEventListener("click", () => forceCloseAllOverlays());
+    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => forceCloseAllOverlays());
+    sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => forceCloseAllOverlays());
 
     const connCard = sheetEl.querySelector("#ccConnCard");
     let connHoldTimer = null;
@@ -1087,9 +1101,9 @@
     sheetEl.querySelector("#ccHotspot")?.addEventListener("click", toggleHotspot);
     sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", toggleHotspot);
 
-    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
-    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
-    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
+    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => launchTarget("settings", true));
+    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => launchTarget("settings", true));
+    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", () => launchTarget("settings", true));
 
     const toggleFocus = () => {
       state.focusMode = !state.focusMode;
@@ -1132,9 +1146,9 @@
       syncUI();
     });
 
-    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
-    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
-    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
+    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => launchTarget("settings", false));
+    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", () => launchTarget("settings", false));
+    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", () => launchTarget("settings", false));
 
     sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", openRecentsFallback);
 
