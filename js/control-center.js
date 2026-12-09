@@ -37,6 +37,7 @@
   let sheetEl = null;
   let hitZoneEl = null;
   let flashlightOverlay = null;
+  let tabRetryTimer = null;
 
   function injectStyles() {
     let style = document.getElementById("cc-injected-styles");
@@ -79,7 +80,6 @@
       }
 
       .cc-sheet {
-        position: relative;
         position: absolute;
         inset: 0;
         z-index: 175;
@@ -217,7 +217,6 @@
           0 20px 42px rgba(8, 6, 18, 0.45);
       }
 
-      /* Rozwinięty boks łączności po przytrzymaniu */
       .cc-conn-overlay {
         position: fixed;
         inset: 0;
@@ -928,14 +927,13 @@
     track.addEventListener("pointercancel", endSlide);
   }
 
-  /* Wysyła rzeczywiste kliknięcie w aplikację / ikonę / zakładkę */
   function sendRealClick(el) {
     if (!el) return false;
     try {
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
     } catch {}
     try {
-      el.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
       el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
       el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
@@ -946,17 +944,25 @@
     }
   }
 
+  function isVisibleElement(el) {
+    if (!el || !(el instanceof Element)) return false;
+    const style = el.ownerDocument?.defaultView?.getComputedStyle(el);
+    if (!style) return true;
+    return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+  }
+
   function clickTabInScope(doc, tabKeywords) {
     const candidates = Array.from(
       doc.querySelectorAll(
-        "button, a, [role='tab'], [data-tab], [data-section], [data-settings-tab], .settings-item, .nav-item, li"
+        "button, a, [role='tab'], [role='button'], [data-tab], [data-section], [data-settings-tab], [data-page], .settings-item, .settings-row, .nav-item, li"
       )
     );
     for (const el of candidates) {
-      const attrVal = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.id || ""}`.toLowerCase();
+      if (!isVisibleElement(el)) continue;
+      const attrVal = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.dataset.page || ""} ${el.id || ""} ${el.className || ""}`.toLowerCase();
       const textVal = (el.textContent || "").trim().toLowerCase();
       const matchesAttr = tabKeywords.some((k) => attrVal.includes(k));
-      const matchesText = textVal.length > 0 && textVal.length < 40 && tabKeywords.some((k) => textVal.includes(k));
+      const matchesText = textVal.length > 0 && textVal.length < 45 && tabKeywords.some((k) => textVal.includes(k));
       if (matchesAttr || matchesText) {
         if (sendRealClick(el)) return true;
       }
@@ -965,15 +971,18 @@
   }
 
   function clickAppInScope(doc, appId, labelKeywords) {
-    const direct = doc.querySelector(
-      `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"], #app-${appId}`
-    );
+    const direct = Array.from(
+      doc.querySelectorAll(
+        `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"], #app-${appId}`
+      )
+    ).find(isVisibleElement);
     if (direct && sendRealClick(direct)) return true;
 
     const tiles = Array.from(
       doc.querySelectorAll(".app-tile, .app-icon, .dock-item, .home-app, [data-app-id], [data-app], button, a")
     );
     for (const el of tiles) {
+      if (!isVisibleElement(el)) continue;
       const combined = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
         .trim()
         .toLowerCase();
@@ -984,14 +993,35 @@
     return false;
   }
 
+  function triggerTabNavigation(subTab) {
+    const keywords = ["tapet", "wallpaper", "ekran", "screen", "wygląd", subTab].filter(Boolean);
+    let done = clickTabInScope(document, keywords);
+    document.querySelectorAll("iframe").forEach((frame) => {
+      try {
+        if (frame.contentDocument && clickTabInScope(frame.contentDocument, keywords)) {
+          done = true;
+        }
+      } catch {}
+    });
+    return done;
+  }
+
   function openAppByClick(appId, subTab = null) {
+    clearTimeout(tabRetryTimer);
+
     if (subTab) {
       try {
         sessionStorage.setItem("glassos_open_settings_tab", subTab);
       } catch {}
     }
 
-    const msg = { source: "CC_BRIDGE", type: "OPEN_APP", appId, tab: subTab || undefined };
+    const msg = {
+      source: "CC_BRIDGE",
+      type: "OPEN_APP",
+      appId,
+      tab: subTab || undefined,
+      section: subTab || undefined
+    };
     try {
       window.postMessage(msg, "*");
     } catch {}
@@ -1002,31 +1032,28 @@
     };
     const kw = keywordsMap[appId] || [appId];
 
-    let clicked = clickAppInScope(document, appId, kw);
+    clickAppInScope(document, appId, kw);
 
     document.querySelectorAll("iframe").forEach((frame) => {
       try {
         frame.contentWindow?.postMessage(msg, "*");
         if (frame.contentDocument) {
-          if (clickAppInScope(frame.contentDocument, appId, kw)) clicked = true;
-          if (subTab) {
-            setTimeout(() => {
-              if (frame.contentDocument) {
-                clickTabInScope(frame.contentDocument, ["tapet", "wallpaper", subTab]);
-              }
-            }, 140);
-          }
+          clickAppInScope(frame.contentDocument, appId, kw);
         }
       } catch {}
     });
 
     if (subTab) {
-      setTimeout(() => {
-        clickTabInScope(document, ["tapet", "wallpaper", subTab]);
-      }, 140);
+      let attempts = 0;
+      const retryTab = () => {
+        attempts += 1;
+        const clicked = triggerTabNavigation(subTab);
+        if (!clicked && attempts < 8) {
+          tabRetryTimer = setTimeout(retryTab, 120);
+        }
+      };
+      tabRetryTimer = setTimeout(retryTab, 90);
     }
-
-    return clicked;
   }
 
   function openRecentsFallback() {
@@ -1079,7 +1106,7 @@
               <button type="button" class="cc-sub-conn" id="ccCellular" title="Dane komórkowe">📶</button>
               <button type="button" class="cc-sub-conn" id="ccBluetooth" title="Bluetooth">ᛒ</button>
               <button type="button" class="cc-sub-conn" id="ccHotspot" title="Hotspot">⛓</button>
-              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Tapety">✎</button>
+              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Zmiana ekranu i tapet">✎</button>
             </div>
           </div>
         </div>
@@ -1136,7 +1163,7 @@
           <svg class="cc-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line><line x1="6" y1="11" x2="6" y2="13"></line></svg>
         </button>
 
-        <button type="button" class="cc-round" id="ccNotesRound" title="Tapety w Ustawieniach">
+        <button type="button" class="cc-round" id="ccNotesRound" title="Zmiana ekranu i tapet">
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
         </button>
 
@@ -1194,7 +1221,7 @@
             </button>
             <button type="button" class="cc-exp-item" id="ccExpWallpaperBtn">
               <span class="cc-exp-circle" id="ccExpWallpaper">✎</span>
-              <span class="cc-exp-label">Tapety</span>
+              <span class="cc-exp-label">Tapety i ekran</span>
             </button>
           </div>
         </div>
@@ -1244,7 +1271,6 @@
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
     sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => setOpen(false));
 
-    /* Przytrzymanie lewego górnego boksu łączności rozwija wszystkie ikony */
     const connCard = sheetEl.querySelector("#ccConnCard");
     let connHoldTimer = null;
     let suppressNextTap = false;
@@ -1323,7 +1349,7 @@
       writeSavedState(true);
     };
 
-    const openWallpaperSettings = () => {
+    const openScreenSettings = () => {
       setOpen(false);
       openAppByClick("settings", "wallpaper");
     };
@@ -1349,10 +1375,9 @@
     sheetEl.querySelector("#ccHotspot")?.addEventListener("click", toggleHotspot);
     sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", toggleHotspot);
 
-    /* Pióro / długopis przenosi do Ustawień -> Tapety */
-    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", openWallpaperSettings);
-    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", openWallpaperSettings);
-    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", openWallpaperSettings);
+    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", openScreenSettings);
+    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", openScreenSettings);
+    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", openScreenSettings);
 
     const toggleFocus = () => {
       state.focusMode = !state.focusMode;
@@ -1395,7 +1420,6 @@
       syncUI();
     });
 
-    /* Kliknięcie w Ustawienia odpala kliknięcie w aplikację Ustawień */
     const openSettings = () => {
       setOpen(false);
       openAppByClick("settings");
