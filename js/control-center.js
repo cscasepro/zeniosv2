@@ -28,6 +28,7 @@
   let isOpen = false;
   let connExpanded = false;
   let playingMedia = false;
+  let launchLock = false;
 
   let gestureActive = false;
   let startY = 0;
@@ -37,7 +38,6 @@
   let sheetEl = null;
   let hitZoneEl = null;
   let flashlightOverlay = null;
-  let tabRetryTimer = null;
 
   function injectStyles() {
     let style = document.getElementById("cc-injected-styles");
@@ -67,16 +67,16 @@
           radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.2), transparent 55%),
           radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.14), transparent 55%),
           rgba(10, 10, 18, 0.44);
-        backdrop-filter: blur(30px) saturate(172%);
-        -webkit-backdrop-filter: blur(30px) saturate(172%);
+        backdrop-filter: blur(24px) saturate(165%);
+        -webkit-backdrop-filter: blur(24px) saturate(165%);
         opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.28s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1));
+        pointer-events: none !important;
+        transition: opacity 0.22s ease;
       }
 
       .cc-backdrop.open {
         opacity: 1;
-        pointer-events: auto;
+        pointer-events: auto !important;
       }
 
       .cc-sheet {
@@ -88,11 +88,8 @@
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
         opacity: 0;
-        pointer-events: none;
-        will-change: transform, opacity;
-        transition:
-          transform 0.38s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1)),
-          opacity 0.26s var(--ease-ios, cubic-bezier(0.2, 0.9, 0.3, 1));
+        pointer-events: none !important;
+        transition: transform 0.28s ease, opacity 0.2s ease;
       }
 
       .cc-sheet::-webkit-scrollbar {
@@ -102,24 +99,11 @@
       .cc-sheet.open {
         transform: translate3d(0, 0, 0);
         opacity: 1;
-        pointer-events: auto;
+        pointer-events: auto !important;
       }
 
       .cc-sheet.dragging {
         transition: none !important;
-      }
-
-      .no-blur .cc-backdrop,
-      .no-blur .cc-card,
-      .no-blur .cc-round,
-      .no-blur .cc-focus-pill,
-      .no-blur .cc-slider,
-      .no-blur .cc-aa-pill,
-      .no-blur .cc-top-btn,
-      .no-blur .cc-top-pill,
-      .no-blur .cc-conn-expanded-panel {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
       }
 
       .cc-top-row {
@@ -129,32 +113,33 @@
         margin-bottom: 16px;
       }
 
-      .cc-top-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
+      .cc-top-btn,
+      .cc-top-pill,
+      .cc-card,
+      .cc-round,
+      .cc-focus-pill,
+      .cc-slider,
+      .cc-aa-pill {
         border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
           165deg,
           rgba(255, 255, 255, 0.24),
-          rgba(165, 145, 225, 0.14)
+          rgba(150, 125, 210, 0.14)
         );
         backdrop-filter: blur(24px) saturate(168%);
         -webkit-backdrop-filter: blur(24px) saturate(168%);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.44),
-          0 6px 16px rgba(0, 0, 0, 0.22);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 10px 24px rgba(8, 6, 18, 0.3);
         color: #ffffff;
-        font-size: 16px;
+      }
+
+      .cc-top-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.15s ease;
-      }
-
-      .cc-top-btn:active {
-        transform: scale(0.92);
       }
 
       .cc-top-pill {
@@ -163,18 +148,6 @@
         gap: 6px;
         padding: 6px 14px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.26);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, 0.22),
-          rgba(165, 145, 225, 0.14)
-        );
-        backdrop-filter: blur(24px) saturate(168%);
-        -webkit-backdrop-filter: blur(24px) saturate(168%);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.4),
-          0 6px 16px rgba(0, 0, 0, 0.22);
-        color: #ffffff;
         font-size: 12.5px;
         font-weight: 600;
         cursor: pointer;
@@ -194,40 +167,23 @@
         height: 154px;
         grid-column: span 2;
         border-radius: 34px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, 0.24),
-          rgba(150, 125, 210, 0.14) 55%,
-          rgba(110, 95, 175, 0.12)
-        );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
-          0 14px 30px rgba(8, 6, 18, 0.34);
         overflow: hidden;
-        transition: transform 0.22s cubic-bezier(0.22, 1.15, 0.36, 1), box-shadow 0.22s ease;
+        transition: transform 0.2s ease;
       }
 
       .cc-card.cc-pressing {
-        transform: scale(1.05);
-        box-shadow:
-          inset 0 1.4px 0 rgba(255, 255, 255, 0.65),
-          0 20px 42px rgba(8, 6, 18, 0.45);
+        transform: scale(1.04);
       }
 
       .cc-conn-overlay {
-        position: fixed;
+        position: absolute;
         inset: 0;
-        z-index: 210;
+        z-index: 190;
         display: none;
         align-items: center;
         justify-content: center;
         padding: 24px 20px;
-        background: rgba(8, 8, 16, 0.45);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        background: rgba(8, 8, 16, 0.55);
       }
 
       .cc-conn-overlay.open {
@@ -236,33 +192,12 @@
 
       .cc-conn-expanded-panel {
         width: 100%;
-        max-width: 360px;
-        border-radius: 36px;
+        max-width: 340px;
+        border-radius: 32px;
         padding: 18px;
         border: 1px solid rgba(255, 255, 255, 0.32);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, 0.26),
-          rgba(150, 125, 210, 0.18) 55%,
-          rgba(95, 80, 160, 0.16)
-        );
-        backdrop-filter: blur(34px) saturate(185%);
-        -webkit-backdrop-filter: blur(34px) saturate(185%);
-        box-shadow:
-          inset 0 1.4px 0 rgba(255, 255, 255, 0.55),
-          0 24px 50px rgba(5, 4, 14, 0.55);
-        animation: ccPopIn 0.24s cubic-bezier(0.22, 1.2, 0.36, 1);
-      }
-
-      @keyframes ccPopIn {
-        from {
-          transform: scale(0.86);
-          opacity: 0;
-        }
-        to {
-          transform: scale(1);
-          opacity: 1;
-        }
+        background: rgba(24, 22, 42, 0.94);
+        color: #ffffff;
       }
 
       .cc-conn-expanded-head {
@@ -270,7 +205,6 @@
         align-items: center;
         justify-content: space-between;
         margin-bottom: 14px;
-        color: #ffffff;
         font-size: 14px;
         font-weight: 700;
       }
@@ -282,14 +216,13 @@
         border: 1px solid rgba(255, 255, 255, 0.25);
         background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
-        font-size: 13px;
         cursor: pointer;
       }
 
       .cc-conn-expanded-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 14px 10px;
+        gap: 12px 10px;
         justify-items: center;
       }
 
@@ -302,54 +235,29 @@
         background: transparent;
         border: 0;
         color: #ffffff;
-        padding: 4px;
       }
 
       .cc-exp-circle {
-        width: 58px;
-        height: 58px;
+        width: 54px;
+        height: 54px;
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.25);
         background: rgba(255, 255, 255, 0.16);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
         color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 18px;
-        transition: transform 0.14s ease, background-color 0.2s ease, color 0.2s ease;
+        font-size: 17px;
       }
 
-      .cc-exp-item:active .cc-exp-circle {
-        transform: scale(0.9);
-      }
-
-      .cc-exp-circle.blue-on {
-        background: #0a84ff;
-        border-color: rgba(255, 255, 255, 0.4);
-      }
-
-      .cc-exp-circle.orange-on {
-        background: #ff9f0a;
-        border-color: rgba(255, 255, 255, 0.4);
-      }
-
-      .cc-exp-circle.green-on {
-        background: #30d158;
-        border-color: rgba(255, 255, 255, 0.4);
-      }
-
-      .cc-exp-circle.white-on {
-        background: #ffffff;
-        color: #0a84ff;
-      }
+      .cc-exp-circle.blue-on, .cc-big-conn.blue-on { background: #0a84ff; }
+      .cc-exp-circle.orange-on, .cc-big-conn.orange-on { background: #ff9f0a; }
+      .cc-exp-circle.green-on, .cc-big-conn.green-on, .cc-sub-conn.green-on { background: #30d158; color: #ffffff; }
+      .cc-exp-circle.white-on, .cc-sub-conn.white-on { background: #ffffff; color: #0a84ff; }
 
       .cc-exp-label {
         font-size: 11px;
         font-weight: 600;
-        color: rgba(255, 255, 255, 0.92);
-        text-align: center;
-        line-height: 1.15;
       }
 
       .cc-conn-grid {
@@ -369,36 +277,11 @@
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.22);
         background: rgba(255, 255, 255, 0.16);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
         color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
-      }
-
-      .cc-big-conn:active,
-      .cc-sub-conn:active {
-        transform: scale(0.9);
-      }
-
-      .cc-big-conn.blue-on {
-        background: #0a84ff;
-        border-color: rgba(255, 255, 255, 0.36);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.48),
-          0 4px 14px rgba(10, 132, 255, 0.42);
-        color: #ffffff;
-      }
-
-      .cc-big-conn.orange-on {
-        background: #ff9f0a;
-        border-color: rgba(255, 255, 255, 0.36);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.48),
-          0 4px 14px rgba(255, 159, 10, 0.42);
-        color: #ffffff;
       }
 
       .cc-sub-cluster {
@@ -417,26 +300,12 @@
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.2);
         background: rgba(255, 255, 255, 0.16);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        color: rgba(255, 255, 255, 0.84);
+        color: #ffffff;
         font-size: 10.5px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease;
-      }
-
-      .cc-sub-conn.green-on {
-        background: #30d158;
-        color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.32);
-      }
-
-      .cc-sub-conn.white-on {
-        background: #ffffff;
-        color: #0a84ff;
-        border-color: rgba(255, 255, 255, 0.9);
       }
 
       .cc-media-wrap {
@@ -459,13 +328,9 @@
         height: 42px;
         border-radius: 11px;
         background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.65);
-        font-size: 17px;
       }
 
       .cc-airplay-badge {
@@ -473,18 +338,14 @@
         height: 28px;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.18);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.9);
-        font-size: 13px;
       }
 
       .cc-media-label {
         font-size: 13px;
         font-weight: 600;
-        color: rgba(255, 255, 255, 0.95);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -503,50 +364,26 @@
         color: #ffffff;
         font-size: 18px;
         cursor: pointer;
-        padding: 2px 6px;
-      }
-
-      .cc-media-btns button:active {
-        transform: scale(0.88);
       }
 
       .cc-round {
         width: 68px;
         height: 68px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, 0.24),
-          rgba(150, 125, 210, 0.14)
-        );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
-          0 10px 24px rgba(8, 6, 18, 0.3);
-        color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
-      }
-
-      .cc-round:active {
-        transform: scale(0.91);
       }
 
       .cc-round.active-white {
         background: rgba(255, 255, 255, 0.96);
         color: #11131a;
-        border-color: rgba(255, 255, 255, 0.98);
       }
 
       .cc-round.active-yellow {
         background: rgba(255, 255, 255, 0.96);
         color: #ff9f0a;
-        border-color: rgba(255, 255, 255, 0.98);
       }
 
       .cc-focus-pill {
@@ -554,28 +391,11 @@
         width: 100%;
         height: 68px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, 0.24),
-          rgba(150, 125, 210, 0.14)
-        );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
-          0 10px 24px rgba(8, 6, 18, 0.3);
         padding: 0 12px;
         display: flex;
         align-items: center;
         gap: 10px;
-        color: #ffffff;
         cursor: pointer;
-        transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
-      }
-
-      .cc-focus-pill:active {
-        transform: scale(0.96);
       }
 
       .cc-focus-pill.active-white {
@@ -588,16 +408,9 @@
         height: 44px;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.16);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
-      }
-
-      .cc-focus-pill.active-white .cc-focus-icon {
-        background: #5e5ce6;
-        color: #ffffff;
       }
 
       .cc-focus-text {
@@ -607,42 +420,43 @@
         text-align: left;
       }
 
-      .cc-slider {
+      .cc-slider,
+      .cc-aa-pill {
         position: relative;
         grid-row: span 2;
         width: 68px;
         height: 150px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.2),
-          rgba(150, 125, 210, 0.13)
-        );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
-          0 10px 24px rgba(8, 6, 18, 0.3);
         overflow: hidden;
+        cursor: pointer;
+      }
+
+      .cc-slider {
         touch-action: none;
         cursor: ns-resize;
       }
 
-      .cc-slider-fill {
+      .cc-aa-pill {
+        grid-column: 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        padding-bottom: 18px;
+      }
+
+      .cc-slider-fill,
+      .cc-aa-fill {
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
-        height: 75%;
         background: rgba(255, 255, 255, 0.96);
-        transition: height 0.14s ease;
         pointer-events: none;
       }
 
-      .cc-slider.dragging .cc-slider-fill {
-        transition: none;
-      }
+      .cc-slider-fill { height: 75%; }
+      .cc-aa-fill { height: 36%; }
 
       .cc-slider-glyph {
         position: absolute;
@@ -652,50 +466,6 @@
         z-index: 2;
         display: flex;
         justify-content: center;
-        pointer-events: none;
-      }
-
-      .cc-aa-pill {
-        position: relative;
-        grid-column: 4;
-        grid-row: span 2;
-        width: 68px;
-        height: 150px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.2),
-          rgba(150, 125, 210, 0.13)
-        );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 172%));
-        box-shadow:
-          inset 0 1.2px 0 rgba(255, 255, 255, 0.46),
-          0 10px 24px rgba(8, 6, 18, 0.3);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-end;
-        padding-bottom: 18px;
-        gap: 4px;
-        cursor: pointer;
-        overflow: hidden;
-        transition: transform 0.15s ease;
-      }
-
-      .cc-aa-pill:active {
-        transform: scale(0.95);
-      }
-
-      .cc-aa-fill {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 36%;
-        background: rgba(255, 255, 255, 0.96);
-        transition: height 0.22s ease;
         pointer-events: none;
       }
 
@@ -713,15 +483,12 @@
         font-size: 21px;
         font-weight: 800;
         color: #0a84ff;
-        letter-spacing: -0.5px;
-        line-height: 1;
       }
 
       .cc-aa-pct {
         font-size: 11px;
         font-weight: 700;
         color: #11131a;
-        font-variant-numeric: tabular-nums;
       }
 
       .cc-svg {
@@ -771,26 +538,19 @@
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(state));
     } catch {}
-
     applyBrightnessLayer();
-
     if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.applySettings === "function") {
       window.LiquidThemeBridge.applySettings(state);
     }
-
     if (broadcast) {
       const msg = {
         source: "GLASS_OS",
         type: "SETTINGS_UPDATED",
         payload: { settings: { ...state } }
       };
-      try {
-        window.postMessage(msg, "*");
-      } catch {}
+      try { window.postMessage(msg, "*"); } catch {}
       document.querySelectorAll("iframe").forEach((frame) => {
-        try {
-          frame.contentWindow?.postMessage(msg, "*");
-        } catch {}
+        try { frame.contentWindow?.postMessage(msg, "*"); } catch {}
       });
     }
   }
@@ -802,7 +562,7 @@
     if (!flashlightOverlay) {
       flashlightOverlay = document.createElement("div");
       flashlightOverlay.style.cssText =
-        "position:fixed;inset:0;background:rgba(255,250,235,0.22);pointer-events:none;z-index:160;opacity:0;transition:opacity 0.2s ease;";
+        "position:fixed;inset:0;background:rgba(255,250,235,0.22);pointer-events:none;z-index:140;opacity:0;";
       document.body.appendChild(flashlightOverlay);
     }
     flashlightOverlay.style.opacity = state.flashlight ? "1" : "0";
@@ -866,9 +626,29 @@
     if (overlay) overlay.classList.toggle("open", connExpanded);
   }
 
+  function forceCloseAllOverlays() {
+    gestureActive = false;
+    isOpen = false;
+    connExpanded = false;
+    const overlay = sheetEl?.querySelector("#ccConnOverlay");
+    if (overlay) overlay.classList.remove("open");
+    if (sheetEl) {
+      sheetEl.classList.remove("open", "dragging");
+      sheetEl.style.transform = "";
+      sheetEl.style.opacity = "";
+    }
+    if (backdropEl) {
+      backdropEl.classList.remove("open");
+    }
+  }
+
   function setOpen(nextOpen, dragOffsetPx = null) {
-    isOpen = nextOpen;
-    if (!nextOpen) setConnExpanded(false);
+    if (!nextOpen) {
+      forceCloseAllOverlays();
+      return;
+    }
+
+    isOpen = true;
     if (!sheetEl || !backdropEl) return;
 
     if (dragOffsetPx !== null) {
@@ -883,8 +663,8 @@
     sheetEl.classList.remove("dragging");
     sheetEl.style.transform = "";
     sheetEl.style.opacity = "";
-    sheetEl.classList.toggle("open", isOpen);
-    backdropEl.classList.toggle("open", isOpen);
+    sheetEl.classList.add("open");
+    backdropEl.classList.add("open");
   }
 
   function bindVerticalSlider(trackSelector, keyName, minVal, maxVal) {
@@ -903,7 +683,7 @@
 
     track.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      track.setPointerCapture(e.pointerId);
+      try { track.setPointerCapture(e.pointerId); } catch {}
       track.classList.add("dragging");
       updateFromPointer(e.clientY);
     });
@@ -918,113 +698,65 @@
       if (!track.classList.contains("dragging")) return;
       e.stopPropagation();
       track.classList.remove("dragging");
-      try {
-        track.releasePointerCapture(e.pointerId);
-      } catch {}
+      try { track.releasePointerCapture(e.pointerId); } catch {}
     };
 
     track.addEventListener("pointerup", endSlide);
     track.addEventListener("pointercancel", endSlide);
   }
 
-  function sendRealClick(el) {
-    if (!el) return false;
-    try {
-      el.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } catch {}
-    try {
-      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      if (typeof el.click === "function") el.click();
+  function clickAppByName(doc, appId, keywords) {
+    const direct = doc.querySelector(
+      `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"]`
+    );
+    if (direct && typeof direct.click === "function") {
+      direct.click();
       return true;
-    } catch {
-      return false;
     }
-  }
 
-  function isVisibleElement(el) {
-    if (!el || !(el instanceof Element)) return false;
-    const style = el.ownerDocument?.defaultView?.getComputedStyle(el);
-    if (!style) return true;
-    return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
-  }
-
-  function clickTabInScope(doc, tabKeywords) {
-    const candidates = Array.from(
-      doc.querySelectorAll(
-        "button, a, [role='tab'], [role='button'], [data-tab], [data-section], [data-settings-tab], [data-page], .settings-item, .settings-row, .nav-item, li"
-      )
-    );
-    for (const el of candidates) {
-      if (!isVisibleElement(el)) continue;
-      const attrVal = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.dataset.page || ""} ${el.id || ""} ${el.className || ""}`.toLowerCase();
-      const textVal = (el.textContent || "").trim().toLowerCase();
-      const matchesAttr = tabKeywords.some((k) => attrVal.includes(k));
-      const matchesText = textVal.length > 0 && textVal.length < 45 && tabKeywords.some((k) => textVal.includes(k));
-      if (matchesAttr || matchesText) {
-        if (sendRealClick(el)) return true;
-      }
-    }
-    return false;
-  }
-
-  function clickAppInScope(doc, appId, labelKeywords) {
-    const direct = Array.from(
-      doc.querySelectorAll(
-        `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"], #app-${appId}`
-      )
-    ).find(isVisibleElement);
-    if (direct && sendRealClick(direct)) return true;
-
-    const tiles = Array.from(
-      doc.querySelectorAll(".app-tile, .app-icon, .dock-item, .home-app, [data-app-id], [data-app], button, a")
-    );
-    for (const el of tiles) {
-      if (!isVisibleElement(el)) continue;
-      const combined = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
+    const items = doc.querySelectorAll(".app-tile, .app-icon, .dock-item, .home-app, button, a");
+    for (const el of items) {
+      const txt = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
         .trim()
         .toLowerCase();
-      if (combined.length > 0 && combined.length < 60 && labelKeywords.some((k) => combined.includes(k))) {
-        if (sendRealClick(el)) return true;
+      if (txt.length > 0 && txt.length < 50 && keywords.some((k) => txt.includes(k))) {
+        if (typeof el.click === "function") {
+          el.click();
+          return true;
+        }
       }
     }
     return false;
   }
 
-  function triggerTabNavigation(subTab) {
-    const keywords = ["tapet", "wallpaper", "ekran", "screen", "wygląd", subTab].filter(Boolean);
-    let done = clickTabInScope(document, keywords);
-    document.querySelectorAll("iframe").forEach((frame) => {
-      try {
-        if (frame.contentDocument && clickTabInScope(frame.contentDocument, keywords)) {
-          done = true;
+  function clickWallpaperTabOnce(doc) {
+    const items = doc.querySelectorAll("button, a, [role='tab'], [data-tab], [data-section], [data-settings-tab], li");
+    for (const el of items) {
+      const meta = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.id || ""} ${el.textContent || ""}`
+        .trim()
+        .toLowerCase();
+      if (meta.length > 0 && meta.length < 40 && (meta.includes("tapet") || meta.includes("wallpaper"))) {
+        if (typeof el.click === "function") {
+          el.click();
+          return true;
         }
-      } catch {}
-    });
-    return done;
+      }
+    }
+    return false;
   }
 
-  function openAppByClick(appId, subTab = null) {
-    clearTimeout(tabRetryTimer);
-
-    if (subTab) {
-      try {
-        sessionStorage.setItem("glassos_open_settings_tab", subTab);
-      } catch {}
-    }
+  function launchTarget(appId, openWallpaper = false) {
+    if (launchLock) return;
+    launchLock = true;
+    forceCloseAllOverlays();
 
     const msg = {
       source: "CC_BRIDGE",
       type: "OPEN_APP",
       appId,
-      tab: subTab || undefined,
-      section: subTab || undefined
+      tab: openWallpaper ? "wallpaper" : undefined
     };
-    try {
-      window.postMessage(msg, "*");
-    } catch {}
+    try { window.postMessage(msg, "*"); } catch {}
 
     const keywordsMap = {
       settings: ["ustawienia", "settings"],
@@ -1032,31 +764,34 @@
     };
     const kw = keywordsMap[appId] || [appId];
 
-    clickAppInScope(document, appId, kw);
-
+    clickAppByName(document, appId, kw);
     document.querySelectorAll("iframe").forEach((frame) => {
       try {
         frame.contentWindow?.postMessage(msg, "*");
         if (frame.contentDocument) {
-          clickAppInScope(frame.contentDocument, appId, kw);
+          clickAppByName(frame.contentDocument, appId, kw);
         }
       } catch {}
     });
 
-    if (subTab) {
-      let attempts = 0;
-      const retryTab = () => {
-        attempts += 1;
-        const clicked = triggerTabNavigation(subTab);
-        if (!clicked && attempts < 8) {
-          tabRetryTimer = setTimeout(retryTab, 120);
-        }
-      };
-      tabRetryTimer = setTimeout(retryTab, 90);
+    if (openWallpaper) {
+      setTimeout(() => {
+        clickWallpaperTabOnce(document);
+        document.querySelectorAll("iframe").forEach((frame) => {
+          try {
+            if (frame.contentDocument) clickWallpaperTabOnce(frame.contentDocument);
+          } catch {}
+        });
+      }, 140);
     }
+
+    setTimeout(() => {
+      launchLock = false;
+    }, 250);
   }
 
   function openRecentsFallback() {
+    forceCloseAllOverlays();
     window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*");
     const recents = document.getElementById("recentsScreen");
     if (recents && !recents.classList.contains("open")) {
@@ -1106,7 +841,7 @@
               <button type="button" class="cc-sub-conn" id="ccCellular" title="Dane komórkowe">📶</button>
               <button type="button" class="cc-sub-conn" id="ccBluetooth" title="Bluetooth">ᛒ</button>
               <button type="button" class="cc-sub-conn" id="ccHotspot" title="Hotspot">⛓</button>
-              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Zmiana ekranu i tapet">✎</button>
+              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Tapety">✎</button>
             </div>
           </div>
         </div>
@@ -1163,7 +898,7 @@
           <svg class="cc-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line><line x1="6" y1="11" x2="6" y2="13"></line></svg>
         </button>
 
-        <button type="button" class="cc-round" id="ccNotesRound" title="Zmiana ekranu i tapet">
+        <button type="button" class="cc-round" id="ccNotesRound" title="Tapety">
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
         </button>
 
@@ -1193,7 +928,7 @@
       </div>
 
       <div class="cc-conn-overlay" id="ccConnOverlay">
-        <div class="cc-conn-expanded-panel" id="ccConnExpandedPanel">
+        <div class="cc-conn-expanded-panel">
           <div class="cc-conn-expanded-head">
             <span>Łączność</span>
             <button type="button" class="cc-conn-expanded-close" id="ccConnClose" title="Zamknij">✕</button>
@@ -1221,7 +956,7 @@
             </button>
             <button type="button" class="cc-exp-item" id="ccExpWallpaperBtn">
               <span class="cc-exp-circle" id="ccExpWallpaper">✎</span>
-              <span class="cc-exp-label">Tapety i ekran</span>
+              <span class="cc-exp-label">Tapety</span>
             </button>
           </div>
         </div>
@@ -1233,13 +968,15 @@
     shell.appendChild(backdropEl);
     shell.appendChild(sheetEl);
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") forceCloseAllOverlays();
+    });
+
     hitZoneEl.addEventListener("pointerdown", (e) => {
       gestureActive = true;
       startY = e.clientY;
       currentY = e.clientY;
-      try {
-        hitZoneEl.setPointerCapture(e.pointerId);
-      } catch {}
+      try { hitZoneEl.setPointerCapture(e.pointerId); } catch {}
       setOpen(true, -320);
     });
 
@@ -1253,23 +990,17 @@
     const finishPullDown = (e) => {
       if (!gestureActive) return;
       gestureActive = false;
-      try {
-        hitZoneEl.releasePointerCapture(e.pointerId);
-      } catch {}
+      try { hitZoneEl.releasePointerCapture(e.pointerId); } catch {}
       const delta = Math.max(0, currentY - startY);
-      if (delta > 36) {
-        setOpen(true);
-      } else {
-        setOpen(false);
-      }
+      setOpen(delta > 36);
     };
 
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
 
-    backdropEl.addEventListener("click", () => setOpen(false));
-    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => setOpen(false));
-    sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => setOpen(false));
+    backdropEl.addEventListener("click", () => forceCloseAllOverlays());
+    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => forceCloseAllOverlays());
+    sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => forceCloseAllOverlays());
 
     const connCard = sheetEl.querySelector("#ccConnCard");
     let connHoldTimer = null;
@@ -1290,7 +1021,7 @@
         suppressNextTap = true;
         connCard.classList.remove("cc-pressing");
         setConnExpanded(true);
-      }, 280);
+      }, 300);
     });
 
     connCard?.addEventListener("pointerup", clearConnHold);
@@ -1349,11 +1080,6 @@
       writeSavedState(true);
     };
 
-    const openScreenSettings = () => {
-      setOpen(false);
-      openAppByClick("settings", "wallpaper");
-    };
-
     sheetEl.querySelector("#ccAirplane")?.addEventListener("click", toggleAirplane);
     sheetEl.querySelector("#ccExpAirplaneBtn")?.addEventListener("click", toggleAirplane);
 
@@ -1375,9 +1101,9 @@
     sheetEl.querySelector("#ccHotspot")?.addEventListener("click", toggleHotspot);
     sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", toggleHotspot);
 
-    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", openScreenSettings);
-    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", openScreenSettings);
-    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", openScreenSettings);
+    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => launchTarget("settings", true));
+    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => launchTarget("settings", true));
+    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", () => launchTarget("settings", true));
 
     const toggleFocus = () => {
       state.focusMode = !state.focusMode;
@@ -1420,18 +1146,11 @@
       syncUI();
     });
 
-    const openSettings = () => {
-      setOpen(false);
-      openAppByClick("settings");
-    };
-    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", openSettings);
-    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", openSettings);
-    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", openSettings);
+    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => launchTarget("settings", false));
+    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", () => launchTarget("settings", false));
+    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", () => launchTarget("settings", false));
 
-    sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", () => {
-      setOpen(false);
-      openRecentsFallback();
-    });
+    sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", openRecentsFallback);
 
     bindVerticalSlider("#ccBrightTrack", "brightness", 25, 100);
     bindVerticalSlider("#ccVolTrack", "volume", 0, 100);
