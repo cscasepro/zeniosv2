@@ -28,15 +28,19 @@
   let isOpen = false;
   let connExpanded = false;
   let playingMedia = false;
-  let launchLock = false;
 
   let gestureActive = false;
   let startY = 0;
   let currentY = 0;
 
+  let dockGestureActive = false;
+  let dockStartY = 0;
+  let dockCurrentY = 0;
+
   let backdropEl = null;
   let sheetEl = null;
   let hitZoneEl = null;
+  let dockBarEl = null;
   let flashlightOverlay = null;
 
   function injectStyles() {
@@ -70,25 +74,25 @@
         backdrop-filter: blur(24px) saturate(165%);
         -webkit-backdrop-filter: blur(24px) saturate(165%);
         opacity: 0;
-        pointer-events: none !important;
+        pointer-events: none;
         transition: opacity 0.22s ease;
       }
 
       .cc-backdrop.open {
         opacity: 1;
-        pointer-events: auto !important;
+        pointer-events: auto;
       }
 
       .cc-sheet {
         position: absolute;
         inset: 0;
         z-index: 175;
-        padding: calc(50px + env(safe-area-inset-top, 0px)) 20px calc(48px + env(safe-area-inset-bottom, 0px));
+        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(68px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
         opacity: 0;
-        pointer-events: none !important;
+        pointer-events: none;
         transition: transform 0.28s ease, opacity 0.2s ease;
       }
 
@@ -99,11 +103,41 @@
       .cc-sheet.open {
         transform: translate3d(0, 0, 0);
         opacity: 1;
-        pointer-events: auto !important;
+        pointer-events: auto;
       }
 
       .cc-sheet.dragging {
         transition: none !important;
+      }
+
+      /* Pasek zadań na samym dole ekranu */
+      .cc-dock-closer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: calc(42px + env(safe-area-inset-bottom, 0px));
+        z-index: 195;
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+        touch-action: none;
+        cursor: ns-resize;
+        background: linear-gradient(to top, rgba(8, 8, 16, 0.55), transparent);
+      }
+
+      .cc-dock-closer.open {
+        display: flex;
+      }
+
+      .cc-dock-pill {
+        width: 128px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
       }
 
       .cc-top-row {
@@ -500,20 +534,6 @@
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-
-      .cc-handle-footer {
-        margin-top: 16px;
-        display: flex;
-        justify-content: center;
-      }
-
-      .cc-handle-bar {
-        width: 42px;
-        height: 5px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.45);
-        cursor: pointer;
-      }
     `;
   }
 
@@ -626,8 +646,9 @@
     if (overlay) overlay.classList.toggle("open", connExpanded);
   }
 
-  function forceCloseAllOverlays() {
+  function closeControlCenterOnly() {
     gestureActive = false;
+    dockGestureActive = false;
     isOpen = false;
     connExpanded = false;
     const overlay = sheetEl?.querySelector("#ccConnOverlay");
@@ -640,16 +661,20 @@
     if (backdropEl) {
       backdropEl.classList.remove("open");
     }
+    if (dockBarEl) {
+      dockBarEl.classList.remove("open");
+    }
   }
 
   function setOpen(nextOpen, dragOffsetPx = null) {
     if (!nextOpen) {
-      forceCloseAllOverlays();
+      closeControlCenterOnly();
       return;
     }
 
     isOpen = true;
     if (!sheetEl || !backdropEl) return;
+    if (dockBarEl) dockBarEl.classList.add("open");
 
     if (dragOffsetPx !== null) {
       sheetEl.classList.add("dragging", "open");
@@ -705,9 +730,9 @@
     track.addEventListener("pointercancel", endSlide);
   }
 
-  function clickAppByName(doc, appId, keywords) {
+  function clickSettingsApp(doc) {
     const direct = doc.querySelector(
-      `[data-app-id="${appId}"], [data-app="${appId}"], .app-tile[data-app="${appId}"], .app-icon[data-app="${appId}"]`
+      '[data-app-id="settings"], [data-app="settings"], .app-tile[data-app="settings"], .app-icon[data-app="settings"]'
     );
     if (direct && typeof direct.click === "function") {
       direct.click();
@@ -719,7 +744,7 @@
       const txt = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
         .trim()
         .toLowerCase();
-      if (txt.length > 0 && txt.length < 50 && keywords.some((k) => txt.includes(k))) {
+      if (txt.length > 0 && txt.length < 50 && (txt.includes("ustawienia") || txt.includes("settings"))) {
         if (typeof el.click === "function") {
           el.click();
           return true;
@@ -729,7 +754,7 @@
     return false;
   }
 
-  function clickWallpaperTabOnce(doc) {
+  function clickWallpaperInSettings(doc) {
     const items = doc.querySelectorAll("button, a, [role='tab'], [data-tab], [data-section], [data-settings-tab], li");
     for (const el of items) {
       const meta = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.id || ""} ${el.textContent || ""}`
@@ -745,53 +770,39 @@
     return false;
   }
 
-  function launchTarget(appId, openWallpaper = false) {
-    if (launchLock) return;
-    launchLock = true;
-    forceCloseAllOverlays();
+  function goToSettingsOrWallpaper(goToWallpaper) {
+    closeControlCenterOnly();
 
     const msg = {
       source: "CC_BRIDGE",
       type: "OPEN_APP",
-      appId,
-      tab: openWallpaper ? "wallpaper" : undefined
+      appId: "settings",
+      tab: goToWallpaper ? "wallpaper" : undefined
     };
     try { window.postMessage(msg, "*"); } catch {}
 
-    const keywordsMap = {
-      settings: ["ustawienia", "settings"],
-      notes: ["notatnik", "notatki", "notes"]
-    };
-    const kw = keywordsMap[appId] || [appId];
-
-    clickAppByName(document, appId, kw);
+    clickSettingsApp(document);
     document.querySelectorAll("iframe").forEach((frame) => {
       try {
         frame.contentWindow?.postMessage(msg, "*");
-        if (frame.contentDocument) {
-          clickAppByName(frame.contentDocument, appId, kw);
-        }
+        if (frame.contentDocument) clickSettingsApp(frame.contentDocument);
       } catch {}
     });
 
-    if (openWallpaper) {
+    if (goToWallpaper) {
       setTimeout(() => {
-        clickWallpaperTabOnce(document);
+        clickWallpaperInSettings(document);
         document.querySelectorAll("iframe").forEach((frame) => {
           try {
-            if (frame.contentDocument) clickWallpaperTabOnce(frame.contentDocument);
+            if (frame.contentDocument) clickWallpaperInSettings(frame.contentDocument);
           } catch {}
         });
-      }, 140);
+      }, 120);
     }
-
-    setTimeout(() => {
-      launchLock = false;
-    }, 250);
   }
 
   function openRecentsFallback() {
-    forceCloseAllOverlays();
+    closeControlCenterOnly();
     window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*");
     const recents = document.getElementById("recentsScreen");
     if (recents && !recents.classList.contains("open")) {
@@ -809,6 +820,11 @@
 
     backdropEl = document.createElement("div");
     backdropEl.className = "cc-backdrop";
+
+    dockBarEl = document.createElement("div");
+    dockBarEl.className = "cc-dock-closer";
+    dockBarEl.setAttribute("aria-label", "Pasek zamykania");
+    dockBarEl.innerHTML = `<div class="cc-dock-pill"></div>`;
 
     sheetEl = document.createElement("div");
     sheetEl.className = "cc-sheet";
@@ -923,10 +939,6 @@
         </button>
       </div>
 
-      <div class="cc-handle-footer">
-        <div class="cc-handle-bar" id="ccBottomHandle" title="Zamknij"></div>
-      </div>
-
       <div class="cc-conn-overlay" id="ccConnOverlay">
         <div class="cc-conn-expanded-panel">
           <div class="cc-conn-expanded-head">
@@ -967,10 +979,7 @@
     shell.appendChild(hitZoneEl);
     shell.appendChild(backdropEl);
     shell.appendChild(sheetEl);
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") forceCloseAllOverlays();
-    });
+    shell.appendChild(dockBarEl);
 
     hitZoneEl.addEventListener("pointerdown", (e) => {
       gestureActive = true;
@@ -998,9 +1007,42 @@
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
 
-    backdropEl.addEventListener("click", () => forceCloseAllOverlays());
-    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => forceCloseAllOverlays());
-    sheetEl.querySelector("#ccBottomHandle")?.addEventListener("click", () => forceCloseAllOverlays());
+    /* Zamykanie na dolnym pasku zadań (kliknięcie lub przeciągnięcie w górę) */
+    dockBarEl.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      dockGestureActive = true;
+      dockStartY = e.clientY;
+      dockCurrentY = e.clientY;
+      try { dockBarEl.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    dockBarEl.addEventListener("pointermove", (e) => {
+      if (!dockGestureActive) return;
+      dockCurrentY = e.clientY;
+      const upwardDelta = Math.max(0, dockStartY - dockCurrentY);
+      if (upwardDelta > 6 && sheetEl) {
+        sheetEl.classList.add("dragging");
+        sheetEl.style.transform = `translate3d(0, ${-Math.min(260, upwardDelta)}px, 0)`;
+      }
+    });
+
+    const finishDockClose = (e) => {
+      if (!dockGestureActive) return;
+      dockGestureActive = false;
+      try { dockBarEl.releasePointerCapture(e.pointerId); } catch {}
+      const upwardDelta = Math.max(0, dockStartY - dockCurrentY);
+      if (upwardDelta >= 22 || Math.abs(dockCurrentY - dockStartY) < 8) {
+        closeControlCenterOnly();
+      } else {
+        setOpen(true);
+      }
+    };
+
+    dockBarEl.addEventListener("pointerup", finishDockClose);
+    dockBarEl.addEventListener("pointercancel", finishDockClose);
+
+    backdropEl.addEventListener("click", () => closeControlCenterOnly());
+    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => closeControlCenterOnly());
 
     const connCard = sheetEl.querySelector("#ccConnCard");
     let connHoldTimer = null;
@@ -1101,9 +1143,9 @@
     sheetEl.querySelector("#ccHotspot")?.addEventListener("click", toggleHotspot);
     sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", toggleHotspot);
 
-    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => launchTarget("settings", true));
-    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => launchTarget("settings", true));
-    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", () => launchTarget("settings", true));
+    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
+    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
+    sheetEl.querySelector("#ccExpWallpaperBtn")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
 
     const toggleFocus = () => {
       state.focusMode = !state.focusMode;
@@ -1146,9 +1188,9 @@
       syncUI();
     });
 
-    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => launchTarget("settings", false));
-    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", () => launchTarget("settings", false));
-    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", () => launchTarget("settings", false));
+    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
+    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
+    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
 
     sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", openRecentsFallback);
 
