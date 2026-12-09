@@ -33,14 +33,13 @@
   let startY = 0;
   let currentY = 0;
 
-  let dockGestureActive = false;
-  let dockStartY = 0;
-  let dockCurrentY = 0;
+  let barGestureActive = false;
+  let barStartY = 0;
+  let barCurrentY = 0;
 
   let backdropEl = null;
   let sheetEl = null;
   let hitZoneEl = null;
-  let dockBarEl = null;
   let flashlightOverlay = null;
 
   function injectStyles() {
@@ -87,7 +86,7 @@
         position: absolute;
         inset: 0;
         z-index: 175;
-        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(68px + env(safe-area-inset-bottom, 0px));
+        padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(56px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         transform: translate3d(0, -100%, 0);
@@ -108,36 +107,6 @@
 
       .cc-sheet.dragging {
         transition: none !important;
-      }
-
-      /* Pasek zadań na samym dole ekranu */
-      .cc-dock-closer {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: calc(42px + env(safe-area-inset-bottom, 0px));
-        z-index: 195;
-        display: none;
-        align-items: flex-end;
-        justify-content: center;
-        padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
-        touch-action: none;
-        cursor: ns-resize;
-        background: linear-gradient(to top, rgba(8, 8, 16, 0.55), transparent);
-      }
-
-      .cc-dock-closer.open {
-        display: flex;
-      }
-
-      .cc-dock-pill {
-        width: 128px;
-        height: 5px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.88);
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-        pointer-events: none;
       }
 
       .cc-top-row {
@@ -648,7 +617,7 @@
 
   function closeControlCenterOnly() {
     gestureActive = false;
-    dockGestureActive = false;
+    barGestureActive = false;
     isOpen = false;
     connExpanded = false;
     const overlay = sheetEl?.querySelector("#ccConnOverlay");
@@ -661,9 +630,6 @@
     if (backdropEl) {
       backdropEl.classList.remove("open");
     }
-    if (dockBarEl) {
-      dockBarEl.classList.remove("open");
-    }
   }
 
   function setOpen(nextOpen, dragOffsetPx = null) {
@@ -674,7 +640,6 @@
 
     isOpen = true;
     if (!sheetEl || !backdropEl) return;
-    if (dockBarEl) dockBarEl.classList.add("open");
 
     if (dragOffsetPx !== null) {
       sheetEl.classList.add("dragging", "open");
@@ -810,6 +775,62 @@
     }
   }
 
+  function attachGestureBarCloser() {
+    const barZone = document.getElementById("gestureBarZone");
+    if (!barZone) return;
+
+    barZone.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!isOpen) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        barGestureActive = true;
+        barStartY = e.clientY;
+        barCurrentY = e.clientY;
+        try { barZone.setPointerCapture(e.pointerId); } catch {}
+      },
+      true
+    );
+
+    barZone.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!barGestureActive || !isOpen) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        barCurrentY = e.clientY;
+        const upwardDelta = Math.max(0, barStartY - barCurrentY);
+        if (upwardDelta > 6 && sheetEl) {
+          sheetEl.classList.add("dragging");
+          sheetEl.style.transform = `translate3d(0, ${-Math.min(280, upwardDelta)}px, 0)`;
+        }
+      },
+      true
+    );
+
+    const finishBarGesture = (e) => {
+      if (!barGestureActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      barGestureActive = false;
+      try { barZone.releasePointerCapture(e.pointerId); } catch {}
+      const upwardDelta = Math.max(0, barStartY - barCurrentY);
+      if (!isOpen) return;
+      if (upwardDelta >= 20 || Math.abs(barCurrentY - barStartY) < 8) {
+        closeControlCenterOnly();
+      } else {
+        setOpen(true);
+      }
+    };
+
+    barZone.addEventListener("pointerup", finishBarGesture, true);
+    barZone.addEventListener("pointercancel", finishBarGesture, true);
+  }
+
   function buildDOM() {
     injectStyles();
     readSavedState();
@@ -820,11 +841,6 @@
 
     backdropEl = document.createElement("div");
     backdropEl.className = "cc-backdrop";
-
-    dockBarEl = document.createElement("div");
-    dockBarEl.className = "cc-dock-closer";
-    dockBarEl.setAttribute("aria-label", "Pasek zamykania");
-    dockBarEl.innerHTML = `<div class="cc-dock-pill"></div>`;
 
     sheetEl = document.createElement("div");
     sheetEl.className = "cc-sheet";
@@ -979,7 +995,8 @@
     shell.appendChild(hitZoneEl);
     shell.appendChild(backdropEl);
     shell.appendChild(sheetEl);
-    shell.appendChild(dockBarEl);
+
+    attachGestureBarCloser();
 
     hitZoneEl.addEventListener("pointerdown", (e) => {
       gestureActive = true;
@@ -1006,40 +1023,6 @@
 
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
-
-    /* Zamykanie na dolnym pasku zadań (kliknięcie lub przeciągnięcie w górę) */
-    dockBarEl.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      dockGestureActive = true;
-      dockStartY = e.clientY;
-      dockCurrentY = e.clientY;
-      try { dockBarEl.setPointerCapture(e.pointerId); } catch {}
-    });
-
-    dockBarEl.addEventListener("pointermove", (e) => {
-      if (!dockGestureActive) return;
-      dockCurrentY = e.clientY;
-      const upwardDelta = Math.max(0, dockStartY - dockCurrentY);
-      if (upwardDelta > 6 && sheetEl) {
-        sheetEl.classList.add("dragging");
-        sheetEl.style.transform = `translate3d(0, ${-Math.min(260, upwardDelta)}px, 0)`;
-      }
-    });
-
-    const finishDockClose = (e) => {
-      if (!dockGestureActive) return;
-      dockGestureActive = false;
-      try { dockBarEl.releasePointerCapture(e.pointerId); } catch {}
-      const upwardDelta = Math.max(0, dockStartY - dockCurrentY);
-      if (upwardDelta >= 22 || Math.abs(dockCurrentY - dockStartY) < 8) {
-        closeControlCenterOnly();
-      } else {
-        setOpen(true);
-      }
-    };
-
-    dockBarEl.addEventListener("pointerup", finishDockClose);
-    dockBarEl.addEventListener("pointercancel", finishDockClose);
 
     backdropEl.addEventListener("click", () => closeControlCenterOnly());
     sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => closeControlCenterOnly());
