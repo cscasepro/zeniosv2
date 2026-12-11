@@ -65,11 +65,13 @@
       .cc-backdrop {
         position: absolute;
         inset: 0;
+        width: 100%;
+        height: 100%;
         z-index: 165;
         background:
           radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.2), transparent 55%),
           radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.14), transparent 55%),
-          rgba(10, 10, 18, 0.44);
+          rgba(10, 10, 18, 0.56);
         backdrop-filter: blur(24px) saturate(165%);
         -webkit-backdrop-filter: blur(24px) saturate(165%);
         opacity: 0;
@@ -85,6 +87,8 @@
       .cc-sheet {
         position: absolute;
         inset: 0;
+        width: 100%;
+        height: 100%;
         z-index: 175;
         padding: calc(48px + env(safe-area-inset-top, 0px)) 20px calc(56px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
@@ -609,7 +613,6 @@
     applyVisualEffects();
   }
 
-  /* Twardy reset wszystkich flag i stylów */
   function hardResetCC() {
     gestureActive = false;
     barGestureActive = false;
@@ -624,6 +627,7 @@
     if (overlay) overlay.classList.remove("open");
 
     if (sheetEl) {
+      sheetEl.scrollTop = 0;
       sheetEl.classList.remove("open", "dragging");
       sheetEl.style.transform = "";
       sheetEl.style.opacity = "";
@@ -645,6 +649,7 @@
     if (!sheetEl || !backdropEl) return;
 
     if (dragOffsetPx !== null) {
+      sheetEl.scrollTop = 0;
       sheetEl.classList.add("dragging", "open");
       backdropEl.classList.add("open");
       const clamped = Math.min(0, dragOffsetPx);
@@ -653,6 +658,7 @@
       return;
     }
 
+    sheetEl.scrollTop = 0;
     sheetEl.classList.remove("dragging");
     sheetEl.style.transform = "";
     sheetEl.style.opacity = "";
