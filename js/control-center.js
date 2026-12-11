@@ -55,8 +55,8 @@
         position: absolute;
         top: 0;
         right: 0;
-        width: 52%;
-        height: calc(56px + env(safe-area-inset-top, 0px));
+        width: 55%;
+        height: calc(58px + env(safe-area-inset-top, 0px));
         z-index: 150;
         touch-action: none;
         cursor: ns-resize;
@@ -74,7 +74,7 @@
         -webkit-backdrop-filter: blur(24px) saturate(165%);
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.22s ease;
+        transition: opacity 0.2s ease;
       }
 
       .cc-backdrop.open {
@@ -92,7 +92,7 @@
         transform: translate3d(0, -100%, 0);
         opacity: 0;
         pointer-events: none;
-        transition: transform 0.28s ease, opacity 0.2s ease;
+        transition: transform 0.25s ease, opacity 0.18s ease;
       }
 
       .cc-sheet::-webkit-scrollbar {
@@ -609,19 +609,20 @@
     applyVisualEffects();
   }
 
-  function setConnExpanded(next) {
-    connExpanded = Boolean(next);
-    const overlay = sheetEl?.querySelector("#ccConnOverlay");
-    if (overlay) overlay.classList.toggle("open", connExpanded);
-  }
-
-  function closeControlCenterOnly() {
+  /* Twardy reset wszystkich flag i stylów */
+  function hardResetCC() {
     gestureActive = false;
     barGestureActive = false;
+    startY = 0;
+    currentY = 0;
+    barStartY = 0;
+    barCurrentY = 0;
     isOpen = false;
     connExpanded = false;
+
     const overlay = sheetEl?.querySelector("#ccConnOverlay");
     if (overlay) overlay.classList.remove("open");
+
     if (sheetEl) {
       sheetEl.classList.remove("open", "dragging");
       sheetEl.style.transform = "";
@@ -634,10 +635,12 @@
 
   function setOpen(nextOpen, dragOffsetPx = null) {
     if (!nextOpen) {
-      closeControlCenterOnly();
+      hardResetCC();
       return;
     }
 
+    gestureActive = false;
+    barGestureActive = false;
     isOpen = true;
     if (!sheetEl || !backdropEl) return;
 
@@ -646,7 +649,7 @@
       backdropEl.classList.add("open");
       const clamped = Math.min(0, dragOffsetPx);
       sheetEl.style.transform = `translate3d(0, ${clamped}px, 0)`;
-      sheetEl.style.opacity = String(Math.max(0.2, 1 + clamped / 420));
+      sheetEl.style.opacity = String(Math.max(0.25, 1 + clamped / 420));
       return;
     }
 
@@ -736,7 +739,7 @@
   }
 
   function goToSettingsOrWallpaper(goToWallpaper) {
-    closeControlCenterOnly();
+    hardResetCC();
 
     const msg = {
       source: "CC_BRIDGE",
@@ -762,12 +765,13 @@
             if (frame.contentDocument) clickWallpaperInSettings(frame.contentDocument);
           } catch {}
         });
+        hardResetCC();
       }, 120);
     }
   }
 
   function openRecentsFallback() {
-    closeControlCenterOnly();
+    hardResetCC();
     window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*");
     const recents = document.getElementById("recentsScreen");
     if (recents && !recents.classList.contains("open")) {
@@ -782,7 +786,10 @@
     barZone.addEventListener(
       "pointerdown",
       (e) => {
-        if (!isOpen) return;
+        if (!isOpen) {
+          hardResetCC();
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -812,16 +819,17 @@
     );
 
     const finishBarGesture = (e) => {
-      if (!barGestureActive) return;
+      try { barZone.releasePointerCapture(e.pointerId); } catch {}
+      if (!barGestureActive) {
+        hardResetCC();
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      barGestureActive = false;
-      try { barZone.releasePointerCapture(e.pointerId); } catch {}
       const upwardDelta = Math.max(0, barStartY - barCurrentY);
-      if (!isOpen) return;
-      if (upwardDelta >= 20 || Math.abs(barCurrentY - barStartY) < 8) {
-        closeControlCenterOnly();
+      if (upwardDelta >= 16 || Math.abs(barCurrentY - barStartY) < 10) {
+        hardResetCC();
       } else {
         setOpen(true);
       }
@@ -999,6 +1007,7 @@
     attachGestureBarCloser();
 
     hitZoneEl.addEventListener("pointerdown", (e) => {
+      hardResetCC();
       gestureActive = true;
       startY = e.clientY;
       currentY = e.clientY;
@@ -1014,18 +1023,21 @@
     });
 
     const finishPullDown = (e) => {
-      if (!gestureActive) return;
-      gestureActive = false;
       try { hitZoneEl.releasePointerCapture(e.pointerId); } catch {}
+      if (!gestureActive) {
+        hardResetCC();
+        return;
+      }
       const delta = Math.max(0, currentY - startY);
-      setOpen(delta > 36);
+      gestureActive = false;
+      setOpen(delta > 28);
     };
 
     hitZoneEl.addEventListener("pointerup", finishPullDown);
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
 
-    backdropEl.addEventListener("click", () => closeControlCenterOnly());
-    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => closeControlCenterOnly());
+    backdropEl.addEventListener("click", () => hardResetCC());
+    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => hardResetCC());
 
     const connCard = sheetEl.querySelector("#ccConnCard");
     let connHoldTimer = null;
@@ -1181,6 +1193,7 @@
     bindVerticalSlider("#ccVolTrack", "volume", 0, 100);
 
     syncUI();
+    hardResetCC();
   }
 
   window.addEventListener("message", (event) => {
