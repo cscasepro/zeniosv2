@@ -6,20 +6,448 @@
   <title>GlassOS</title>
   <link rel="stylesheet" href="css/liquid-glass.css" />
   <link rel="stylesheet" href="css/control-center.css" />
+  <style>
+    :root {
+      --lg-bg: #000000;
+      --lg-card-rgb: 20, 22, 28;
+      --lg-text: #f5f7fa;
+      --lg-muted: rgba(245, 247, 250, 0.58);
+      --bar-opacity: 0.68;
+      --bar-blur: 24px;
+      --bar-saturate: 160%;
+      --bar-specular: 0.24;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: var(--lg-text);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .hidden { display: none !important; }
+
+    .device-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 430px;
+      max-height: 932px;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    .ambient-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 25% 18%, rgba(10, 132, 255, 0.16), transparent 55%),
+                  radial-gradient(circle at 80% 78%, rgba(255, 214, 10, 0.10), transparent 55%),
+                  #000000;
+      z-index: 0;
+    }
+
+    .wallpaper-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.3s var(--ease);
+    }
+
+    .wallpaper-image.visible { opacity: 1; }
+
+    .brightness-layer {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .status-bar {
+      position: relative;
+      z-index: 30;
+      height: 40px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .status-battery {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .battery-icon {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .battery-body {
+      width: 22px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      padding: 1.5px;
+      display: flex;
+      align-items: center;
+    }
+
+    .battery-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 1.5px;
+      background: #30d158;
+    }
+
+    .battery-fill.low { background: #ff453a; }
+
+    .battery-cap {
+      width: 2px;
+      height: 5px;
+      border-radius: 0 2px 2px 0;
+      background: rgba(255, 255, 255, 0.7);
+      margin-left: 1px;
+    }
+
+    .lock-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 72px 24px 64px;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px);
+      transition: transform 0.32s var(--ease), opacity 0.25s ease;
+    }
+
+    .lock-main-stage {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .lock-clock {
+      font-size: 64px;
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .lock-date {
+      margin-top: 8px;
+      font-size: 15px;
+      color: var(--lg-muted);
+    }
+
+    .lock-pill {
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(var(--lg-card-rgb), var(--bar-opacity));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+    }
+
+    .lock-auth-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      height: 100%;
+    }
+
+    .auth-title { font-size: 20px; font-weight: 700; text-align: center; }
+    .auth-subtitle { font-size: 13px; color: var(--lg-muted); text-align: center; }
+    .auth-cancel-btn {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .home-screen {
+      position: relative;
+      z-index: 5;
+      padding: 24px 20px 80px;
+      transition: transform 0.28s var(--ease), filter 0.28s var(--ease);
+    }
+
+    .home-screen.dimmed { filter: brightness(0.65); }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .app-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .app-tile-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: rgba(var(--lg-card-rgb), 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-tile-icon svg {
+      width: 28px;
+      height: 28px;
+      stroke: #f5f7fa;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .app-tile-label { font-size: 11px; color: var(--lg-text); }
+
+    .processes-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .process-window {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: scale(0.94);
+      pointer-events: none;
+      transition: transform 0.3s var(--ease), opacity 0.25s ease, border-radius 0.25s ease;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    .process-window.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .process-window.dragging-gesture {
+      transition: none !important;
+      pointer-events: none;
+    }
+
+    .process-window iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000000;
+    }
+
+    /* === iOS 26 APP SWITCHER === */
+    #recentsScreen {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 52px 0 42px;
+      background:
+        radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.10), transparent 65%),
+        rgba(0, 0, 0, 0.66);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate)) brightness(0.72);
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate)) brightness(0.72);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.95);
+      transition: opacity 0.24s var(--ease), transform 0.3s var(--ease);
+    }
+
+    #recentsScreen.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    #recentsList {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+      padding: 12px calc(50% - 148px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    #recentsList::-webkit-scrollbar { display: none; }
+
+    .switcher-slot {
+      flex: 0 0 296px;
+      width: 296px;
+      height: min(62vh, 500px);
+      scroll-snap-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.24s var(--ease), opacity 0.2s ease;
+    }
+
+    .switcher-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .switcher-header svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+    }
+
+    .switcher-card {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      border-radius: 36px;
+      overflow: hidden;
+      background: rgba(var(--lg-card-rgb), 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 20px 44px rgba(0, 0, 0, 0.75);
+      cursor: pointer;
+      touch-action: pan-x;
+      transition: transform 0.24s var(--ease), opacity 0.2s ease;
+    }
+
+    .switcher-card.dragging {
+      transition: none !important;
+      touch-action: none;
+    }
+
+    .switcher-card.closing {
+      transform: translate3d(0, -130%, 0) scale(0.85) !important;
+      opacity: 0 !important;
+      transition: transform 0.25s ease-in, opacity 0.2s ease !important;
+    }
+
+    .switcher-preview-box {
+      width: 100%;
+      height: 100%;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0.4) 100%);
+      pointer-events: none;
+    }
+
+    .switcher-preview-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .switcher-preview-line {
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12.5px;
+      color: var(--lg-muted);
+      margin-bottom: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .switcher-preview-meta {
+      font-size: 11px;
+      color: var(--lg-muted);
+    }
+
+    #recentsEmpty {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--lg-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    /* Home Indicator / pasek gestów */
+    .gesture-bar-zone {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 30px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .gesture-bar-indicator {
+      width: 132px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(245, 247, 250, 0.88);
+    }
+  </style>
 </head>
 <body>
   <div class="device-shell" id="deviceShell">
-    <!-- Głębokie czarne tło, tapeta oraz refleksy Liquid Glass -->
     <div class="ambient-bg" id="ambientBg">
       <img class="wallpaper-image" id="wallpaperImage" alt="" />
       <div class="glass-orb orb-a"></div>
       <div class="glass-orb orb-b"></div>
     </div>
 
-    <!-- Warstwa jasności ekranu -->
     <div class="brightness-layer" id="brightnessLayer"></div>
 
-    <!-- Pasek stanu: po lewej godzina, po prawej bateria -->
     <header class="status-bar" id="statusBar">
       <span class="status-time" id="statusTime">00:00</span>
       <div class="status-battery" id="statusBattery" aria-label="Bateria">
@@ -33,7 +461,6 @@
       </div>
     </header>
 
-    <!-- Ekran blokady -->
     <section class="lock-screen" id="lockScreen">
       <div class="lock-main-stage" id="lockMainStage">
         <div class="lock-header">
@@ -45,44 +472,27 @@
         </div>
       </div>
 
-      <!-- Ekran wpisywania wzoru / PIN-u na ekranie blokady -->
       <div class="lock-auth-stage hidden" id="lockAuthStage">
         <div class="auth-header">
           <div class="auth-title" id="lockAuthTitle">Narysuj wzór odblokowania</div>
           <div class="auth-subtitle" id="lockAuthSubtitle">Połącz co najmniej 4 punkty</div>
         </div>
-
         <div class="auth-body" id="lockAuthBody"></div>
-
         <button type="button" class="auth-cancel-btn" id="lockAuthCancel">Wróć</button>
       </div>
     </section>
 
-    <!-- Ekran główny -->
     <main class="home-screen" id="homeScreen">
       <div class="app-grid" id="appGrid"></div>
     </main>
 
-    <!-- Warstwa procesów uruchomionych aplikacji (na pełnym ekranie) -->
     <section class="processes-layer" id="processesLayer"></section>
 
-    <!-- Natywny przełącznik aplikacji (iOS 26 App Switcher) -->
-    <section class="recents-screen ios26-switcher" id="recentsScreen" aria-label="Przełącznik aplikacji">
-      <div class="switcher-backdrop-tint" id="switcherBackdropTint"></div>
-
-      <div class="recents-top">
-        <span class="recents-title">Ostatnie aplikacje</span>
-        <button type="button" class="recents-clear" id="clearAllRecents">Zamknij wszystkie</button>
-      </div>
-
-      <div class="recents-list switcher-track" id="recentsList" role="region" aria-label="Otwarte aplikacje"></div>
-
-      <div class="recents-empty switcher-empty" id="recentsEmpty">
-        <span>Brak otwartych aplikacji</span>
-      </div>
+    <section class="recents-screen" id="recentsScreen" aria-label="Przełącznik aplikacji">
+      <div class="recents-list" id="recentsList"></div>
+      <div class="recents-empty" id="recentsEmpty">Brak otwartych aplikacji</div>
     </section>
 
-    <!-- Interaktywny pasek gestów / Home Indicator na dole -->
     <div class="gesture-bar-zone" id="gestureBarZone">
       <div class="gesture-bar-indicator" id="gestureBarIndicator"></div>
     </div>
