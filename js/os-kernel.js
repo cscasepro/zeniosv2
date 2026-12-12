@@ -238,91 +238,49 @@ class SystemKernel {
 
     this.enhanceRecentsUI();
 
-    this.clearAllRecentsBtn.addEventListener("click", () => this.terminateAllProcesses());
-    this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
+    if (this.clearAllRecentsBtn) {
+      this.clearAllRecentsBtn.addEventListener("click", () => this.terminateAllProcesses());
+    }
+    if (this.lockAuthCancel) {
+      this.lockAuthCancel.addEventListener("click", () => this.hideLockAuth());
+    }
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.enhanced === "1") return;
-    this.recentsScreen.dataset.enhanced = "1";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "1") return;
+    this.recentsScreen.dataset.switcherV26 = "1";
 
-    const pullHandle = document.createElement("div");
-    pullHandle.className = "recents-pull-handle";
-    pullHandle.id = "recentsPullHandle";
-    pullHandle.innerHTML = `
-      <span class="recents-pull-bar"></span>
-      <span class="recents-pull-hint">Przesuń w dół, aby zamknąć</span>
-    `;
-    this.recentsScreen.insertBefore(pullHandle, this.recentsScreen.firstChild);
-
-    const topBar = this.recentsScreen.querySelector(".recents-top");
-    if (topBar) {
-      topBar.innerHTML = `
-        <button type="button" class="recents-floating-pill" id="openFloatingFromRecents">
-          <span>⧉</span>
-          <span>Pływające okna</span>
-        </button>
-        <span class="recents-memory-meta" id="recentsMemoryMeta">0</span>
-      `;
-
-      topBar.querySelector("#openFloatingFromRecents")?.addEventListener("click", () => {
-        const targetId = this.activeAppId || Array.from(this.processes.keys())[0];
-        if (targetId) {
-          this.closeRecents();
-          this.enableFloatingWindow(targetId);
-        }
-      });
+    if (!this.recentsScreen.querySelector(".switcher-top-spacer")) {
+      const topSpacer = document.createElement("div");
+      topSpacer.className = "switcher-top-spacer";
+      topSpacer.id = "recentsPullHandle";
+      topSpacer.innerHTML = `<span class="switcher-drag-pill"></span>`;
+      this.recentsScreen.insertBefore(topSpacer, this.recentsScreen.firstChild);
     }
 
-    const toolsBar = document.createElement("div");
-    toolsBar.className = "recents-tools-bar";
-    toolsBar.innerHTML = `
-      <button type="button" class="recents-tool-btn" data-tool="clean">
-        <span class="recents-tool-circle">🗑</span>
-        <span class="recents-tool-label">Sprzątacz</span>
-      </button>
-      <button type="button" class="recents-tool-btn" data-tool="refresh">
-        <span class="recents-tool-circle">↻</span>
-        <span class="recents-tool-label">Odśwież</span>
-      </button>
-      <button type="button" class="recents-tool-btn" data-tool="deep">
-        <span class="recents-tool-circle">✦</span>
-        <span class="recents-tool-label">Czyszczenie</span>
-      </button>
-      <button type="button" class="recents-tool-btn" data-tool="close">
-        <span class="recents-tool-circle">↓</span>
-        <span class="recents-tool-label">Zamknij</span>
-      </button>
-    `;
-
-    toolsBar.addEventListener("click", (e) => {
-      const btn = e.target.closest(".recents-tool-btn");
-      if (!btn) return;
-      const tool = btn.dataset.tool;
-      if (tool === "clean" || tool === "deep") {
-        this.terminateAllProcesses();
-      } else if (tool === "refresh") {
-        this.captureWindowSnapshots();
-        this.renderRecents();
-      } else if (tool === "close") {
-        this.closeRecents();
-      }
+    this.recentsScreen.querySelectorAll(".recents-top, .recents-tools-bar").forEach((el) => {
+      el.style.display = "none";
     });
 
-    if (this.recentsList && this.recentsList.parentElement === this.recentsScreen) {
-      this.recentsScreen.insertBefore(toolsBar, this.recentsList);
+    if (!this.recentsScreen.querySelector(".switcher-stage") && this.recentsList) {
+      const stage = document.createElement("div");
+      stage.className = "switcher-stage";
+      this.recentsList.parentElement.insertBefore(stage, this.recentsList);
+      stage.appendChild(this.recentsList);
+      if (this.recentsEmpty) {
+        stage.appendChild(this.recentsEmpty);
+      }
+    }
+
+    if (!this.recentsScreen.querySelector(".switcher-home-indicator-wrap")) {
+      const indWrap = document.createElement("div");
+      indWrap.className = "switcher-home-indicator-wrap";
+      indWrap.innerHTML = `<div class="switcher-home-indicator"></div>`;
+      this.recentsScreen.appendChild(indWrap);
     }
 
     if (this.clearAllRecentsBtn) {
-      this.clearAllRecentsBtn.classList.add("recents-clear-fab");
-      this.clearAllRecentsBtn.textContent = "×";
-      this.clearAllRecentsBtn.setAttribute("aria-label", "Zamknij wszystkie");
-      const bottomWrap = document.createElement("div");
-      bottomWrap.className = "recents-bottom-bar";
-      if (this.clearAllRecentsBtn.parentElement === this.recentsScreen) {
-        this.recentsScreen.insertBefore(bottomWrap, this.clearAllRecentsBtn);
-        bottomWrap.appendChild(this.clearAllRecentsBtn);
-      }
+      this.clearAllRecentsBtn.style.display = "none";
     }
   }
 
@@ -373,7 +331,7 @@ class SystemKernel {
             this.recentsScreen.style.transform = "";
             this.recentsScreen.style.opacity = "";
           }
-        }, 700);
+        }, 320);
       }
       deltaY = 0;
     };
@@ -390,18 +348,28 @@ class SystemKernel {
     const lines = [];
 
     try {
-      const doc = proc.element.querySelector("iframe")?.contentDocument;
+      const iframe = proc.element.querySelector("iframe");
+      const doc = iframe?.contentDocument;
       if (doc && doc.body) {
-        const activeHead = doc.querySelector("h1, h2, [data-view-title], .view-header-title, .sub-title, .page-title");
+        const activeHead = doc.querySelector(
+          "h1, h2, .big-title, .screen-title, [data-view-title], .view-header-title, .sub-title, .page-title"
+        );
         if (activeHead?.textContent?.trim()) {
           heading = activeHead.textContent.trim();
         }
-        const rows = Array.from(doc.querySelectorAll(".row-title, .about-card-title, button"));
+
+        const candidates = Array.from(
+          doc.querySelectorAll(
+            ".note-row-title, .folder-name, .row-title, .about-card-title, input[value], .editor-title, .note-body, button, p"
+          )
+        );
         const seen = new Set();
-        for (const el of rows) {
+        for (const el of candidates) {
           if (lines.length >= 4) break;
-          const text = el.textContent?.trim()?.replace(/\s+/g, " ");
-          if (!text || text.length > 48 || seen.has(text)) continue;
+          const rawVal = el.tagName === "INPUT" ? el.value : el.textContent;
+          const text = rawVal?.trim()?.replace(/\s+/g, " ");
+          if (!text || text.length < 2 || text.length > 72 || seen.has(text)) continue;
+          if (text === heading) continue;
           seen.add(text);
           lines.push(text);
         }
@@ -411,10 +379,18 @@ class SystemKernel {
     }
 
     if (lines.length === 0) {
-      lines.push(`Aktywne od ${proc.openedAt}`);
+      lines.push(proc.isFloating ? "Tryb okna pływającego" : `Aktywne od ${proc.openedAt}`);
     }
 
-    return { title: heading, lines };
+    return {
+      title: heading,
+      lines,
+      capturedAt: new Date().toLocaleTimeString("pl-PL", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: !this.settings.hour24
+      })
+    };
   }
 
   captureWindowSnapshots() {
@@ -429,14 +405,18 @@ class SystemKernel {
   bindAppMessages() {
     window.addEventListener("message", (event) => {
       const data = event.data;
-      if (!data || data.source !== "SETTINGS_APP") return;
+      if (!data) return;
 
-      if (data.type === "UPDATE_SETTINGS") {
-        this.saveSettings(data.payload);
-      } else if (data.type === "RESET_SETTINGS") {
-        this.resetSettings();
-      } else if (data.type === "REQUEST_STATE") {
-        this.broadcastToApps("INIT_STATE", this.getSystemSnapshot());
+      if (data.source === "SETTINGS_APP") {
+        if (data.type === "UPDATE_SETTINGS") {
+          this.saveSettings(data.payload);
+        } else if (data.type === "RESET_SETTINGS") {
+          this.resetSettings();
+        } else if (data.type === "REQUEST_STATE") {
+          this.broadcastToApps("INIT_STATE", this.getSystemSnapshot());
+        }
+      } else if (data.source === "NOTES_APP" && data.type === "REQUEST_HOME") {
+        this.returnHome();
       }
     });
   }
@@ -531,8 +511,10 @@ class SystemKernel {
     document.documentElement.style.setProperty("--bar-specular", String(barSpecular));
     document.documentElement.style.setProperty("--glass-blur", `${barBlur}px`);
 
-    this.shell.classList.toggle("no-blur", barBlur === 0);
-    this.shell.classList.toggle("no-animations", !this.settings.animations);
+    if (this.shell) {
+      this.shell.classList.toggle("no-blur", barBlur === 0);
+      this.shell.classList.toggle("no-animations", !this.settings.animations);
+    }
 
     if (this.lockStatusPill) {
       const secSuffix =
@@ -650,6 +632,7 @@ class SystemKernel {
   }
 
   renderHomeScreen() {
+    if (!this.appGrid || typeof APPS_REGISTRY === "undefined") return;
     this.appGrid.innerHTML = "";
     APPS_REGISTRY.forEach((app) => {
       const tile = document.createElement("div");
@@ -768,6 +751,8 @@ class SystemKernel {
     let startY = 0;
     let deltaY = 0;
     let active = false;
+
+    if (!this.lockMainStage) return;
 
     this.lockMainStage.addEventListener("pointerdown", (e) => {
       if (!this.isLocked) return;
@@ -909,7 +894,7 @@ class SystemKernel {
   }
 
   launchApp(appId) {
-    if (this.isLocked) return;
+    if (this.isLocked || typeof APPS_REGISTRY === "undefined") return;
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
@@ -988,7 +973,7 @@ class SystemKernel {
     proc.element.classList.remove("active", "floating-window");
     setTimeout(() => {
       proc.element.remove();
-    }, 700);
+    }, 280);
     this.processes.delete(appId);
 
     if (this.activeAppId === appId) {
@@ -1008,6 +993,7 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
+    this.enhanceRecentsUI();
     this.captureWindowSnapshots();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
@@ -1015,7 +1001,11 @@ class SystemKernel {
     this.recentsScreen.classList.remove("sliding-down");
     this.recentsScreen.style.transform = "";
     this.recentsScreen.style.opacity = "";
-    this.recentsScreen.classList.add("open");
+
+    requestAnimationFrame(() => {
+      this.recentsScreen.classList.add("open");
+      this.centerSwitcherOnActiveApp();
+    });
   }
 
   closeRecents() {
@@ -1028,104 +1018,182 @@ class SystemKernel {
     }
   }
 
-  renderRecents() {
-    this.recentsList.innerHTML = "";
-    const list = Array.from(this.processes.values());
-
-    const memMeta = this.recentsScreen?.querySelector("#recentsMemoryMeta");
-    if (memMeta) {
-      memMeta.textContent = `${list.length}`;
+  centerSwitcherOnActiveApp() {
+    if (!this.recentsList || !this.activeAppId) return;
+    const targetSlot = this.recentsList.querySelector(`.switcher-slot[data-app-id="${this.activeAppId}"]`);
+    if (targetSlot) {
+      targetSlot.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
     }
+    this.updateSwitcherCardFocus();
+  }
 
-    if (list.length === 0) {
-      this.recentsEmpty.style.display = "flex";
+  updateSwitcherCardFocus() {
+    if (!this.recentsList) return;
+    const listRect = this.recentsList.getBoundingClientRect();
+    const centerX = listRect.left + listRect.width / 2;
+
+    this.recentsList.querySelectorAll(".switcher-slot").forEach((slot) => {
+      const rect = slot.getBoundingClientRect();
+      const slotCenter = rect.left + rect.width / 2;
+      const dist = Math.abs(centerX - slotCenter);
+      const norm = Math.min(1, dist / Math.max(120, listRect.width * 0.55));
+      const scale = 1 - norm * 0.065;
+      const alpha = 1 - norm * 0.24;
+
+      slot.style.transform = `scale(${scale.toFixed(3)})`;
+      slot.style.opacity = String(alpha.toFixed(3));
+
+      const card = slot.querySelector(".switcher-card");
+      if (card) {
+        card.classList.toggle("active-focus", norm < 0.22);
+      }
+    });
+  }
+
+  renderRecents() {
+    this.enhanceRecentsUI();
+    this.recentsList.innerHTML = "";
+
+    const ordered = Array.from(this.processes.values()).sort((a, b) => {
+      if (a.config.id === this.activeAppId) return -1;
+      if (b.config.id === this.activeAppId) return 1;
+      return 0;
+    });
+
+    if (ordered.length === 0) {
+      if (this.recentsEmpty) {
+        this.recentsEmpty.style.display = "flex";
+        this.recentsEmpty.innerHTML = `<span>Brak ostatnio używanych aplikacji</span>`;
+      }
       return;
     }
 
-    this.recentsEmpty.style.display = "none";
+    if (this.recentsEmpty) {
+      this.recentsEmpty.style.display = "none";
+    }
 
-    list.forEach((proc) => {
+    ordered.forEach((proc) => {
       const { config } = proc;
       const snap = this.cardSnapshots.get(config.id) || this.captureSingleAppSnapshot(config.id);
 
       const slot = document.createElement("div");
-      slot.className = "recent-slot";
+      slot.className = "switcher-slot";
+      slot.dataset.appId = config.id;
+
       slot.innerHTML = `
-        <div class="recent-slot-header">
-          <span class="recent-slot-icon">${config.iconSvg || ""}</span>
-          <span class="recent-slot-name">${config.name}</span>
+        <div class="switcher-app-header">
+          <span class="switcher-app-icon">${config.iconSvg || ""}</span>
+          <span class="switcher-app-name">${config.name}</span>
         </div>
-        <div class="recent-card">
-          <div class="recent-card-top">
-            <span class="recent-badge">${proc.openedAt}</span>
-            <button type="button" class="recent-kill-btn" aria-label="Zamknij ${config.name}">×</button>
-          </div>
-          <div class="recent-preview-body">
-            <div class="recent-preview-title">${snap?.title || config.name}</div>
-            ${(snap?.lines || [])
-              .map((l) => `<div class="recent-preview-line">${l}</div>`)
-              .join("")}
+        <div class="switcher-card" role="button" tabindex="0" aria-label="Przywróć ${config.name}">
+          <button type="button" class="switcher-kill-pill" aria-label="Zamknij ${config.name}">×</button>
+          <div class="switcher-preview-surface">
+            <div class="switcher-preview-bar">
+              <span class="switcher-preview-heading">${snap?.title || config.name}</span>
+              <span class="switcher-preview-time">${snap?.capturedAt || proc.openedAt}</span>
+            </div>
+            <div class="switcher-preview-lines">
+              ${(snap?.lines || [])
+                .map((line) => `<div class="switcher-preview-block">${line}</div>`)
+                .join("")}
+            </div>
+            <div class="switcher-preview-badge-row">
+              <span>${config.name}</span>
+              <span>${proc.isFloating ? "Okno" : "Aktywna"}</span>
+            </div>
           </div>
         </div>
       `;
 
-      const card = slot.querySelector(".recent-card");
-      const killBtn = slot.querySelector(".recent-kill-btn");
-
-      card.addEventListener("click", (e) => {
-        if (e.target.closest(".recent-kill-btn")) return;
-        this.cardSnapshots.delete(config.id);
-        this.launchApp(config.id);
-      });
+      const card = slot.querySelector(".switcher-card");
+      const killBtn = slot.querySelector(".switcher-kill-pill");
 
       killBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        this.terminateProcess(config.id);
+        card.classList.add("closing");
+        setTimeout(() => this.terminateProcess(config.id), 220);
       });
 
-      let cStartY = 0;
-      let cDeltaY = 0;
-      let cDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let deltaY = 0;
+      let gesturingVertical = false;
+      let movedBeyondTap = false;
 
       card.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".recent-kill-btn")) return;
-        e.stopPropagation();
-        card.setPointerCapture(e.pointerId);
-        cDragging = true;
-        cStartY = e.clientY;
-        cDeltaY = 0;
-        card.style.transition = "none";
+        if (e.target.closest(".switcher-kill-pill")) return;
+        startX = e.clientX;
+        startY = e.clientY;
+        deltaX = 0;
+        deltaY = 0;
+        gesturingVertical = false;
+        movedBeyondTap = false;
       });
 
       card.addEventListener("pointermove", (e) => {
-        if (!cDragging) return;
-        cDeltaY = e.clientY - cStartY;
-        card.style.transform = `translateY(${cDeltaY}px)`;
-        card.style.opacity = String(Math.max(0.25, 1 - Math.abs(cDeltaY) / 170));
+        if (e.target.closest(".switcher-kill-pill")) return;
+        if (startY === 0 && startX === 0) return;
+
+        deltaX = e.clientX - startX;
+        deltaY = e.clientY - startY;
+
+        if (Math.hypot(deltaX, deltaY) > 8) {
+          movedBeyondTap = true;
+        }
+
+        if (!gesturingVertical && Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.25) {
+          gesturingVertical = true;
+          try {
+            card.setPointerCapture(e.pointerId);
+          } catch {
+            // ignoruj
+          }
+          card.classList.add("dragging");
+          this.recentsList.style.overflowX = "hidden";
+        }
+
+        if (gesturingVertical) {
+          e.preventDefault();
+          const scale = deltaY < 0 ? Math.max(0.88, 1 + deltaY / 900) : 1;
+          const opacity = Math.max(0.15, 1 - Math.abs(deltaY) / 220);
+          card.style.transform = `translate3d(0, ${deltaY}px, 0) scale(${scale.toFixed(3)})`;
+          card.style.opacity = String(opacity.toFixed(3));
+        }
       });
 
-      const finishCardDrag = () => {
-        if (!cDragging) return;
-        cDragging = false;
-        card.style.transition = "";
-        if (cDeltaY < -75) {
-          this.terminateProcess(config.id);
-        } else if (cDeltaY > 75) {
-          card.style.transform = "";
-          card.style.opacity = "";
-          this.closeRecents();
-        } else {
-          card.style.transform = "";
-          card.style.opacity = "";
+      const releaseCard = () => {
+        if (gesturingVertical) {
+          gesturingVertical = false;
+          card.classList.remove("dragging");
+          this.recentsList.style.overflowX = "auto";
+
+          if (deltaY < -82) {
+            card.classList.add("closing");
+            setTimeout(() => this.terminateProcess(config.id), 220);
+          } else {
+            card.style.transform = "";
+            card.style.opacity = "";
+          }
+        } else if (!movedBeyondTap) {
+          this.cardSnapshots.delete(config.id);
+          this.launchApp(config.id);
         }
-        cDeltaY = 0;
+
+        startX = 0;
+        startY = 0;
+        deltaX = 0;
+        deltaY = 0;
       };
 
-      card.addEventListener("pointerup", finishCardDrag);
-      card.addEventListener("pointercancel", finishCardDrag);
+      card.addEventListener("pointerup", releaseCard);
+      card.addEventListener("pointercancel", releaseCard);
 
       this.recentsList.appendChild(slot);
     });
+
+    this.recentsList.onscroll = () => this.updateSwitcherCardFocus();
+    requestAnimationFrame(() => this.updateSwitcherCardFocus());
   }
 
   initBottomBarGesture() {
@@ -1134,8 +1202,10 @@ class SystemKernel {
     let currentX = 0;
     let currentY = 0;
     let tracking = false;
-    let recentsArmed = false;
+    let switcherTriggered = false;
     let holdTimer = null;
+
+    if (!this.gestureBarZone) return;
 
     const getActiveWin = () =>
       this.activeAppId && this.processes.has(this.activeAppId)
@@ -1144,7 +1214,7 @@ class SystemKernel {
 
     const resetBar = () => {
       tracking = false;
-      recentsArmed = false;
+      switcherTriggered = false;
       clearTimeout(holdTimer);
     };
 
@@ -1158,7 +1228,7 @@ class SystemKernel {
           winEl.style.transform = "";
           winEl.style.borderRadius = "";
         }
-      }, 700);
+      }, 320);
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
@@ -1169,8 +1239,9 @@ class SystemKernel {
       } catch {
         // ignoruj
       }
+
       tracking = true;
-      recentsArmed = false;
+      switcherTriggered = false;
       startX = e.clientX;
       startY = e.clientY;
       currentX = e.clientX;
@@ -1183,14 +1254,20 @@ class SystemKernel {
       }
 
       holdTimer = setTimeout(() => {
-        if (tracking) {
-          recentsArmed = true;
+        if (!tracking || switcherTriggered) return;
+        const upward = Math.max(0, startY - currentY);
+        if (upward > 18 && this.processes.size > 0 && !this.isRecentsOpen) {
+          switcherTriggered = true;
+          this.resetWindowTransform(winEl);
+          this.homeScreen.style.transition = "";
+          this.homeScreen.style.transform = "";
+          this.openRecents();
         }
-      }, 700);
+      }, 320);
     });
 
     this.gestureBarZone.addEventListener("pointermove", (e) => {
-      if (!tracking) return;
+      if (!tracking || switcherTriggered) return;
       e.preventDefault();
       currentX = e.clientX;
       currentY = e.clientY;
@@ -1202,9 +1279,9 @@ class SystemKernel {
 
       const winEl = getActiveWin();
       if (winEl && !this.isRecentsOpen) {
-        const scale = Math.max(0.6, 1 - progress * 0.34);
-        const radius = Math.round(progress * 36);
-        const tiltDeg = Math.max(-10, Math.min(10, dx * 0.045));
+        const scale = Math.max(0.68, 1 - progress * 0.28);
+        const radius = Math.round(progress * 38);
+        const tiltDeg = Math.max(-8, Math.min(8, dx * 0.04));
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
       } else if (!this.isRecentsOpen && this.processes.size > 0) {
@@ -1216,16 +1293,20 @@ class SystemKernel {
 
     const handleRelease = () => {
       if (!tracking) return;
+      const wasTriggered = switcherTriggered;
       const totalDx = currentX - startX;
       const totalDy = currentY - startY;
       const winEl = getActiveWin();
 
+      resetBar();
       this.homeScreen.style.transition = "";
       this.homeScreen.style.transform = "";
 
+      if (wasTriggered) return;
+
       if (totalDy < -28) {
         this.resetWindowTransform(winEl);
-        if (recentsArmed && this.processes.size > 0) {
+        if (this.activeAppId && this.processes.size > 1) {
           this.openRecents();
         } else if (this.activeAppId) {
           this.returnHome();
@@ -1238,8 +1319,6 @@ class SystemKernel {
           this.closeRecents();
         }
       }
-
-      resetBar();
     };
 
     this.gestureBarZone.addEventListener("pointerup", handleRelease);
@@ -1249,6 +1328,8 @@ class SystemKernel {
   initEdgeBackGesture() {
     let edgeStartX = 0;
     let trackingEdge = false;
+
+    if (!this.shell) return;
 
     this.shell.addEventListener("pointerdown", (e) => {
       if (this.isLocked) return;
