@@ -2,6 +2,41 @@
   const SETTINGS_KEY = "glassos_settings_v1";
   const listeners = new Set();
 
+  const THEMES = {
+    dark: {
+      theme: "dark",
+      accent: "#0a84ff",
+      surfaceBg: "#050608",
+      surfaceCard: "24, 26, 33",
+      textPrimary: "#f5f7fa",
+      textMuted: "rgba(245, 247, 250, 0.64)"
+    },
+    glass: {
+      theme: "glass",
+      accent: "#5ac8fa",
+      surfaceBg: "#0b0d18",
+      surfaceCard: "42, 38, 66",
+      textPrimary: "#ffffff",
+      textMuted: "rgba(255, 255, 255, 0.72)"
+    },
+    amoled: {
+      theme: "amoled",
+      accent: "#30d158",
+      surfaceBg: "#000000",
+      surfaceCard: "14, 15, 19",
+      textPrimary: "#ffffff",
+      textMuted: "rgba(255, 255, 255, 0.62)"
+    },
+    light: {
+      theme: "light",
+      accent: "#007aff",
+      surfaceBg: "#eef1f6",
+      surfaceCard: "255, 255, 255",
+      textPrimary: "#11131a",
+      textMuted: "rgba(17, 19, 26, 0.64)"
+    }
+  };
+
   const DEFAULTS = {
     theme: "dark",
     accent: "#0a84ff",
@@ -20,10 +55,10 @@
     flashlight: false,
     textScale: 100,
     glassBlur: 24,
-    barGlassOpacity: 64,
+    barGlassOpacity: 62,
     barGlassBlur: 24,
-    barGlassSaturate: 150,
-    barGlassSpecular: 24,
+    barGlassSaturate: 155,
+    barGlassSpecular: 28,
     animations: true,
     hour24: true
   };
@@ -42,21 +77,23 @@
     if (!doc || !doc.documentElement) return;
     const root = doc.documentElement;
     const merged = { ...DEFAULTS, ...(cfg || {}) };
+    const preset = THEMES[merged.theme] || THEMES.dark;
 
-    const opacity = Math.max(0.12, Math.min(0.95, (Number(merged.barGlassOpacity) || 64) / 100));
+    const opacity = Math.max(0.12, Math.min(0.95, (Number(merged.barGlassOpacity) || 62) / 100));
     const blur = Math.max(0, Math.min(60, Number(merged.barGlassBlur ?? merged.glassBlur) || 24));
-    const sat = Math.max(80, Math.min(240, Number(merged.barGlassSaturate) || 150));
-    const spec = Math.max(0, Math.min(0.8, (Number(merged.barGlassSpecular) || 24) / 100));
+    const sat = Math.max(80, Math.min(240, Number(merged.barGlassSaturate) || 155));
+    const spec = Math.max(0, Math.min(1, (Number(merged.barGlassSpecular) || 28) / 100));
     const scale = Math.max(85, Math.min(130, Number(merged.textScale) || 100));
+    const accentColor = merged.accent || preset.accent;
 
-    if (merged.theme) {
-      root.setAttribute("data-theme", String(merged.theme));
-      root.dataset.theme = String(merged.theme);
-    }
-    if (merged.accent) {
-      root.style.setProperty("--accent", String(merged.accent));
-    }
+    root.setAttribute("data-theme", String(merged.theme || "dark"));
+    root.dataset.theme = String(merged.theme || "dark");
 
+    root.style.setProperty("--accent", accentColor);
+    root.style.setProperty("--lg-bg", preset.surfaceBg);
+    root.style.setProperty("--lg-card-rgb", preset.surfaceCard);
+    root.style.setProperty("--lg-text", preset.textPrimary);
+    root.style.setProperty("--lg-muted", preset.textMuted);
     root.style.setProperty("--bar-opacity", String(opacity));
     root.style.setProperty("--bar-blur", `${blur}px`);
     root.style.setProperty("--glass-blur", `${blur}px`);
@@ -65,9 +102,7 @@
     root.style.fontSize = `${scale}%`;
 
     if (doc.body) {
-      if (merged.theme) {
-        doc.body.setAttribute("data-theme", String(merged.theme));
-      }
+      doc.body.setAttribute("data-theme", String(merged.theme || "dark"));
       doc.body.classList.toggle("no-blur", blur === 0);
       doc.body.classList.toggle("animations-off", merged.animations === false);
     }
@@ -142,6 +177,7 @@
   window.LiquidThemeBridge = {
     key: SETTINGS_KEY,
     defaults: DEFAULTS,
+    themes: THEMES,
     getSettings: readStorage,
     applySettings,
     subscribe
