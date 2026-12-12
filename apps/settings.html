@@ -2196,10 +2196,42 @@
       header.addEventListener("pointercancel", endSlide);
     });
 
+    function applyThemeVarsToTarget(doc, settings) {
+      if (!doc || !doc.documentElement) return;
+      const activeTheme = settings.theme || "dark";
+      const barOpacityVal = Number(settings.barGlassOpacity ?? 62);
+      const barBlurVal = Number(settings.barGlassBlur ?? 24);
+      const barSatVal = Number(settings.barGlassSaturate ?? 155);
+      const barSpecVal = Number(settings.barGlassSpecular ?? 28);
+
+      const root = doc.documentElement;
+      root.setAttribute("data-theme", activeTheme);
+      if (doc.body) doc.body.setAttribute("data-theme", activeTheme);
+
+      root.style.setProperty("--bar-opacity", String(barOpacityVal / 100));
+      root.style.setProperty("--bar-blur", `${barBlurVal}px`);
+      root.style.setProperty("--bar-saturate", `${barSatVal}%`);
+      root.style.setProperty("--bar-specular", String(barSpecVal / 100));
+      if (settings.accent) {
+        root.style.setProperty("--accent", settings.accent);
+      }
+
+      if (activeTheme === "light") {
+        root.style.setProperty("--lg-bg", "#eef1f6");
+        root.style.setProperty("--lg-card-rgb", "255, 255, 255");
+        root.style.setProperty("--lg-text", "#111318");
+        root.style.setProperty("--lg-muted", "rgba(17, 19, 24, 0.62)");
+      } else {
+        root.style.setProperty("--lg-bg", "#050608");
+        root.style.setProperty("--lg-card-rgb", "24, 26, 33");
+        root.style.setProperty("--lg-text", "#f5f7fa");
+        root.style.setProperty("--lg-muted", "rgba(245, 247, 250, 0.64)");
+      }
+    }
+
     function sendSettingPatch(patch) {
       const prevSettings = latestSnapshot?.settings || {};
-      const nextSettings = { ...prevSettings, ...patch };
-      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
+      let nextSettings = { ...prevSettings, ...patch };
 
       const bridge =
         window.LiquidThemeBridge ||
@@ -2207,13 +2239,42 @@
         window.top?.LiquidThemeBridge;
 
       if (bridge && typeof bridge.applySettings === "function") {
-        bridge.applySettings(nextSettings, { broadcast: true });
+        const bridged = bridge.applySettings(nextSettings, { broadcast: true });
+        if (bridged && typeof bridged === "object") {
+          nextSettings = { ...nextSettings, ...bridged };
+        }
+      } else {
+        try {
+          localStorage.setItem("glassos_settings_v1", JSON.stringify(nextSettings));
+        } catch {}
       }
+
+      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
+      applyThemeVarsToTarget(document, nextSettings);
+
+      try {
+        if (window.parent && window.parent !== window && window.parent.document) {
+          applyThemeVarsToTarget(window.parent.document, nextSettings);
+        }
+      } catch {}
 
       renderSnapshot(latestSnapshot);
 
+      const outMsg = {
+        source: "SETTINGS_APP",
+        type: "UPDATE_SETTINGS",
+        payload: patch,
+        settings: nextSettings
+      };
+
       try {
-        window.parent.postMessage({ source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch }, "*");
+        window.parent?.postMessage(outMsg, "*");
+      } catch {}
+
+      try {
+        if (window.top && window.top !== window.parent) {
+          window.top.postMessage(outMsg, "*");
+        }
       } catch {}
     }
 
@@ -2236,12 +2297,7 @@
       const barSatVal = Number(settings.barGlassSaturate ?? 155);
       const barSpecVal = Number(settings.barGlassSpecular ?? 28);
 
-      document.documentElement.setAttribute("data-theme", activeTheme);
-      if (document.body) document.body.setAttribute("data-theme", activeTheme);
-      document.documentElement.style.setProperty("--bar-opacity", String(barOpacityVal / 100));
-      document.documentElement.style.setProperty("--bar-blur", `${barBlurVal}px`);
-      document.documentElement.style.setProperty("--bar-saturate", `${barSatVal}%`);
-      document.documentElement.style.setProperty("--bar-specular", String(barSpecVal / 100));
+      applyThemeVarsToTarget(document, settings);
 
       document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
       document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
