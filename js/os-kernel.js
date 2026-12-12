@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "2") return;
-    this.recentsScreen.dataset.switcherV26 = "2";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "3") return;
+    this.recentsScreen.dataset.switcherV26 = "3";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -273,13 +273,8 @@ class SystemKernel {
     stage.appendChild(this.recentsList);
     stage.appendChild(this.recentsEmpty);
 
-    const indWrap = document.createElement("div");
-    indWrap.className = "switcher-home-indicator-wrap";
-    indWrap.innerHTML = `<div class="switcher-home-indicator"></div>`;
-
     this.recentsScreen.appendChild(iconStrip);
     this.recentsScreen.appendChild(stage);
-    this.recentsScreen.appendChild(indWrap);
 
     this.switcherIconStrip = iconStrip;
   }
@@ -340,7 +335,7 @@ class SystemKernel {
     clone.className = "switcher-live-clone";
 
     const cardWidth = 304;
-    const cardHeight = Math.min(window.innerHeight * 0.63, 520);
+    const cardHeight = Math.min(window.innerHeight * 0.62, 510);
     const scale = Math.max(cardWidth / 390, cardHeight / 844);
     clone.style.transform = `scale(${scale.toFixed(4)})`;
 
@@ -800,7 +795,7 @@ class SystemKernel {
     }
 
     this.activeAppId = null;
-    this.homeScreen.classList.remove("dimmed");
+    if (this.homeScreen) this.homeScreen.classList.remove("dimmed");
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -817,7 +812,7 @@ class SystemKernel {
     winEl.classList.add("active");
 
     this.activeAppId = appId;
-    this.homeScreen.classList.add("dimmed");
+    if (this.homeScreen) this.homeScreen.classList.add("dimmed");
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -934,7 +929,7 @@ class SystemKernel {
     });
 
     this.activeAppId = appId;
-    this.homeScreen.classList.add("dimmed");
+    if (this.homeScreen) this.homeScreen.classList.add("dimmed");
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -949,7 +944,7 @@ class SystemKernel {
       this.resetWindowTransform(proc.element);
     }
     this.activeAppId = null;
-    this.homeScreen.classList.remove("dimmed");
+    if (this.homeScreen) this.homeScreen.classList.remove("dimmed");
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
@@ -959,12 +954,12 @@ class SystemKernel {
     proc.element.classList.remove("active", "floating-window");
     setTimeout(() => {
       proc.element.remove();
-    }, 280);
+    }, 260);
     this.processes.delete(appId);
 
     if (this.activeAppId === appId) {
       this.activeAppId = null;
-      this.homeScreen.classList.remove("dimmed");
+      if (this.homeScreen) this.homeScreen.classList.remove("dimmed");
     }
 
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
@@ -977,11 +972,30 @@ class SystemKernel {
     Array.from(this.processes.keys()).forEach((id) => this.terminateProcess(id));
   }
 
+  setBackgroundInteractionBlocked(blocked) {
+    if (this.processesLayer) {
+      this.processesLayer.style.pointerEvents = blocked ? "none" : "";
+    }
+    if (this.homeScreen) {
+      this.homeScreen.style.pointerEvents = blocked ? "none" : "";
+    }
+    this.processes.forEach((proc) => {
+      if (proc.element) {
+        proc.element.style.pointerEvents = blocked ? "none" : "";
+      }
+      const iframe = proc.element?.querySelector("iframe");
+      if (iframe) {
+        iframe.style.pointerEvents = blocked ? "none" : "";
+      }
+    });
+  }
+
   openRecents() {
     if (this.isLocked) return;
     this.enhanceRecentsUI();
     this.isRecentsOpen = true;
-    this.homeScreen.classList.add("dimmed");
+    this.setBackgroundInteractionBlocked(true);
+    if (this.homeScreen) this.homeScreen.classList.add("dimmed");
     this.renderRecents();
     this.recentsScreen.classList.remove("sliding-down");
     this.recentsScreen.style.transform = "";
@@ -998,7 +1012,8 @@ class SystemKernel {
     this.recentsScreen.classList.remove("sliding-down", "open");
     this.recentsScreen.style.transform = "";
     this.recentsScreen.style.opacity = "";
-    if (!this.activeAppId) {
+    this.setBackgroundInteractionBlocked(false);
+    if (!this.activeAppId && this.homeScreen) {
       this.homeScreen.classList.remove("dimmed");
     }
   }
@@ -1028,9 +1043,9 @@ class SystemKernel {
         closestAppId = slot.dataset.appId;
       }
 
-      const norm = Math.min(1, dist / Math.max(110, listRect.width * 0.52));
-      const scale = 1 - norm * 0.08;
-      const alpha = 1 - norm * 0.32;
+      const norm = Math.min(1, dist / Math.max(120, listRect.width * 0.55));
+      const scale = 1 - norm * 0.06;
+      const alpha = 1 - norm * 0.24;
 
       slot.style.transform = `scale(${scale.toFixed(3)})`;
       slot.style.opacity = String(alpha.toFixed(3));
@@ -1116,6 +1131,7 @@ class SystemKernel {
       card.appendChild(closeBtn);
       card.appendChild(previewEl);
 
+      // Przesuwanie poziome po liście kart działa swobodnie, a gest w górę (deltaY < -75) zamyka kartę
       let startX = 0;
       let startY = 0;
       let deltaX = 0;
@@ -1140,11 +1156,11 @@ class SystemKernel {
         deltaX = e.clientX - startX;
         deltaY = e.clientY - startY;
 
-        if (Math.hypot(deltaX, deltaY) > 8) {
+        if (Math.hypot(deltaX, deltaY) > 10) {
           movedBeyondTap = true;
         }
 
-        if (!gesturingVertical && Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.25) {
+        if (!gesturingVertical && deltaY < -14 && Math.abs(deltaY) > Math.abs(deltaX) * 1.45) {
           gesturingVertical = true;
           try {
             card.setPointerCapture(e.pointerId);
@@ -1157,9 +1173,10 @@ class SystemKernel {
 
         if (gesturingVertical) {
           e.preventDefault();
-          const scale = deltaY < 0 ? Math.max(0.86, 1 + deltaY / 850) : 1;
-          const opacity = Math.max(0.15, 1 - Math.abs(deltaY) / 210);
-          card.style.transform = `translate3d(0, ${deltaY}px, 0) scale(${scale.toFixed(3)})`;
+          const up = Math.min(0, deltaY);
+          const scale = Math.max(0.86, 1 + up / 850);
+          const opacity = Math.max(0.18, 1 + up / 210);
+          card.style.transform = `translate3d(0, ${up}px, 0) scale(${scale.toFixed(3)})`;
           card.style.opacity = String(opacity.toFixed(3));
         }
       });
@@ -1170,7 +1187,7 @@ class SystemKernel {
           card.classList.remove("dragging");
           this.recentsList.style.overflowX = "auto";
 
-          if (deltaY < -78) {
+          if (deltaY < -75) {
             card.classList.add("closing");
             setTimeout(() => this.terminateProcess(config.id), 220);
           } else {
@@ -1230,7 +1247,7 @@ class SystemKernel {
           winEl.style.transform = "";
           winEl.style.borderRadius = "";
         }
-      }, 320);
+      }, 300);
     };
 
     this.gestureBarZone.addEventListener("pointerdown", (e) => {
