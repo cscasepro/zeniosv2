@@ -18,11 +18,11 @@
     lowPower: false,
     flashlight: false,
     textScale: 100,
-    glassBlur: 24,
-    barGlassOpacity: 62,
-    barGlassBlur: 24,
-    barGlassSaturate: 155,
-    barGlassSpecular: 28,
+    glassBlur: 28,
+    barGlassOpacity: 52,
+    barGlassBlur: 28,
+    barGlassSaturate: 135,
+    barGlassSpecular: 32,
     animations: true,
     hour24: true
   };
@@ -91,18 +91,16 @@
         cursor: ns-resize;
       }
 
+      /* Mocno rozmyte tło jak w oryginale */
       .cc-backdrop {
         position: fixed;
         inset: 0;
         width: 100%;
         height: 100%;
         z-index: 220;
-        background:
-          radial-gradient(circle at 20% 16%, color-mix(in srgb, var(--accent, #0a84ff) 22%, transparent), transparent 58%),
-          radial-gradient(circle at 82% 24%, rgba(168, 128, 255, 0.14), transparent 58%),
-          rgba(8, 10, 18, calc(var(--bar-opacity, 0.62) * 0.72));
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        background: rgba(24, 26, 32, 0.56);
+        backdrop-filter: blur(26px) saturate(75%) brightness(0.78);
+        -webkit-backdrop-filter: blur(26px) saturate(75%) brightness(0.78);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.24s ease;
@@ -151,7 +149,7 @@
         margin-bottom: 16px;
       }
 
-      /* Miękki Liquid Glass bez sztywnych obrysów */
+      /* Mleczne Liquid Glass jak na oryginalnych zrzutach */
       .cc-top-btn,
       .cc-top-pill,
       .cc-card,
@@ -159,21 +157,21 @@
       .cc-focus-pill,
       .cc-slider,
       .cc-aa-pill {
-        border: 1px solid rgba(255, 255, 255, calc(0.08 + var(--bar-specular, 0.28) * 0.22));
+        border: 1px solid rgba(255, 255, 255, 0.22);
         background:
-          radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.42)), transparent 65%),
           linear-gradient(
             180deg,
-            rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.14)),
-            rgba(var(--lg-card-rgb, 42, 38, 66), var(--bar-opacity, 0.62))
+            rgba(255, 255, 255, 0.16) 0%,
+            rgba(165, 170, 180, 0.24) 55%,
+            rgba(120, 124, 134, 0.28) 100%
           );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        backdrop-filter: blur(28px) saturate(135%);
+        -webkit-backdrop-filter: blur(28px) saturate(135%);
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.55)),
-          inset 0 -1px 2px rgba(0, 0, 0, 0.22),
-          0 12px 28px rgba(4, 6, 14, 0.26);
-        color: var(--lg-text, #ffffff);
+          inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+          inset 0 -1px 0.5px rgba(255, 255, 255, 0.12),
+          0 12px 26px rgba(0, 0, 0, 0.22);
+        color: #ffffff;
       }
 
       .cc-top-btn {
@@ -219,6 +217,7 @@
         transform: scale(1.03);
       }
 
+      /* Nakładka rozwinięcia — rozmyta jak w oryginale */
       .cc-exp-overlay {
         position: fixed;
         inset: 0;
@@ -226,19 +225,20 @@
         display: none;
         align-items: center;
         justify-content: center;
-        padding: 24px 18px;
-        background: rgba(8, 10, 18, 0.42);
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        padding: 20px 24px;
+        background: rgba(34, 36, 42, 0.46);
+        backdrop-filter: blur(24px) saturate(70%) brightness(0.8);
+        -webkit-backdrop-filter: blur(24px) saturate(70%) brightness(0.8);
       }
 
       .cc-exp-overlay.open {
         display: flex;
       }
 
+      /* Rozwinięta łączność: układ 1 + (2x2) + 1 + 1 */
       .cc-conn-sheet {
         width: 100%;
-        max-width: 356px;
+        max-width: 332px;
         display: flex;
         flex-direction: column;
         gap: 12px;
@@ -246,43 +246,32 @@
 
       .cc-conn-wide-pill,
       .cc-conn-sq-tile {
-        border: 1px solid rgba(255, 255, 255, calc(0.08 + var(--bar-specular, 0.28) * 0.22));
+        border: 1px solid rgba(255, 255, 255, 0.24);
         background:
-          radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.38)), transparent 65%),
           linear-gradient(
             180deg,
-            rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.12)),
-            rgba(var(--lg-card-rgb, 38, 36, 58), calc(var(--bar-opacity, 0.62) + 0.08))
+            rgba(255, 255, 255, 0.22) 0%,
+            rgba(175, 180, 190, 0.3) 60%,
+            rgba(135, 140, 150, 0.34) 100%
           );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        backdrop-filter: blur(30px) saturate(130%);
+        -webkit-backdrop-filter: blur(30px) saturate(130%);
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.5)),
-          0 12px 26px rgba(4, 6, 14, 0.28);
-        color: var(--lg-text, #ffffff);
+          inset 0 1px 0.5px rgba(255, 255, 255, 0.48),
+          inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
+          0 14px 28px rgba(0, 0, 0, 0.24);
+        color: #ffffff;
       }
 
       .cc-conn-wide-pill {
         width: 100%;
-        border-radius: 26px;
-        padding: 13px 18px;
+        border-radius: 999px;
+        padding: 12px 18px;
         display: flex;
         align-items: center;
         gap: 14px;
         text-align: left;
         cursor: pointer;
-      }
-
-      .cc-conn-wide-pill.orange-on {
-        background: rgba(255, 159, 10, 0.9);
-        color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.35);
-      }
-
-      .cc-conn-wide-pill.green-on {
-        background: rgba(48, 209, 88, 0.9);
-        color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.35);
       }
 
       .cc-conn-two-col {
@@ -293,9 +282,9 @@
 
       .cc-conn-sq-tile {
         width: 100%;
-        min-height: 112px;
-        border-radius: 28px;
-        padding: 14px 16px;
+        height: 146px;
+        border-radius: 34px;
+        padding: 16px;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -305,8 +294,8 @@
       }
 
       .cc-conn-badge {
-        width: 36px;
-        height: 36px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
         display: inline-flex;
         align-items: center;
@@ -314,11 +303,12 @@
         background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
         font-size: 16px;
+        font-weight: 700;
         flex-shrink: 0;
       }
 
       .cc-conn-sq-tile.blue-on .cc-conn-badge {
-        background: var(--accent, #0a84ff);
+        background: #0a84ff;
         color: #ffffff;
       }
 
@@ -327,43 +317,51 @@
         color: #ffffff;
       }
 
-      .cc-conn-sq-tile.white-on .cc-conn-badge {
-        background: #ffffff;
-        color: var(--accent, #0a84ff);
+      .cc-conn-wide-pill.orange-on .cc-conn-badge {
+        background: #ff9f0a;
+        color: #ffffff;
+      }
+
+      .cc-conn-wide-pill.green-on .cc-conn-badge {
+        background: #30d158;
+        color: #ffffff;
       }
 
       .cc-conn-title {
-        font-size: 14px;
+        font-size: 15px;
         font-weight: 700;
         line-height: 1.2;
+        color: #ffffff;
       }
 
       .cc-conn-sub {
-        font-size: 12px;
-        opacity: 0.78;
-        line-height: 1.2;
-        margin-top: 2px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.78);
+        line-height: 1.25;
+        margin-top: 3px;
       }
 
+      /* Rozwinięty odtwarzacz jak na oryginale */
       .cc-media-modal {
         width: 100%;
-        max-width: 344px;
-        border-radius: 38px;
+        max-width: 332px;
+        border-radius: 40px;
         padding: 20px;
-        border: 1px solid rgba(255, 255, 255, calc(0.08 + var(--bar-specular, 0.28) * 0.22));
+        border: 1px solid rgba(255, 255, 255, 0.24);
         background:
-          radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.36)), transparent 65%),
           linear-gradient(
-            175deg,
-            rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.12)),
-            rgba(var(--lg-card-rgb, 38, 36, 54), calc(var(--bar-opacity, 0.62) + 0.14))
+            180deg,
+            rgba(255, 255, 255, 0.22) 0%,
+            rgba(170, 175, 185, 0.3) 58%,
+            rgba(130, 135, 145, 0.34) 100%
           );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 165%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 165%));
+        backdrop-filter: blur(30px) saturate(135%);
+        -webkit-backdrop-filter: blur(30px) saturate(135%);
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.5)),
-          0 22px 48px rgba(0, 0, 0, 0.42);
-        color: var(--lg-text, #ffffff);
+          inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
+          inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
+          0 22px 46px rgba(0, 0, 0, 0.32);
+        color: #ffffff;
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -373,12 +371,12 @@
         width: 100%;
         aspect-ratio: 1 / 1;
         border-radius: 26px;
-        background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #0a84ff) 32%, transparent), rgba(168, 128, 255, 0.24));
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(110, 116, 128, 0.45);
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 56px;
+        color: #ffffff;
       }
 
       .cc-modal-meta-row {
@@ -389,27 +387,29 @@
       }
 
       .cc-modal-title {
-        font-size: 17px;
+        font-size: 18px;
         font-weight: 700;
         line-height: 1.2;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        color: #ffffff;
       }
 
       .cc-modal-artist {
-        font-size: 13px;
-        opacity: 0.72;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.72);
         margin-top: 2px;
       }
 
       .cc-modal-device-btn {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.16);
-        background: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
+        font-size: 16px;
         cursor: pointer;
         flex-shrink: 0;
       }
@@ -420,9 +420,9 @@
 
       .cc-progress-bar {
         width: 100%;
-        height: 6px;
+        height: 5px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.24);
         overflow: hidden;
         cursor: pointer;
       }
@@ -437,9 +437,9 @@
       .cc-progress-times {
         display: flex;
         justify-content: space-between;
-        font-size: 11px;
-        opacity: 0.72;
-        margin-top: 5px;
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.72);
+        margin-top: 6px;
         font-variant-numeric: tabular-nums;
       }
 
@@ -447,14 +447,14 @@
         display: flex;
         align-items: center;
         justify-content: space-around;
-        padding: 2px 12px;
+        padding: 2px 10px;
       }
 
       .cc-modal-transport button {
         border: 0;
         background: transparent;
         color: #ffffff;
-        font-size: 26px;
+        font-size: 28px;
         cursor: pointer;
         padding: 4px 10px;
       }
@@ -462,9 +462,9 @@
       .cc-modal-vol-track {
         position: relative;
         width: 100%;
-        height: 22px;
+        height: 24px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.22);
         overflow: hidden;
         touch-action: none;
         cursor: ew-resize;
@@ -475,7 +475,7 @@
       .cc-modal-vol-fill {
         height: 100%;
         width: 70%;
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.95);
         pointer-events: none;
       }
 
@@ -487,19 +487,19 @@
         align-items: center;
         justify-content: space-between;
         font-size: 11px;
-        color: #11131a;
+        color: #20232a;
         pointer-events: none;
         font-weight: 700;
       }
 
       .cc-modal-output-pill {
         align-self: center;
-        padding: 7px 14px;
+        padding: 8px 16px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 600;
         cursor: pointer;
       }
@@ -519,8 +519,8 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
         display: inline-flex;
         align-items: center;
@@ -542,8 +542,8 @@
         width: 25px;
         height: 25px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
         font-size: 10.5px;
         display: inline-flex;
@@ -552,10 +552,10 @@
         cursor: pointer;
       }
 
-      .cc-big-conn.blue-on { background: var(--accent, #0a84ff); }
+      .cc-big-conn.blue-on { background: #0a84ff; }
       .cc-big-conn.orange-on { background: #ff9f0a; }
       .cc-big-conn.green-on, .cc-sub-conn.green-on { background: #30d158; color: #ffffff; }
-      .cc-sub-conn.white-on { background: #ffffff; color: var(--accent, #0a84ff); }
+      .cc-sub-conn.white-on { background: #ffffff; color: #0a84ff; }
 
       .cc-media-wrap {
         width: 100%;
@@ -576,7 +576,7 @@
         width: 42px;
         height: 42px;
         border-radius: 11px;
-        background: rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.16);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -586,7 +586,7 @@
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.16);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -626,12 +626,12 @@
       }
 
       .cc-round.active-white {
-        background: rgba(255, 255, 255, 0.95);
-        color: #11131a;
+        background: rgba(255, 255, 255, 0.94);
+        color: #1c1f26;
       }
 
       .cc-round.active-yellow {
-        background: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.94);
         color: #ff9f0a;
       }
 
@@ -648,15 +648,15 @@
       }
 
       .cc-focus-pill.active-white {
-        background: rgba(255, 255, 255, 0.95);
-        color: #11131a;
+        background: rgba(255, 255, 255, 0.94);
+        color: #1c1f26;
       }
 
       .cc-focus-icon {
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.16);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -731,13 +731,13 @@
       .cc-aa-letters {
         font-size: 21px;
         font-weight: 800;
-        color: var(--accent, #0a84ff);
+        color: #0a84ff;
       }
 
       .cc-aa-pct {
         font-size: 11px;
         font-weight: 700;
-        color: #11131a;
+        color: #1c1f26;
       }
 
       .cc-svg {
@@ -904,7 +904,7 @@
     sheetEl.querySelector("#ccExpWifiBtn")?.classList.toggle("blue-on", wifiOn);
     sheetEl.querySelector("#ccExpAirdropBtn")?.classList.toggle("blue-on", dropOn);
     sheetEl.querySelector("#ccExpCellularBtn")?.classList.toggle("green-on", cellOn);
-    sheetEl.querySelector("#ccExpBluetoothBtn")?.classList.toggle("white-on", btOn);
+    sheetEl.querySelector("#ccExpBluetoothBtn")?.classList.toggle("blue-on", btOn);
     sheetEl.querySelector("#ccExpHotspotBtn")?.classList.toggle("green-on", hotOn);
     sheetEl.querySelector("#ccExpVpnBtn")?.classList.toggle("green-on", vpnOn);
 
@@ -914,7 +914,7 @@
     };
     setStatus("#ccExpAirplaneStatus", airOn ? "Wł." : "Wył.");
     setStatus("#ccExpWifiStatus", wifiOn ? "Połączono" : "Wył.");
-    setStatus("#ccExpAirdropStatus", dropOn ? "Włączony" : "Wył.");
+    setStatus("#ccExpAirdropStatus", dropOn ? "Tylko kontakty" : "Wył.");
     setStatus("#ccExpCellularStatus", cellOn ? "5G · Aktywne" : "Wył.");
     setStatus("#ccExpBluetoothStatus", btOn ? "Włączony" : "Wył.");
     setStatus("#ccExpHotspotStatus", hotOn ? "Wł." : "Wył.");
@@ -1450,7 +1450,7 @@
         <div class="cc-slider" id="ccVolTrack" title="Głośność">
           <div class="cc-slider-fill" id="ccVolFill"></div>
           <div class="cc-slider-glyph">
-            <svg class="cc-svg" style="color:var(--accent, #0a84ff);" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            <svg class="cc-svg" style="color:#0a84ff;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
           </div>
         </div>
 
@@ -1517,7 +1517,7 @@
               <span class="cc-conn-badge">◎</span>
               <span>
                 <div class="cc-conn-title">AirDrop</div>
-                <div class="cc-conn-sub" id="ccExpAirdropStatus">Włączony</div>
+                <div class="cc-conn-sub" id="ccExpAirdropStatus">Tylko kontakty</div>
               </span>
             </button>
 
@@ -1564,7 +1564,7 @@
               <div class="cc-modal-title" id="ccModalTitle">Nie odtwarza</div>
               <div class="cc-modal-artist" id="ccModalArtist">Wstrzymano</div>
             </div>
-            <button type="button" class="cc-modal-device-btn" id="ccModalDevicesBtn" title="Urządzenia">◎</button>
+            <button type="button" class="cc-modal-device-btn" id="ccModalDevicesBtn" title="Urządzenia">👥</button>
           </div>
 
           <div class="cc-progress-wrap">
