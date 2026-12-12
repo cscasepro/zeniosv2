@@ -66,17 +66,23 @@
     <!-- Warstwa procesów uruchomionych aplikacji (na pełnym ekranie) -->
     <section class="processes-layer" id="processesLayer"></section>
 
-    <!-- Ekran ostatnich aplikacji (tylko otwarte przez użytkownika) -->
-    <section class="recents-screen" id="recentsScreen">
+    <!-- Natywny przełącznik aplikacji (iOS 26 App Switcher) -->
+    <section class="recents-screen ios26-switcher" id="recentsScreen" aria-label="Przełącznik aplikacji">
+      <div class="switcher-backdrop-tint" id="switcherBackdropTint"></div>
+
       <div class="recents-top">
         <span class="recents-title">Ostatnie aplikacje</span>
         <button type="button" class="recents-clear" id="clearAllRecents">Zamknij wszystkie</button>
       </div>
-      <div class="recents-list" id="recentsList"></div>
-      <div class="recents-empty" id="recentsEmpty">Brak otwartych aplikacji</div>
+
+      <div class="recents-list switcher-track" id="recentsList" role="region" aria-label="Otwarte aplikacje"></div>
+
+      <div class="recents-empty switcher-empty" id="recentsEmpty">
+        <span>Brak otwartych aplikacji</span>
+      </div>
     </section>
 
-    <!-- Interaktywny pasek gestów na dole -->
+    <!-- Interaktywny pasek gestów / Home Indicator na dole -->
     <div class="gesture-bar-zone" id="gestureBarZone">
       <div class="gesture-bar-indicator" id="gestureBarIndicator"></div>
     </div>
