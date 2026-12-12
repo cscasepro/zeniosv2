@@ -7,26 +7,25 @@
   <link rel="stylesheet" href="../css/liquid-theme.css" />
   <style>
     :root {
-      --lg-bg: #050608;
-      --lg-card-rgb: 24, 26, 33;
+      --lg-bg: #000000;
+      --lg-card-rgb: 22, 23, 27;
       --lg-text: #f5f7fa;
-      --lg-muted: rgba(245, 247, 250, 0.64);
-      --bar-opacity: 0.62;
+      --lg-muted: rgba(245, 247, 250, 0.56);
+      --bar-opacity: 0.72;
       --bar-blur: 24px;
-      --bar-saturate: 155%;
-      --bar-specular: 0.28;
+      --bar-saturate: 160%;
+      --bar-specular: 0.22;
 
-      --sys-bg: var(--lg-bg);
-      --sys-text: var(--lg-text);
-      --sys-text-dim: var(--lg-muted);
-      --sys-text-muted: rgba(245, 247, 250, 0.42);
-      --sys-accent: var(--accent, #0a84ff);
-      --sys-ok: #30d158;
-      --sys-warn: #ff9f0a;
-      --sys-danger: #ff453a;
-      --sys-border: rgba(255, 255, 255, calc(0.08 + var(--bar-specular) * 0.2));
-      --sys-divider: rgba(255, 255, 255, 0.08);
-      --sys-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --accent: #ffd60a;
+      --bg: var(--lg-bg);
+      --text: var(--lg-text);
+      --muted: var(--lg-muted);
+      --dim: rgba(245, 247, 250, 0.38);
+      --line: rgba(255, 255, 255, 0.11);
+      --glass: rgba(var(--lg-card-rgb), var(--bar-opacity));
+      --glass-border: rgba(255, 255, 255, calc(0.08 + var(--bar-specular) * 0.2));
+      --danger: #ff453a;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     *,
@@ -36,330 +35,117 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
     }
 
     html,
     body {
       width: 100%;
       height: 100%;
-      background: var(--sys-bg);
-      color: var(--sys-text);
+      background: var(--bg);
+      color: var(--text);
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    .glass-surface,
-    .sys-glass-surface,
-    .sys-glass-bar {
-      background:
-        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
-        linear-gradient(180deg, rgba(255, 255, 255, calc(var(--bar-specular) * 0.12)), transparent 50%),
-        rgba(var(--lg-card-rgb), var(--bar-opacity));
-      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      border: 1px solid var(--sys-border);
-      box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular) * 0.55)),
-        0 14px 32px rgba(0, 0, 0, 0.34);
+    .hidden {
+      display: none !important;
     }
 
-    .notes-app {
+    .app-shell {
       position: relative;
       width: 100%;
       height: 100%;
-      display: flex;
-      flex-direction: column;
-      background:
-        radial-gradient(120% 55% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.16)), transparent 65%),
-        var(--sys-bg);
-      padding-top: calc(44px + env(safe-area-inset-top, 0px));
-      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg);
+      overflow: hidden;
+      padding-top: calc(40px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px));
     }
 
-    .top-header {
-      padding: 8px 16px 12px;
+    .screen {
+      position: absolute;
+      inset: 0;
+      padding-top: calc(40px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      transition: transform 0.28s var(--ease), opacity 0.24s var(--ease);
+    }
+
+    .screen.off-right {
+      transform: translate3d(100%, 0, 0);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .screen.off-left {
+      transform: translate3d(-24%, 0, 0);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      min-height: 44px;
+      padding: 6px 16px 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .screen-title {
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      line-height: 1.1;
-      color: var(--sys-text);
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 7px;
       flex-shrink: 0;
     }
 
-    .round-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--sys-text);
+    .nav-btn {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
+      gap: 4px;
+      background: transparent;
+      border: 0;
+      color: var(--accent);
+      font-size: 16px;
+      font-weight: 400;
       cursor: pointer;
-      transition: transform 0.14s var(--sys-ease), background-color 0.14s var(--sys-ease), opacity 0.14s var(--sys-ease);
+      padding: 4px 2px;
     }
 
-    .round-btn:active {
-      transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .round-btn:disabled {
-      opacity: 0.25;
-      pointer-events: none;
-    }
-
-    .round-btn.active {
-      color: var(--sys-accent);
-      background: color-mix(in srgb, var(--sys-accent) 16%, transparent);
-      border-color: color-mix(in srgb, var(--sys-accent) 42%, transparent);
-    }
-
-    .round-btn svg {
-      width: 18px;
-      height: 18px;
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
       stroke: currentColor;
-      stroke-width: 1.9;
+      stroke-width: 2.2;
       fill: none;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
-    .save-badge {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(48, 209, 88, 0.28);
-      background: rgba(48, 209, 88, 0.1);
-      color: #5ee67e;
-      font-size: 12px;
-      font-weight: 600;
+    .top-actions {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: transform 0.14s var(--sys-ease);
+      gap: 14px;
     }
 
-    .save-badge:not(.saved) {
-      border-color: rgba(255, 159, 10, 0.34);
-      background: rgba(255, 159, 10, 0.12);
-      color: #ffb340;
-    }
-
-    .save-badge:active {
-      transform: scale(0.95);
-    }
-
-    .save-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--sys-ok);
-    }
-
-    .save-badge:not(.saved) .save-dot {
-      background: var(--sys-warn);
-    }
-
-    .content-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 4px 14px 104px;
-    }
-
-    .content-scroll::-webkit-scrollbar {
-      display: none;
-    }
-
-    .grouped-card {
-      border-radius: 24px;
-      overflow: hidden;
-    }
-
-    .grouped-row {
-      padding: 14px 16px;
+    .icon-action {
       background: transparent;
-    }
-
-    .grouped-row + .grouped-row {
-      border-top: 1px solid var(--sys-divider);
-    }
-
-    .title-input {
-      width: 100%;
       border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--sys-text);
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.25px;
-      line-height: 1.25;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .title-input::placeholder {
-      color: var(--sys-text-muted);
+      color: var(--accent);
+      font-size: 15px;
       font-weight: 500;
-    }
-
-    .meta-line {
-      margin-top: 7px;
-      display: flex;
-      flex-wrap: wrap;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--sys-text-dim);
-      font-variant-numeric: tabular-nums;
+      justify-content: center;
+      cursor: pointer;
+      padding: 4px;
     }
 
-    .body-row {
-      min-height: 260px;
-      padding: 16px;
-    }
-
-    .note-body {
-      min-height: 228px;
-      outline: 0;
-      font-size: 16px;
-      line-height: 1.58;
-      color: var(--sys-text);
-      word-break: break-word;
-      white-space: pre-wrap;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .note-body:empty::before {
-      content: "Zacznij pisać — notatka zapisuje się automatycznie";
-      color: var(--sys-text-muted);
+    .icon-action:disabled {
+      opacity: 0.25;
       pointer-events: none;
     }
 
-    .zoomed-span {
-      display: inline;
-      font-size: 1.42em;
-      line-height: 1.35;
-      color: #ffffff;
-      background: color-mix(in srgb, var(--sys-accent) 22%, transparent);
-      border-radius: 6px;
-      padding: 1px 5px;
-      box-decoration-break: clone;
-      -webkit-box-decoration-break: clone;
-      transition: font-size 0.18s var(--sys-ease);
-    }
-
-    .checklist-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin: 8px 0;
-    }
-
-    .checklist-box {
-      width: 19px;
-      height: 19px;
-      margin-top: 3px;
-      border-radius: 6px;
-      border: 1.5px solid var(--sys-text-dim);
-      background: transparent;
-      color: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .checklist-box.checked {
-      background: var(--sys-accent);
-      border-color: var(--sys-accent);
-    }
-
-    .checklist-text {
-      flex: 1;
-      outline: 0;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .checklist-text.done {
-      text-decoration: line-through;
-      color: var(--sys-text-dim);
-    }
-
-    .bottom-capsule {
-      position: fixed;
-      left: 14px;
-      right: 14px;
-      bottom: calc(42px + env(safe-area-inset-bottom, 0px));
-      height: 48px;
-      padding: 0 8px;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 40;
-    }
-
-    .capsule-btn {
-      flex: 1;
-      height: 36px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--sys-text-dim);
-      font-size: 12.5px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: transform 0.14s var(--sys-ease), background-color 0.14s var(--sys-ease), color 0.14s var(--sys-ease);
-    }
-
-    .capsule-btn:active {
-      transform: scale(0.95);
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .capsule-btn.active {
-      color: var(--sys-accent);
-      background: color-mix(in srgb, var(--sys-accent) 15%, transparent);
-    }
-
-    .capsule-btn svg {
-      width: 17px;
-      height: 17px;
+    .icon-action svg {
+      width: 21px;
+      height: 21px;
       stroke: currentColor;
       stroke-width: 1.85;
       fill: none;
@@ -367,405 +153,690 @@
       stroke-linejoin: round;
     }
 
-    .hold-menu {
-      position: fixed;
-      z-index: 60;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 999px;
-      transform: translate3d(-50%, -100%, 0) scale(0.94);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s var(--sys-ease), transform 0.18s var(--sys-ease);
+    .big-header {
+      padding: 2px 18px 10px;
+      flex-shrink: 0;
     }
 
-    .hold-menu.open {
-      opacity: 1;
-      transform: translate3d(-50%, -115%, 0) scale(1);
-      pointer-events: auto;
-    }
-
-    .hold-action {
-      border: 0;
-      border-radius: 999px;
-      padding: 6px 12px;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--sys-text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .hold-action.primary {
-      background: var(--sys-accent);
-      color: #ffffff;
-    }
-
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 75;
-      background: rgba(2, 3, 5, 0.76);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      display: flex;
-      flex-direction: column;
-      padding: calc(48px + env(safe-area-inset-top, 0px)) 14px calc(44px + env(safe-area-inset-bottom, 0px));
-    }
-
-    .drawer-panel {
-      flex: 1;
-      border-radius: 24px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .drawer-top {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--sys-divider);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .drawer-heading {
-      font-size: 16px;
+    .big-title {
+      font-size: 32px;
       font-weight: 700;
+      letter-spacing: -0.6px;
+      line-height: 1.1;
+      color: var(--text);
     }
 
-    .btn-add-pill {
-      height: 32px;
-      padding: 0 13px;
-      border-radius: 999px;
-      border: 0;
-      background: var(--sys-accent);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+    .sub-count {
+      margin-top: 2px;
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
-    .drawer-search-box {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--sys-divider);
-    }
-
-    .search-pill-input {
-      width: 100%;
-      height: 36px;
-      padding: 0 14px;
-      border-radius: 999px;
-      border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--sys-text);
-      font-size: 13.5px;
-      outline: none;
-    }
-
-    .search-pill-input::placeholder {
-      color: var(--sys-text-muted);
-    }
-
-    .saved-list {
+    .list-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 10px 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      padding: 0 16px 96px;
     }
 
-    .saved-row {
-      border-radius: 18px;
-      padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--sys-border);
+    .list-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .section-label {
+      padding: 14px 2px 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+    }
+
+    .folder-row {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 2px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       cursor: pointer;
-      transition: background-color 0.14s var(--sys-ease), border-color 0.14s var(--sys-ease);
+      text-align: left;
     }
 
-    .saved-row.active {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: color-mix(in srgb, var(--sys-accent) 45%, transparent);
+    .folder-row:last-child {
+      border-bottom: 0;
     }
 
-    .saved-info {
+    .folder-row:active {
+      opacity: 0.65;
+    }
+
+    .folder-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .folder-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .folder-icon svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .folder-name {
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .folder-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--dim);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .note-row {
+      width: 100%;
+      padding: 12px 2px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .note-row:last-child {
+      border-bottom: 0;
+    }
+
+    .note-row:active {
+      opacity: 0.7;
+    }
+
+    .note-row-main {
       flex: 1;
       min-width: 0;
     }
 
-    .saved-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--sys-text);
+    .note-row-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .saved-preview {
+    .note-row-sub {
       margin-top: 2px;
-      font-size: 12px;
-      color: var(--sys-text-dim);
+      font-size: 13px;
+      color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .saved-meta {
-      margin-top: 4px;
-      font-size: 11px;
-      color: var(--sys-text-muted);
+    .note-row-date {
+      color: var(--dim);
+      margin-right: 4px;
+      font-variant-numeric: tabular-nums;
     }
 
-    .saved-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .note-row-del {
+      background: transparent;
+      border: 0;
+      color: var(--dim);
+      font-size: 13px;
+      padding: 4px 6px;
+      cursor: pointer;
       flex-shrink: 0;
     }
 
-    .row-mini-btn {
-      width: 28px;
-      height: 28px;
+    .note-row-del:hover {
+      color: var(--danger);
+    }
+
+    .list-bottom-bar {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 25;
+    }
+
+    .search-pill {
+      flex: 1;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+    }
+
+    .search-pill svg {
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .search-pill input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .search-pill input::placeholder {
+      color: var(--muted);
+    }
+
+    .compose-circle {
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--sys-text-dim);
-      font-size: 12px;
-      cursor: pointer;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      color: var(--accent);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .row-mini-btn.pinned {
-      color: var(--sys-warn);
-      border-color: rgba(255, 159, 10, 0.4);
+    .compose-circle svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
-    .row-mini-btn.del {
-      color: var(--sys-danger);
+    .editor-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 18px 96px;
     }
 
-    .zoom-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 85;
-      background: rgba(2, 3, 5, 0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+    .editor-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .editor-date-center {
+      text-align: center;
+      font-size: 12px;
+      color: var(--dim);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .editor-title {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .editor-title::placeholder {
+      color: var(--dim);
+    }
+
+    .editor-body {
+      min-height: 320px;
+      outline: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .editor-body:empty::before {
+      content: "Wpisz treść notatki...";
+      color: var(--dim);
+      pointer-events: none;
+    }
+
+    .todo-line {
       display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 6px 0;
+    }
+
+    .todo-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      border-radius: 50%;
+      border: 1.5px solid var(--muted);
+      background: transparent;
+      color: #000000;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .zoom-card {
-      width: 100%;
-      max-width: 340px;
-      border-radius: 22px;
-      padding: 18px 16px 14px;
+    .todo-check.done {
+      background: var(--accent);
+      border-color: var(--accent);
     }
 
-    .zoom-label {
-      font-size: 12px;
-      color: var(--sys-text-dim);
-      margin-bottom: 10px;
-    }
-
-    .zoom-text {
-      font-size: 28px;
-      line-height: 1.3;
-      font-weight: 600;
-      color: #ffffff;
-      max-height: 250px;
-      overflow-y: auto;
-      word-break: break-word;
-      margin-bottom: 16px;
-    }
-
-    .zoom-steps {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .zoom-step {
+    .todo-text {
       flex: 1;
-      height: 36px;
-      border-radius: 12px;
-      border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--sys-text);
-      font-size: 14px;
-      font-weight: 600;
+      outline: 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .todo-text.done {
+      text-decoration: line-through;
+      color: var(--dim);
+    }
+
+    .editor-bottom-bar {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+      height: 46px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 25;
+    }
+
+    .tool-icon-btn {
+      background: transparent;
+      border: 0;
+      color: var(--accent);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
 
-    .zoom-done {
+    .tool-icon-btn.active {
+      background: rgba(255, 214, 10, 0.16);
+    }
+
+    .tool-icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .sheet-card {
       width: 100%;
-      height: 38px;
+      max-width: 420px;
+      border-radius: 22px;
+      background: rgba(24, 25, 29, 0.96);
+      border: 1px solid var(--glass-border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sheet-input {
+      width: 100%;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 15px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .sheet-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .sheet-option-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .sheet-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .sheet-btn {
+      height: 36px;
+      padding: 0 14px;
       border-radius: 12px;
       border: 0;
-      background: var(--sys-accent);
-      color: #ffffff;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .hidden {
-      display: none !important;
+    .sheet-btn.cancel {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .sheet-btn.primary {
+      background: var(--accent);
+      color: #000000;
     }
   </style>
 </head>
 <body>
-  <div class="notes-app">
-    <div class="top-header">
-      <div class="header-left">
-        <button type="button" class="round-btn" id="btnBack" aria-label="Wstecz">
-          <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+  <div class="app-shell">
+    <!-- EKRAN 1: FOLDERY -->
+    <section class="screen" id="screenFolders">
+      <div class="top-bar">
+        <button type="button" class="nav-btn" id="btnExitToSystem">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span>Wstecz</span>
         </button>
-        <h1 class="screen-title">Notatnik</h1>
-      </div>
-
-      <div class="header-right">
-        <button type="button" class="round-btn" id="btnNotesList" aria-label="Zapisane notatki">
-          <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle></svg>
-        </button>
-        <button type="button" class="save-badge saved" id="btnSaveNow" title="Zapisz teraz">
-          <span class="save-dot"></span>
-          <span id="saveStatusLabel">Zapisano</span>
-        </button>
-        <button type="button" class="round-btn" id="btnUndo" aria-label="Cofnij" disabled>
-          <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
-        </button>
-        <button type="button" class="round-btn" id="btnRedo" aria-label="Ponów" disabled>
-          <svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"></polyline><path d="M4 20v-7a4 4 0 0 1 4-4h12"></path></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="content-scroll">
-      <div class="grouped-card sys-glass-surface">
-        <div class="grouped-row">
-          <input type="text" class="title-input" id="noteTitle" placeholder="Tytuł" autocomplete="off" />
-          <div class="meta-line">
-            <span id="noteDate">—</span>
-            <span>|</span>
-            <span id="noteCharCount">0 znak</span>
-            <span>|</span>
-            <span id="autosaveDetail">Autozapis aktywny</span>
-          </div>
-        </div>
-        <div class="grouped-row body-row">
-          <div class="note-body" id="noteBody" contenteditable="true" spellcheck="false"></div>
+        <div class="top-actions">
+          <button type="button" class="icon-action" id="btnNewFolder" title="Nowy folder">
+            <svg viewBox="0 0 24 24">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              <line x1="12" y1="11" x2="12" y2="17"></line>
+              <line x1="9" y1="14" x2="15" y2="14"></line>
+            </svg>
+          </button>
         </div>
       </div>
-    </div>
 
-    <div class="hold-menu sys-glass-bar" id="holdMenu" role="menu">
-      <button type="button" class="hold-action primary" id="btnZoomInline">Powiększ tekst</button>
-      <button type="button" class="hold-action" id="btnZoomPopup">Lupa</button>
-      <button type="button" class="hold-action" id="btnResetZoom">Normalny</button>
-    </div>
-
-    <div class="bottom-capsule sys-glass-bar">
-      <button type="button" class="capsule-btn" id="toolNewNote">
-        <svg viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
-        <span>Nowa</span>
-      </button>
-      <button type="button" class="capsule-btn" id="toolPin">
-        <svg viewBox="0 0 24 24"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
-        <span>Przypnij</span>
-      </button>
-      <button type="button" class="capsule-btn" id="toolChecklist">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"></rect><polyline points="8.5 12.5 11 15 16 9.5"></polyline></svg>
-        <span>Zadania</span>
-      </button>
-      <button type="button" class="capsule-btn" id="toolTextZoom">
-        <svg viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="5"></line><line x1="12" y1="5" x2="12" y2="19"></line></svg>
-        <span>Powiększ</span>
-      </button>
-    </div>
-
-    <div class="drawer-backdrop hidden" id="notesDrawer">
-      <div class="drawer-panel sys-glass-surface">
-        <div class="drawer-top">
-          <span class="drawer-heading">Zapisane notatki</span>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button type="button" class="btn-add-pill" id="drawerNewNote">+ Nowa</button>
-            <button type="button" class="round-btn" id="drawerClose" aria-label="Zamknij">✕</button>
-          </div>
-        </div>
-        <div class="drawer-search-box">
-          <input type="text" class="search-pill-input" id="drawerSearch" placeholder="Szukaj" autocomplete="off" />
-        </div>
-        <div class="saved-list" id="notesList"></div>
+      <div class="big-header">
+        <h1 class="big-title">Foldery</h1>
       </div>
-    </div>
 
-    <div class="zoom-backdrop hidden" id="zoomModal">
-      <div class="zoom-card sys-glass-surface">
-        <div class="zoom-label">Powiększony podgląd tekstu</div>
-        <div class="zoom-text" id="zoomModalText"></div>
-        <div class="zoom-steps">
-          <button type="button" class="zoom-step" id="zoomSmaller">A-</button>
-          <button type="button" class="zoom-step" id="zoomBigger">A+</button>
+      <div class="list-scroll" id="foldersList"></div>
+
+      <div class="list-bottom-bar">
+        <div class="search-pill">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="globalSearchInput" placeholder="Szukaj" autocomplete="off" />
         </div>
-        <button type="button" class="zoom-done" id="zoomClose">Gotowe</button>
+        <button type="button" class="compose-circle" id="btnComposeFromFolders" aria-label="Nowa notatka">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- EKRAN 2: LISTA NOTATEK W FOLDERZE -->
+    <section class="screen off-right" id="screenNotesList">
+      <div class="top-bar">
+        <button type="button" class="nav-btn" id="btnBackToFolders">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span>Foldery</span>
+        </button>
+        <div class="top-actions">
+          <button type="button" class="icon-action" id="btnMoveToFolder" title="Zmień folder aktywnej">Przenieś</button>
+        </div>
+      </div>
+
+      <div class="big-header">
+        <h1 class="big-title" id="activeFolderTitle">Notatki</h1>
+        <div class="sub-count" id="activeFolderCount">0 notatek</div>
+      </div>
+
+      <div class="list-scroll" id="folderNotesList"></div>
+
+      <div class="list-bottom-bar">
+        <div class="search-pill">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="folderSearchInput" placeholder="Szukaj" autocomplete="off" />
+        </div>
+        <button type="button" class="compose-circle" id="btnComposeFromList" aria-label="Nowa notatka">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- EKRAN 3: EDYTOR NOTATKI -->
+    <section class="screen off-right" id="screenEditor">
+      <div class="top-bar">
+        <button type="button" class="nav-btn" id="btnBackToNotesList">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <span id="editorBackFolderName">Notatki</span>
+        </button>
+        <div class="top-actions">
+          <button type="button" class="icon-action" id="btnUndo" aria-label="Cofnij" disabled>
+            <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+          <button type="button" class="icon-action" id="btnRedo" aria-label="Ponów" disabled>
+            <svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"></polyline><path d="M4 20v-7a4 4 0 0 1 4-4h12"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-scroll">
+        <div class="editor-date-center" id="editorTimestamp">—</div>
+        <input type="text" class="editor-title" id="editorTitle" placeholder="Tytuł" autocomplete="off" />
+        <div class="editor-body" id="editorBody" contenteditable="true" spellcheck="false"></div>
+      </div>
+
+      <div class="editor-bottom-bar">
+        <button type="button" class="tool-icon-btn" id="btnAddChecklist" title="Lista zadań">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"></circle><line x1="11" y1="7" x2="20" y2="7"></line><circle cx="6" cy="17" r="2.5"></circle><line x1="11" y1="17" x2="20" y2="17"></line></svg>
+        </button>
+        <button type="button" class="tool-icon-btn" id="btnTogglePin" title="Przypnij">
+          <svg viewBox="0 0 24 24"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
+        </button>
+        <button type="button" class="tool-icon-btn" id="btnCycleFontSize" title="Rozmiar tekstu">
+          <svg viewBox="0 0 24 24"><path d="M4 20L10.5 4h3L20 20"></path><path d="M6.8 14h10.4"></path></svg>
+        </button>
+        <button type="button" class="tool-icon-btn" id="btnNewInEditor" title="Nowa notatka">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Arkusz: Nowy folder / Przenieś notatkę -->
+    <div class="sheet-backdrop hidden" id="sheetBackdrop">
+      <div class="sheet-card">
+        <div class="sheet-title" id="sheetTitle">Nowy folder</div>
+        <input type="text" class="sheet-input hidden" id="sheetInput" placeholder="Nazwa folderu" maxlength="40" autocomplete="off" />
+        <div class="sheet-options hidden" id="sheetOptions"></div>
+        <div class="sheet-actions">
+          <button type="button" class="sheet-btn cancel" id="sheetCancel">Anuluj</button>
+          <button type="button" class="sheet-btn primary hidden" id="sheetConfirm">Zapisz</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script src="../js/theme-bridge.js"></script>
   <script>
-    const DB_KEY = "zenios_notes_collection_v2";
-    const ACTIVE_ID_KEY = "zenios_notes_active_id_v2";
-    const LEGACY_KEY = "zenios_notes_v1";
+    const STORAGE_KEY = "zenios_notes_ios_v3";
 
-    const titleEl = document.getElementById("noteTitle");
-    const bodyEl = document.getElementById("noteBody");
-    const dateEl = document.getElementById("noteDate");
-    const countEl = document.getElementById("noteCharCount");
-    const saveBtn = document.getElementById("btnSaveNow");
-    const saveStatusLabel = document.getElementById("saveStatusLabel");
-    const autosaveDetail = document.getElementById("autosaveDetail");
-    const holdMenu = document.getElementById("holdMenu");
-    const zoomModal = document.getElementById("zoomModal");
-    const zoomModalText = document.getElementById("zoomModalText");
-    const notesDrawer = document.getElementById("notesDrawer");
-    const notesListEl = document.getElementById("notesList");
-    const drawerSearchEl = document.getElementById("drawerSearch");
+    const DEFAULT_FOLDERS = [
+      { id: "f_all", name: "Wszystkie notatki", virtual: "all" },
+      { id: "f_pinned", name: "Przypięte", virtual: "pinned" },
+      { id: "f_notes", name: "Notatki", virtual: null },
+      { id: "f_personal", name: "Osobiste", virtual: null },
+      { id: "f_ideas", name: "Pomysły", virtual: null }
+    ];
+
+    const screenFolders = document.getElementById("screenFolders");
+    const screenNotesList = document.getElementById("screenNotesList");
+    const screenEditor = document.getElementById("screenEditor");
+
+    const foldersListEl = document.getElementById("foldersList");
+    const folderNotesListEl = document.getElementById("folderNotesList");
+    const activeFolderTitleEl = document.getElementById("activeFolderTitle");
+    const activeFolderCountEl = document.getElementById("activeFolderCount");
+    const editorBackFolderNameEl = document.getElementById("editorBackFolderName");
+
+    const globalSearchInput = document.getElementById("globalSearchInput");
+    const folderSearchInput = document.getElementById("folderSearchInput");
+
+    const editorTimestampEl = document.getElementById("editorTimestamp");
+    const editorTitleEl = document.getElementById("editorTitle");
+    const editorBodyEl = document.getElementById("editorBody");
 
     const undoBtn = document.getElementById("btnUndo");
     const redoBtn = document.getElementById("btnRedo");
-    const toolTextZoom = document.getElementById("toolTextZoom");
-    const toolChecklist = document.getElementById("toolChecklist");
-    const toolPin = document.getElementById("toolPin");
+    const btnTogglePin = document.getElementById("btnTogglePin");
+    const btnCycleFontSize = document.getElementById("btnCycleFontSize");
+
+    const sheetBackdrop = document.getElementById("sheetBackdrop");
+    const sheetTitleEl = document.getElementById("sheetTitle");
+    const sheetInputEl = document.getElementById("sheetInput");
+    const sheetOptionsEl = document.getElementById("sheetOptions");
+    const sheetCancelBtn = document.getElementById("sheetCancel");
+    const sheetConfirmBtn = document.getElementById("sheetConfirm");
 
     let hour24 = true;
-    let notes = [];
+    let currentScreen = "folders";
+    let activeFolderId = "f_all";
     let activeNoteId = null;
+
+    let state = {
+      folders: [...DEFAULT_FOLDERS],
+      notes: []
+    };
+
     let historyStack = [];
     let historyIndex = -1;
-    let isApplyingState = false;
-    let savedRange = null;
-    let modalFontPx = 28;
-    let holdTimer = null;
-    let autoSaveTimer = null;
+    let isApplyingHistory = false;
+    let saveTimer = null;
 
-    function formatTimestamp(ts = Date.now()) {
+    function uid(prefix = "id") {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatDate(ts = Date.now()) {
       const d = new Date(ts);
       const day = String(d.getDate()).padStart(2, "0");
       const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -775,94 +846,308 @@
         minute: "2-digit",
         hour12: hour24 === false
       });
-      return `${day}.${month}.${year} ${time}`;
+      return `${day}/${month}/${year} ${time}`;
     }
 
-    function formatShortTime(ts = Date.now()) {
-      return new Date(ts).toLocaleTimeString("pl-PL", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: hour24 === false
-      });
-    }
-
-    function refreshTimestamps() {
-      const note = getActiveNote();
-      if (note) {
-        const stamp = formatTimestamp(note.timestamp || Date.now());
-        note.updatedAt = stamp;
-        dateEl.textContent = stamp;
-      }
-      if (!notesDrawer.classList.contains("hidden")) {
-        renderNotesDrawer();
-      }
-    }
-
-    function createEmptyNote() {
-      const ts = Date.now();
+    function createNote(folderId = "f_notes") {
+      const targetFolder =
+        folderId === "f_all" || folderId === "f_pinned" ? "f_notes" : folderId;
+      const now = Date.now();
       return {
-        id: "note_" + ts + "_" + Math.random().toString(36).slice(2, 7),
+        id: uid("note"),
+        folderId: targetFolder,
         title: "",
         html: "",
-        bodyFontSize: 16,
-        pinned: false,
-        updatedAt: formatTimestamp(ts),
-        timestamp: ts
+        fontSize: 16,
+        pinned: folderId === "f_pinned",
+        updatedAt: now
       };
     }
 
-    function setSaveBadge(state, detailText = null) {
-      if (state === "saving") {
-        saveBtn.classList.remove("saved");
-        saveStatusLabel.textContent = "Zapisywanie...";
-        autosaveDetail.textContent = detailText || "Zapisywanie zmian...";
-      } else {
-        saveBtn.classList.add("saved");
-        saveStatusLabel.textContent = "Zapisano";
-        autosaveDetail.textContent = detailText || `Autozapis · ${formatShortTime(Date.now())}`;
-      }
-    }
-
-    function persistCollection() {
+    function loadState() {
       try {
-        localStorage.setItem(DB_KEY, JSON.stringify(notes));
-        if (activeNoteId) {
-          localStorage.setItem(ACTIVE_ID_KEY, activeNoteId);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.folders) && parsed.folders.length > 0) {
+            state.folders = parsed.folders;
+          }
+          if (Array.isArray(parsed.notes)) {
+            state.notes = parsed.notes;
+          }
         }
-        setSaveBadge("saved");
-      } catch {
-        saveStatusLabel.textContent = "Błąd zapisu";
+      } catch {}
+
+      if (state.notes.length === 0) {
+        const welcome = createNote("f_notes");
+        welcome.title = "Pierwsza notatka";
+        welcome.html = "Dotknij tutaj, aby zacząć pisać lub użyj paska na dole.";
+        state.notes = [welcome];
+      }
+      activeNoteId = state.notes[0].id;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveState, 180);
+    }
+
+    function getNoteById(id) {
+      return state.notes.find((n) => n.id === id) || null;
+    }
+
+    function getFolderById(id) {
+      return state.folders.find((f) => f.id === id) || state.folders[0];
+    }
+
+    function getNotesForFolder(folderId, query = "") {
+      const q = query.trim().toLowerCase();
+      const folder = getFolderById(folderId);
+
+      return state.notes
+        .filter((n) => {
+          if (folder?.virtual === "pinned") {
+            if (!n.pinned) return false;
+          } else if (folder?.virtual !== "all") {
+            if (n.folderId !== folderId) return false;
+          }
+          if (!q) return true;
+          const temp = document.createElement("div");
+          temp.innerHTML = n.html || "";
+          const plain = (temp.textContent || "").toLowerCase();
+          return (n.title || "").toLowerCase().includes(q) || plain.includes(q);
+        })
+        .sort((a, b) => {
+          if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+    }
+
+    function setScreen(target) {
+      currentScreen = target;
+      screenFolders.classList.toggle("off-left", target !== "folders");
+      screenFolders.classList.toggle("off-right", false);
+
+      screenNotesList.classList.toggle("off-right", target === "folders");
+      screenNotesList.classList.toggle("off-left", target === "editor");
+
+      screenEditor.classList.toggle("off-right", target !== "editor");
+      screenEditor.classList.toggle("off-left", false);
+
+      if (target === "folders") {
+        renderFolders();
+      } else if (target === "notes") {
+        renderNotesList();
+      } else if (target === "editor") {
+        renderEditor();
       }
     }
 
-    function getActiveNote() {
-      return notes.find((n) => n.id === activeNoteId) || null;
+    function renderFolders() {
+      const q = (globalSearchInput.value || "").trim().toLowerCase();
+      foldersListEl.innerHTML = "";
+
+      if (q) {
+        const matches = state.notes.filter((n) => {
+          const temp = document.createElement("div");
+          temp.innerHTML = n.html || "";
+          const plain = (temp.textContent || "").toLowerCase();
+          return (n.title || "").toLowerCase().includes(q) || plain.includes(q);
+        });
+
+        const label = document.createElement("div");
+        label.className = "section-label";
+        label.textContent = `Wyniki wyszukiwania (${matches.length})`;
+        foldersListEl.appendChild(label);
+
+        if (matches.length === 0) {
+          foldersListEl.innerHTML += `<div style="padding:20px 2px;color:var(--muted);font-size:14px;">Brak pasujących notatek</div>`;
+          return;
+        }
+
+        matches.forEach((note) => {
+          foldersListEl.appendChild(buildNoteRowElement(note, false));
+        });
+        return;
+      }
+
+      const virtualFolders = state.folders.filter((f) => f.virtual);
+      const customFolders = state.folders.filter((f) => !f.virtual);
+
+      const sec1 = document.createElement("div");
+      sec1.className = "section-label";
+      sec1.textContent = "Widoki";
+      foldersListEl.appendChild(sec1);
+
+      virtualFolders.forEach((f) => {
+        const count = getNotesForFolder(f.id).length;
+        foldersListEl.appendChild(buildFolderRowElement(f, count));
+      });
+
+      const sec2 = document.createElement("div");
+      sec2.className = "section-label";
+      sec2.textContent = "Moje foldery";
+      foldersListEl.appendChild(sec2);
+
+      customFolders.forEach((f) => {
+        const count = getNotesForFolder(f.id).length;
+        foldersListEl.appendChild(buildFolderRowElement(f, count));
+      });
     }
 
-    function syncActiveNoteFromEditor(recordUndo = true) {
-      const note = getActiveNote();
+    function buildFolderRowElement(folder, count) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "folder-row";
+      btn.innerHTML = `
+        <span class="folder-left">
+          <span class="folder-icon">
+            <svg viewBox="0 0 24 24">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </span>
+          <span class="folder-name">${escapeHtml(folder.name)}</span>
+        </span>
+        <span class="folder-right">
+          <span>${count}</span>
+          <span>›</span>
+        </span>
+      `;
+      btn.addEventListener("click", () => {
+        activeFolderId = folder.id;
+        folderSearchInput.value = "";
+        setScreen("notes");
+      });
+      return btn;
+    }
+
+    function buildNoteRowElement(note, allowDelete = true) {
+      const temp = document.createElement("div");
+      temp.innerHTML = note.html || "";
+      const preview = (temp.textContent || "").replace(/\s+/g, " ").trim() || "Brak dodatkowego tekstu";
+      const dateStr = formatDate(note.updatedAt || Date.now());
+
+      const row = document.createElement("div");
+      row.className = "note-row";
+      row.innerHTML = `
+        <div class="note-row-main">
+          <div class="note-row-title">${note.pinned ? "📌 " : ""}${escapeHtml(note.title || "Nowa notatka")}</div>
+          <div class="note-row-sub"><span class="note-row-date">${escapeHtml(dateStr)}</span>${escapeHtml(preview)}</div>
+        </div>
+        ${allowDelete ? `<button type="button" class="note-row-del" title="Usuń">✕</button>` : ""}
+      `;
+
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".note-row-del")) return;
+        activeNoteId = note.id;
+        setScreen("editor");
+      });
+
+      const delBtn = row.querySelector(".note-row-del");
+      if (delBtn) {
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.notes = state.notes.filter((x) => x.id !== note.id);
+          if (state.notes.length === 0) {
+            state.notes = [createNote("f_notes")];
+          }
+          if (activeNoteId === note.id) {
+            activeNoteId = state.notes[0].id;
+          }
+          saveState();
+          renderNotesList();
+        });
+      }
+
+      return row;
+    }
+
+    function renderNotesList() {
+      const folder = getFolderById(activeFolderId);
+      const q = folderSearchInput.value || "";
+      const list = getNotesForFolder(activeFolderId, q);
+
+      activeFolderTitleEl.textContent = folder ? folder.name : "Notatki";
+      activeFolderCountEl.textContent = `${list.length} notatek`;
+      folderNotesListEl.innerHTML = "";
+
+      if (list.length === 0) {
+        folderNotesListEl.innerHTML = `<div style="padding:24px 2px;color:var(--muted);font-size:14px;">Brak notatek w tym folderze</div>`;
+        return;
+      }
+
+      list.forEach((note) => {
+        folderNotesListEl.appendChild(buildNoteRowElement(note, true));
+      });
+    }
+
+    function bindChecklistEvents() {
+      editorBodyEl.querySelectorAll(".todo-line").forEach((line) => {
+        const box = line.querySelector(".todo-check");
+        const txt = line.querySelector(".todo-text");
+        if (!box || !txt) return;
+        box.onclick = () => {
+          const done = box.classList.toggle("done");
+          box.textContent = done ? "✓" : "";
+          txt.classList.toggle("done", done);
+          syncEditorToNote(true);
+        };
+      });
+    }
+
+    function renderEditor() {
+      const note = getNoteById(activeNoteId) || state.notes[0];
+      if (!note) return;
+      activeNoteId = note.id;
+
+      const folder = getFolderById(note.folderId);
+      editorBackFolderNameEl.textContent = folder ? folder.name : "Notatki";
+
+      isApplyingHistory = true;
+      editorTitleEl.value = note.title || "";
+      editorBodyEl.innerHTML = note.html || "";
+      editorBodyEl.style.fontSize = `${note.fontSize || 16}px`;
+      editorTimestampEl.textContent = formatDate(note.updatedAt || Date.now());
+      btnTogglePin.classList.toggle("active", Boolean(note.pinned));
+
+      historyStack = [{
+        title: note.title || "",
+        html: note.html || "",
+        fontSize: note.fontSize || 16
+      }];
+      historyIndex = 0;
+      undoBtn.disabled = true;
+      redoBtn.disabled = true;
+
+      bindChecklistEvents();
+      isApplyingHistory = false;
+    }
+
+    function syncEditorToNote(recordUndo = true) {
+      const note = getNoteById(activeNoteId);
       if (!note) return;
 
-      const ts = Date.now();
-      const nowStr = formatTimestamp(ts);
-      note.title = titleEl.value;
-      note.html = bodyEl.innerHTML;
-      note.bodyFontSize = parseFloat(bodyEl.style.fontSize) || 16;
-      note.updatedAt = nowStr;
-      note.timestamp = ts;
+      const now = Date.now();
+      note.title = editorTitleEl.value;
+      note.html = editorBodyEl.innerHTML;
+      note.fontSize = parseFloat(editorBodyEl.style.fontSize) || 16;
+      note.updatedAt = now;
+      editorTimestampEl.textContent = formatDate(now);
 
-      dateEl.textContent = nowStr;
-      updateCharCount();
-      updatePinButtonUI();
-
-      if (recordUndo && !isApplyingState) {
+      if (recordUndo && !isApplyingHistory) {
         const last = historyStack[historyIndex];
-        if (!last || last.title !== note.title || last.html !== note.html || last.bodyFontSize !== note.bodyFontSize) {
+        if (!last || last.title !== note.title || last.html !== note.html || last.fontSize !== note.fontSize) {
           historyStack = historyStack.slice(0, historyIndex + 1);
           historyStack.push({
             title: note.title,
             html: note.html,
-            bodyFontSize: note.bodyFontSize
+            fontSize: note.fontSize
           });
           historyIndex = historyStack.length - 1;
           undoBtn.disabled = historyIndex <= 0;
@@ -870,461 +1155,179 @@
         }
       }
 
-      setSaveBadge("saving");
-      clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(() => {
-        persistCollection();
-      }, 220);
+      scheduleSave();
     }
 
-    function flushSaveNow() {
-      clearTimeout(autoSaveTimer);
-      const note = getActiveNote();
-      if (note) {
-        const ts = Date.now();
-        note.title = titleEl.value;
-        note.html = bodyEl.innerHTML;
-        note.bodyFontSize = parseFloat(bodyEl.style.fontSize) || 16;
-        note.updatedAt = formatTimestamp(ts);
-        note.timestamp = ts;
-        dateEl.textContent = note.updatedAt;
-      }
-      persistCollection();
-    }
-
-    function rebindChecklistHandlers() {
-      bodyEl.querySelectorAll(".checklist-item").forEach((item) => {
-        const box = item.querySelector(".checklist-box");
-        const text = item.querySelector(".checklist-text");
-        if (!box || !text) return;
-        box.onclick = () => {
-          const checked = box.classList.toggle("checked");
-          box.textContent = checked ? "✓" : "";
-          text.classList.toggle("done", checked);
-          syncActiveNoteFromEditor(true);
-        };
-      });
-    }
-
-    function loadNoteIntoEditor(noteId) {
-      const note = notes.find((n) => n.id === noteId) || notes[0];
-      if (!note) return;
-
-      activeNoteId = note.id;
-      isApplyingState = true;
-      titleEl.value = note.title || "";
-      bodyEl.innerHTML = note.html || "";
-      bodyEl.style.fontSize = `${note.bodyFontSize || 16}px`;
-      dateEl.textContent = formatTimestamp(note.timestamp || Date.now());
-
-      historyStack = [{
-        title: note.title || "",
-        html: note.html || "",
-        bodyFontSize: note.bodyFontSize || 16
-      }];
-      historyIndex = 0;
-      undoBtn.disabled = true;
-      redoBtn.disabled = true;
-
-      rebindChecklistHandlers();
-      updateCharCount();
-      updatePinButtonUI();
-      persistCollection();
-      isApplyingState = false;
-    }
-
-    function updatePinButtonUI() {
-      const note = getActiveNote();
-      toolPin.classList.toggle("active", Boolean(note?.pinned));
-    }
-
-    function updateCharCount() {
-      const titleLen = titleEl.value.length;
-      const bodyText = (bodyEl.innerText || "").replace(/\n/g, "");
-      countEl.textContent = `${titleLen + bodyText.length} znak`;
-    }
-
-    function applyHistoryAt(idx) {
+    function applyHistory(idx) {
       if (idx < 0 || idx >= historyStack.length) return;
       const snap = historyStack[idx];
-      isApplyingState = true;
+      isApplyingHistory = true;
       historyIndex = idx;
-      titleEl.value = snap.title;
-      bodyEl.innerHTML = snap.html;
-      bodyEl.style.fontSize = `${snap.bodyFontSize || 16}px`;
-      rebindChecklistHandlers();
-      updateCharCount();
+      editorTitleEl.value = snap.title;
+      editorBodyEl.innerHTML = snap.html;
+      editorBodyEl.style.fontSize = `${snap.fontSize || 16}px`;
       undoBtn.disabled = historyIndex <= 0;
       redoBtn.disabled = historyIndex >= historyStack.length - 1;
-      isApplyingState = false;
-      syncActiveNoteFromEditor(false);
-      flushSaveNow();
+      bindChecklistEvents();
+      isApplyingHistory = false;
+      syncEditorToNote(false);
+      saveState();
     }
 
-    function loadInitialCollection() {
-      try {
-        const raw = localStorage.getItem(DB_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            notes = parsed;
-            const savedActive = localStorage.getItem(ACTIVE_ID_KEY);
-            activeNoteId = notes.some((n) => n.id === savedActive) ? savedActive : notes[0].id;
-            loadNoteIntoEditor(activeNoteId);
-            return;
-          }
-        }
-      } catch {}
-
-      try {
-        const legacyRaw = localStorage.getItem(LEGACY_KEY);
-        if (legacyRaw) {
-          const legacy = JSON.parse(legacyRaw);
-          if (legacy && (legacy.title || legacy.html)) {
-            const first = createEmptyNote();
-            first.title = legacy.title || "";
-            first.html = legacy.html || "";
-            first.updatedAt = legacy.updatedAt || formatTimestamp(Date.now());
-            notes = [first];
-            activeNoteId = first.id;
-            loadNoteIntoEditor(first.id);
-            return;
-          }
-        }
-      } catch {}
-
-      const initial = createEmptyNote();
-      notes = [initial];
-      activeNoteId = initial.id;
-      loadNoteIntoEditor(initial.id);
+    function startNewNote(inFolderId = activeFolderId) {
+      const fresh = createNote(inFolderId);
+      state.notes.unshift(fresh);
+      activeNoteId = fresh.id;
+      saveState();
+      setScreen("editor");
+      setTimeout(() => editorTitleEl.focus(), 60);
     }
 
-    function captureSelectionIfInsideBody() {
-      const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0) return false;
-      const range = sel.getRangeAt(0);
-      if (bodyEl.contains(range.commonAncestorContainer)) {
-        savedRange = range.cloneRange();
-        return true;
-      }
-      return false;
+    function openNewFolderSheet() {
+      sheetTitleEl.textContent = "Nowy folder";
+      sheetInputEl.value = "";
+      sheetInputEl.classList.remove("hidden");
+      sheetOptionsEl.classList.add("hidden");
+      sheetConfirmBtn.classList.remove("hidden");
+      sheetBackdrop.classList.remove("hidden");
+      sheetInputEl.focus();
+
+      sheetConfirmBtn.onclick = () => {
+        const name = sheetInputEl.value.trim();
+        if (!name) return;
+        state.folders.push({ id: uid("f"), name, virtual: null });
+        saveState();
+        closeSheet();
+        renderFolders();
+      };
     }
 
-    function showHoldMenuAt(clientX, clientY) {
-      holdMenu.style.left = `${Math.max(114, Math.min(window.innerWidth - 114, clientX))}px`;
-      holdMenu.style.top = `${Math.max(76, clientY)}px`;
-      holdMenu.classList.add("open");
-    }
-
-    function hideHoldMenu() {
-      holdMenu.classList.remove("open");
-    }
-
-    function getTargetTextForZoom() {
-      if (savedRange && !savedRange.collapsed) {
-        return savedRange.toString().trim();
-      }
-      const sel = window.getSelection();
-      if (sel && !sel.isCollapsed && bodyEl.contains(sel.anchorNode)) {
-        return sel.toString().trim();
-      }
-      return (bodyEl.innerText || "").trim() || titleEl.value.trim();
-    }
-
-    function zoomSelectedInline() {
-      const hasRange = captureSelectionIfInsideBody() && savedRange && !savedRange.collapsed;
-      if (hasRange) {
-        const parentZoom = savedRange.commonAncestorContainer.nodeType === 1
-          ? savedRange.commonAncestorContainer.closest(".zoomed-span")
-          : savedRange.commonAncestorContainer.parentElement?.closest(".zoomed-span");
-
-        if (parentZoom) {
-          const currentSize = parseFloat(getComputedStyle(parentZoom).fontSize) || 23;
-          parentZoom.style.fontSize = `${Math.min(46, Math.round(currentSize * 1.25))}px`;
-        } else {
-          const span = document.createElement("span");
-          span.className = "zoomed-span";
-          try {
-            savedRange.surroundContents(span);
-          } catch {
-            const frag = savedRange.extractContents();
-            span.appendChild(frag);
-            savedRange.insertNode(span);
-          }
-        }
-        hideHoldMenu();
-        syncActiveNoteFromEditor(true);
-        return;
-      }
-
-      const currentBodySize = parseFloat(getComputedStyle(bodyEl).fontSize) || 16;
-      const nextSize = currentBodySize >= 26 ? 16 : Math.min(30, Math.round(currentBodySize * 1.25));
-      bodyEl.style.fontSize = `${nextSize}px`;
-      hideHoldMenu();
-      syncActiveNoteFromEditor(true);
-    }
-
-    function resetTextZoom() {
-      bodyEl.style.fontSize = "16px";
-      bodyEl.querySelectorAll(".zoomed-span").forEach((span) => {
-        const parent = span.parentNode;
-        while (span.firstChild) {
-          parent.insertBefore(span.firstChild, span);
-        }
-        parent.removeChild(span);
-      });
-      bodyEl.normalize();
-      hideHoldMenu();
-      syncActiveNoteFromEditor(true);
-    }
-
-    function openZoomModal() {
-      const text = getTargetTextForZoom();
-      if (!text) return;
-      modalFontPx = 28;
-      zoomModalText.textContent = text;
-      zoomModalText.style.fontSize = `${modalFontPx}px`;
-      hideHoldMenu();
-      zoomModal.classList.remove("hidden");
-    }
-
-    bodyEl.addEventListener("pointerdown", (e) => {
-      clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => {
-        captureSelectionIfInsideBody();
-        showHoldMenuAt(e.clientX, e.clientY);
-      }, 400);
-    });
-
-    bodyEl.addEventListener("pointermove", () => {
-      clearTimeout(holdTimer);
-    });
-
-    bodyEl.addEventListener("pointerup", () => {
-      clearTimeout(holdTimer);
-      const sel = window.getSelection();
-      if (sel && !sel.isCollapsed && bodyEl.contains(sel.anchorNode)) {
-        savedRange = sel.getRangeAt(0).cloneRange();
-        const rect = savedRange.getBoundingClientRect();
-        if (rect && rect.width > 0) {
-          showHoldMenuAt(rect.left + rect.width / 2, rect.top);
-        }
-      }
-    });
-
-    document.addEventListener("pointerdown", (e) => {
-      if (!e.target.closest("#holdMenu") && !e.target.closest("#noteBody") && !e.target.closest("#toolTextZoom")) {
-        hideHoldMenu();
-      }
-    });
-
-    document.getElementById("btnZoomInline").addEventListener("click", zoomSelectedInline);
-    document.getElementById("btnZoomPopup").addEventListener("click", openZoomModal);
-    document.getElementById("btnResetZoom").addEventListener("click", resetTextZoom);
-
-    toolTextZoom.addEventListener("click", () => {
-      captureSelectionIfInsideBody();
-      zoomSelectedInline();
-    });
-
-    document.getElementById("zoomSmaller").addEventListener("click", () => {
-      modalFontPx = Math.max(18, modalFontPx - 4);
-      zoomModalText.style.fontSize = `${modalFontPx}px`;
-    });
-
-    document.getElementById("zoomBigger").addEventListener("click", () => {
-      modalFontPx = Math.min(48, modalFontPx + 4);
-      zoomModalText.style.fontSize = `${modalFontPx}px`;
-    });
-
-    document.getElementById("zoomClose").addEventListener("click", () => {
-      zoomModal.classList.add("hidden");
-    });
-
-    toolChecklist.addEventListener("click", () => {
-      const item = document.createElement("div");
-      item.className = "checklist-item";
-
-      const box = document.createElement("button");
-      box.type = "button";
-      box.className = "checklist-box";
-      box.setAttribute("aria-label", "Zaznacz zadanie");
-
-      const text = document.createElement("span");
-      text.className = "checklist-text";
-      text.contentEditable = "true";
-      text.textContent = "Nowe zadanie";
-
-      item.appendChild(box);
-      item.appendChild(text);
-      bodyEl.appendChild(item);
-      rebindChecklistHandlers();
-      syncActiveNoteFromEditor(true);
-    });
-
-    toolPin.addEventListener("click", () => {
-      const note = getActiveNote();
+    function openMoveFolderSheet() {
+      const note = getNoteById(activeNoteId);
       if (!note) return;
-      note.pinned = !note.pinned;
-      updatePinButtonUI();
-      persistCollection();
-    });
+      const targets = state.folders.filter((f) => !f.virtual);
 
-    function createAndOpenNewNote() {
-      flushSaveNow();
-      const fresh = createEmptyNote();
-      notes.unshift(fresh);
-      loadNoteIntoEditor(fresh.id);
-      notesDrawer.classList.add("hidden");
-      titleEl.focus();
+      sheetTitleEl.textContent = "Przenieś notatkę do folderu";
+      sheetInputEl.classList.add("hidden");
+      sheetConfirmBtn.classList.add("hidden");
+      sheetOptionsEl.classList.remove("hidden");
+      sheetOptionsEl.innerHTML = "";
+
+      targets.forEach((f) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sheet-option-btn";
+        b.textContent = `${f.name}${note.folderId === f.id ? " ✓" : ""}`;
+        b.onclick = () => {
+          note.folderId = f.id;
+          note.updatedAt = Date.now();
+          saveState();
+          closeSheet();
+          renderNotesList();
+          renderEditor();
+        };
+        sheetOptionsEl.appendChild(b);
+      });
+
+      sheetBackdrop.classList.remove("hidden");
     }
 
-    document.getElementById("toolNewNote").addEventListener("click", createAndOpenNewNote);
-    document.getElementById("drawerNewNote").addEventListener("click", createAndOpenNewNote);
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function closeSheet() {
+      sheetBackdrop.classList.add("hidden");
+      sheetConfirmBtn.onclick = null;
     }
 
-    function renderNotesDrawer() {
-      const q = (drawerSearchEl.value || "").trim().toLowerCase();
-      const sorted = [...notes].sort((a, b) => {
-        if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
-        return (b.timestamp || 0) - (a.timestamp || 0);
-      });
-
-      const filtered = q
-        ? sorted.filter((n) => {
-            const temp = document.createElement("div");
-            temp.innerHTML = n.html || "";
-            const plain = (temp.textContent || "").toLowerCase();
-            return (n.title || "").toLowerCase().includes(q) || plain.includes(q);
-          })
-        : sorted;
-
-      if (filtered.length === 0) {
-        notesListEl.innerHTML = `<div style="padding:28px 12px;text-align:center;color:var(--sys-text-dim);font-size:13px;">Brak zapisanych notatek</div>`;
-        return;
-      }
-
-      notesListEl.innerHTML = filtered.map((n) => {
-        const temp = document.createElement("div");
-        temp.innerHTML = n.html || "";
-        const plain = (temp.textContent || "").replace(/\s+/g, " ").trim();
-        const isCurrent = n.id === activeNoteId;
-        const stamp = formatTimestamp(n.timestamp || Date.now());
-        return `
-          <div class="saved-row ${isCurrent ? "active" : ""}" data-id="${n.id}">
-            <div class="saved-info">
-              <div class="saved-title">${n.pinned ? "📌 " : ""}${escapeHtml(n.title || "Bez tytułu")}</div>
-              <div class="saved-preview">${escapeHtml(plain || "Pusta notatka")}</div>
-              <div class="saved-meta">${escapeHtml(stamp)}</div>
-            </div>
-            <div class="saved-actions">
-              <button type="button" class="row-mini-btn ${n.pinned ? "pinned" : ""}" data-pin="${n.id}" title="Przypnij">📌</button>
-              <button type="button" class="row-mini-btn del" data-del="${n.id}" title="Usuń">✕</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      notesListEl.querySelectorAll(".saved-row").forEach((el) => {
-        el.addEventListener("click", (e) => {
-          if (e.target.closest("[data-pin], [data-del]")) return;
-          flushSaveNow();
-          loadNoteIntoEditor(el.dataset.id);
-          notesDrawer.classList.add("hidden");
-        });
-      });
-
-      notesListEl.querySelectorAll("[data-pin]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const target = notes.find((x) => x.id === btn.dataset.pin);
-          if (!target) return;
-          target.pinned = !target.pinned;
-          persistCollection();
-          if (target.id === activeNoteId) updatePinButtonUI();
-          renderNotesDrawer();
-        });
-      });
-
-      notesListEl.querySelectorAll("[data-del]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const id = btn.dataset.del;
-          notes = notes.filter((x) => x.id !== id);
-          if (notes.length === 0) {
-            notes = [createEmptyNote()];
-          }
-          if (activeNoteId === id) {
-            loadNoteIntoEditor(notes[0].id);
-          } else {
-            persistCollection();
-          }
-          renderNotesDrawer();
-        });
-      });
-    }
-
-    document.getElementById("btnNotesList").addEventListener("click", () => {
-      flushSaveNow();
-      drawerSearchEl.value = "";
-      renderNotesDrawer();
-      notesDrawer.classList.remove("hidden");
+    document.getElementById("btnExitToSystem").addEventListener("click", () => {
+      saveState();
+      window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
     });
 
-    document.getElementById("drawerClose").addEventListener("click", () => {
-      notesDrawer.classList.add("hidden");
-    });
+    document.getElementById("btnNewFolder").addEventListener("click", openNewFolderSheet);
+    document.getElementById("btnComposeFromFolders").addEventListener("click", () => startNewNote("f_notes"));
+    globalSearchInput.addEventListener("input", renderFolders);
 
-    drawerSearchEl.addEventListener("input", renderNotesDrawer);
+    document.getElementById("btnBackToFolders").addEventListener("click", () => setScreen("folders"));
+    document.getElementById("btnMoveToFolder").addEventListener("click", openMoveFolderSheet);
+    document.getElementById("btnComposeFromList").addEventListener("click", () => startNewNote(activeFolderId));
+    folderSearchInput.addEventListener("input", renderNotesList);
+
+    document.getElementById("btnBackToNotesList").addEventListener("click", () => {
+      saveState();
+      setScreen("notes");
+    });
 
     undoBtn.addEventListener("click", () => {
-      if (historyIndex > 0) applyHistoryAt(historyIndex - 1);
+      if (historyIndex > 0) applyHistory(historyIndex - 1);
     });
 
     redoBtn.addEventListener("click", () => {
-      if (historyIndex < historyStack.length - 1) applyHistoryAt(historyIndex + 1);
+      if (historyIndex < historyStack.length - 1) applyHistory(historyIndex + 1);
     });
 
-    saveBtn.addEventListener("click", () => {
-      flushSaveNow();
-      setSaveBadge("saved", `Zapisano ręcznie · ${formatShortTime(Date.now())}`);
+    document.getElementById("btnAddChecklist").addEventListener("click", () => {
+      const line = document.createElement("div");
+      line.className = "todo-line";
+      line.innerHTML = `
+        <button type="button" class="todo-check" aria-label="Zadanie"></button>
+        <span class="todo-text" contenteditable="true">Nowe zadanie</span>
+      `;
+      editorBodyEl.appendChild(line);
+      bindChecklistEvents();
+      syncEditorToNote(true);
     });
 
-    document.getElementById("btnBack").addEventListener("click", () => {
-      flushSaveNow();
-      window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
+    btnTogglePin.addEventListener("click", () => {
+      const note = getNoteById(activeNoteId);
+      if (!note) return;
+      note.pinned = !note.pinned;
+      btnTogglePin.classList.toggle("active", note.pinned);
+      note.updatedAt = Date.now();
+      saveState();
+    });
+
+    btnCycleFontSize.addEventListener("click", () => {
+      const current = parseFloat(getComputedStyle(editorBodyEl).fontSize) || 16;
+      const next = current >= 24 ? 16 : current + 4;
+      editorBodyEl.style.fontSize = `${next}px`;
+      btnCycleFontSize.classList.toggle("active", next > 16);
+      syncEditorToNote(true);
+    });
+
+    document.getElementById("btnNewInEditor").addEventListener("click", () => {
+      const note = getNoteById(activeNoteId);
+      startNewNote(note ? note.folderId : "f_notes");
+    });
+
+    editorTitleEl.addEventListener("input", () => syncEditorToNote(true));
+    editorBodyEl.addEventListener("input", () => syncEditorToNote(true));
+
+    sheetCancelBtn.addEventListener("click", closeSheet);
+    sheetBackdrop.addEventListener("click", (e) => {
+      if (e.target === sheetBackdrop) closeSheet();
     });
 
     window.addEventListener("message", (event) => {
       const msg = event.data;
-      if (!msg || typeof msg !== "object") return;
-      if (msg.source === "GLASS_OS") {
-        if (msg.type === "BACK_GESTURE") {
-          if (!zoomModal.classList.contains("hidden")) {
-            zoomModal.classList.add("hidden");
-          } else if (!notesDrawer.classList.contains("hidden")) {
-            notesDrawer.classList.add("hidden");
-          } else {
-            flushSaveNow();
-            window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
-          }
-        } else if (msg.type === "INIT_STATE" || msg.type === "SETTINGS_UPDATED") {
-          const s = msg.payload?.settings || msg.settings;
-          if (s && typeof s.hour24 === "boolean") {
-            hour24 = s.hour24;
-            refreshTimestamps();
-          }
-        } else if (msg.type === "RESET_VIEW") {
-          notesDrawer.classList.add("hidden");
-          zoomModal.classList.add("hidden");
-          hideHoldMenu();
+      if (!msg || msg.source !== "GLASS_OS") return;
+      if (msg.type === "BACK_GESTURE") {
+        if (!sheetBackdrop.classList.contains("hidden")) {
+          closeSheet();
+        } else if (currentScreen === "editor") {
+          saveState();
+          setScreen("notes");
+        } else if (currentScreen === "notes") {
+          setScreen("folders");
+        } else {
+          saveState();
+          window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
+        }
+      } else if (msg.type === "INIT_STATE" || msg.type === "SETTINGS_UPDATED") {
+        const s = msg.payload?.settings || msg.settings;
+        if (s && typeof s.hour24 === "boolean") {
+          hour24 = s.hour24;
+          if (currentScreen === "folders") renderFolders();
+          if (currentScreen === "notes") renderNotesList();
+          if (currentScreen === "editor") renderEditor();
         }
       }
     });
@@ -1332,21 +1335,18 @@
     if (window.LiquidThemeBridge) {
       window.LiquidThemeBridge.onChange((s) => {
         hour24 = s.hour24 !== false;
-        refreshTimestamps();
+        if (currentScreen === "folders") renderFolders();
+        if (currentScreen === "notes") renderNotesList();
+        if (currentScreen === "editor") renderEditor();
       });
     }
 
-    titleEl.addEventListener("input", () => syncActiveNoteFromEditor(true));
-    bodyEl.addEventListener("input", () => syncActiveNoteFromEditor(true));
+    window.addEventListener("blur", saveState);
+    window.addEventListener("pagehide", saveState);
+    window.addEventListener("beforeunload", saveState);
 
-    window.addEventListener("blur", flushSaveNow);
-    window.addEventListener("pagehide", flushSaveNow);
-    window.addEventListener("beforeunload", flushSaveNow);
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) flushSaveNow();
-    });
-
-    loadInitialCollection();
+    loadState();
+    setScreen("folders");
   </script>
 </body>
 </html>
