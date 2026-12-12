@@ -199,7 +199,7 @@ class SystemKernel {
     this.initEdgeBackGesture();
     this.initRecentsSlideDownGesture();
 
-    if (!this.isLocked) {
+    if (!this.isLocked && this.lockScreen) {
       this.lockScreen.classList.add("hidden");
     }
   }
@@ -247,67 +247,59 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "1") return;
-    this.recentsScreen.dataset.switcherV26 = "1";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "2") return;
+    this.recentsScreen.dataset.switcherV26 = "2";
 
-    if (!this.recentsScreen.querySelector(".switcher-top-spacer")) {
-      const topSpacer = document.createElement("div");
-      topSpacer.className = "switcher-top-spacer";
-      topSpacer.id = "recentsPullHandle";
-      topSpacer.innerHTML = `<span class="switcher-drag-pill"></span>`;
-      this.recentsScreen.insertBefore(topSpacer, this.recentsScreen.firstChild);
+    this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
+
+    const iconStrip = document.createElement("div");
+    iconStrip.className = "switcher-icon-strip";
+    iconStrip.id = "switcherIconStrip";
+
+    const stage = document.createElement("div");
+    stage.className = "switcher-stage";
+
+    if (!this.recentsList) {
+      this.recentsList = document.createElement("div");
+      this.recentsList.id = "recentsList";
+      this.recentsList.className = "recents-list switcher-track";
+    }
+    if (!this.recentsEmpty) {
+      this.recentsEmpty = document.createElement("div");
+      this.recentsEmpty.id = "recentsEmpty";
+      this.recentsEmpty.className = "recents-empty switcher-empty";
     }
 
-    this.recentsScreen.querySelectorAll(".recents-top, .recents-tools-bar").forEach((el) => {
-      el.style.display = "none";
-    });
+    stage.appendChild(this.recentsList);
+    stage.appendChild(this.recentsEmpty);
 
-    if (!this.recentsScreen.querySelector(".switcher-stage") && this.recentsList) {
-      const stage = document.createElement("div");
-      stage.className = "switcher-stage";
-      this.recentsList.parentElement.insertBefore(stage, this.recentsList);
-      stage.appendChild(this.recentsList);
-      if (this.recentsEmpty) {
-        stage.appendChild(this.recentsEmpty);
-      }
-    }
+    const indWrap = document.createElement("div");
+    indWrap.className = "switcher-home-indicator-wrap";
+    indWrap.innerHTML = `<div class="switcher-home-indicator"></div>`;
 
-    if (!this.recentsScreen.querySelector(".switcher-home-indicator-wrap")) {
-      const indWrap = document.createElement("div");
-      indWrap.className = "switcher-home-indicator-wrap";
-      indWrap.innerHTML = `<div class="switcher-home-indicator"></div>`;
-      this.recentsScreen.appendChild(indWrap);
-    }
+    this.recentsScreen.appendChild(iconStrip);
+    this.recentsScreen.appendChild(stage);
+    this.recentsScreen.appendChild(indWrap);
 
-    if (this.clearAllRecentsBtn) {
-      this.clearAllRecentsBtn.style.display = "none";
-    }
+    this.switcherIconStrip = iconStrip;
   }
 
   initRecentsSlideDownGesture() {
-    const handle = this.recentsScreen?.querySelector("#recentsPullHandle");
-    if (!handle || !this.recentsScreen) return;
-
+    if (!this.recentsScreen) return;
     let startY = 0;
     let deltaY = 0;
     let dragging = false;
 
-    handle.addEventListener("pointerdown", (e) => {
+    this.recentsScreen.addEventListener("pointerdown", (e) => {
       if (!this.isRecentsOpen) return;
-      e.preventDefault();
-      e.stopPropagation();
-      try {
-        handle.setPointerCapture(e.pointerId);
-      } catch {
-        // ignoruj
-      }
-      dragging = true;
+      if (e.target.closest(".switcher-card, .switcher-strip-item")) return;
       startY = e.clientY;
       deltaY = 0;
+      dragging = true;
       this.recentsScreen.classList.add("sliding-down");
     });
 
-    handle.addEventListener("pointermove", (e) => {
+    this.recentsScreen.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       deltaY = Math.max(0, e.clientY - startY);
       const opacity = Math.max(0.25, 1 - deltaY / 260);
@@ -319,7 +311,7 @@ class SystemKernel {
       if (!dragging) return;
       dragging = false;
       this.recentsScreen.classList.remove("sliding-down");
-      if (deltaY > 75) {
+      if (deltaY > 85) {
         this.recentsScreen.style.transform = "";
         this.recentsScreen.style.opacity = "";
         this.closeRecents();
@@ -331,76 +323,69 @@ class SystemKernel {
             this.recentsScreen.style.transform = "";
             this.recentsScreen.style.opacity = "";
           }
-        }, 320);
+        }, 300);
       }
       deltaY = 0;
     };
 
-    handle.addEventListener("pointerup", finishSlide);
-    handle.addEventListener("pointercancel", finishSlide);
+    this.recentsScreen.addEventListener("pointerup", finishSlide);
+    this.recentsScreen.addEventListener("pointercancel", finishSlide);
   }
 
-  captureSingleAppSnapshot(appId) {
-    const proc = this.processes.get(appId);
-    if (!proc) return null;
+  buildLivePreviewElement(proc) {
+    const viewport = document.createElement("div");
+    viewport.className = "switcher-live-viewport";
 
-    let heading = proc.config.name;
-    const lines = [];
+    const clone = document.createElement("div");
+    clone.className = "switcher-live-clone";
 
+    const cardWidth = 304;
+    const cardHeight = Math.min(window.innerHeight * 0.63, 520);
+    const scale = Math.max(cardWidth / 390, cardHeight / 844);
+    clone.style.transform = `scale(${scale.toFixed(4)})`;
+
+    let clonedContent = false;
     try {
       const iframe = proc.element.querySelector("iframe");
       const doc = iframe?.contentDocument;
       if (doc && doc.body) {
-        const activeHead = doc.querySelector(
-          "h1, h2, .big-title, .screen-title, [data-view-title], .view-header-title, .sub-title, .page-title"
-        );
-        if (activeHead?.textContent?.trim()) {
-          heading = activeHead.textContent.trim();
-        }
-
-        const candidates = Array.from(
-          doc.querySelectorAll(
-            ".note-row-title, .folder-name, .row-title, .about-card-title, input[value], .editor-title, .note-body, button, p"
-          )
-        );
-        const seen = new Set();
-        for (const el of candidates) {
-          if (lines.length >= 4) break;
-          const rawVal = el.tagName === "INPUT" ? el.value : el.textContent;
-          const text = rawVal?.trim()?.replace(/\s+/g, " ");
-          if (!text || text.length < 2 || text.length > 72 || seen.has(text)) continue;
-          if (text === heading) continue;
-          seen.add(text);
-          lines.push(text);
-        }
+        const cloneStyles = Array.from(doc.querySelectorAll("style"))
+          .map((s) => `<style>${s.textContent}</style>`)
+          .join("");
+        const bodyClone = doc.body.cloneNode(true);
+        bodyClone.querySelectorAll("script").forEach((s) => s.remove());
+        clone.innerHTML = `${cloneStyles}<div style="position:relative;width:390px;height:844px;overflow:hidden;background:#000;">${bodyClone.innerHTML}</div>`;
+        clonedContent = true;
       }
     } catch {
-      // ignoruj
+      clonedContent = false;
     }
 
-    if (lines.length === 0) {
-      lines.push(proc.isFloating ? "Tryb okna pływającego" : `Aktywne od ${proc.openedAt}`);
+    if (!clonedContent) {
+      clone.innerHTML = `
+        <div style="width:390px;height:844px;padding:64px 24px 32px;background:linear-gradient(180deg,#12141a 0%,#030406 100%);display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:${proc.config.accent || "#0a84ff"};">${proc.config.iconSvg || ""}</span>
+            <span style="font-size:28px;font-weight:700;letter-spacing:-0.5px;">${proc.config.name}</span>
+          </div>
+          <div style="font-size:14px;color:rgba(245,247,250,0.55);">Sesja uruchomiona o ${proc.openedAt}</div>
+        </div>
+      `;
     }
 
-    return {
-      title: heading,
-      lines,
-      capturedAt: new Date().toLocaleTimeString("pl-PL", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: !this.settings.hour24
-      })
-    };
+    const sheen = document.createElement("div");
+    sheen.className = "switcher-glass-sheen";
+
+    viewport.appendChild(clone);
+    viewport.appendChild(sheen);
+    return viewport;
   }
 
-  captureWindowSnapshots() {
-    this.processes.forEach((_, appId) => {
-      const snap = this.captureSingleAppSnapshot(appId);
-      if (snap) {
-        this.cardSnapshots.set(appId, snap);
-      }
-    });
+  captureSingleAppSnapshot() {
+    return null;
   }
+
+  captureWindowSnapshots() {}
 
   bindAppMessages() {
     window.addEventListener("message", (event) => {
@@ -510,6 +495,11 @@ class SystemKernel {
     document.documentElement.style.setProperty("--bar-saturate", `${barSaturate}%`);
     document.documentElement.style.setProperty("--bar-specular", String(barSpecular));
     document.documentElement.style.setProperty("--glass-blur", `${barBlur}px`);
+
+    document.documentElement.style.setProperty("--sys-bar-opacity", String(barOpacity));
+    document.documentElement.style.setProperty("--sys-bar-blur", `${barBlur}px`);
+    document.documentElement.style.setProperty("--sys-bar-saturate", `${barSaturate}%`);
+    document.documentElement.style.setProperty("--sys-bar-specular", String(barSpecular));
 
     if (this.shell) {
       this.shell.classList.toggle("no-blur", barBlur === 0);
@@ -795,7 +785,6 @@ class SystemKernel {
   enableFloatingWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    this.cardSnapshots.delete(appId);
 
     const winEl = proc.element;
     proc.isFloating = true;
@@ -818,7 +807,6 @@ class SystemKernel {
   restoreFullscreenWindow(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    this.cardSnapshots.delete(appId);
 
     const winEl = proc.element;
     proc.isFloating = false;
@@ -898,7 +886,6 @@ class SystemKernel {
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
-    this.cardSnapshots.delete(appId);
     this.closeRecents();
 
     if (this.activeAppId && this.processes.has(this.activeAppId)) {
@@ -969,7 +956,6 @@ class SystemKernel {
   terminateProcess(appId) {
     const proc = this.processes.get(appId);
     if (!proc) return;
-    this.cardSnapshots.delete(appId);
     proc.element.classList.remove("active", "floating-window");
     setTimeout(() => {
       proc.element.remove();
@@ -994,7 +980,6 @@ class SystemKernel {
   openRecents() {
     if (this.isLocked) return;
     this.enhanceRecentsUI();
-    this.captureWindowSnapshots();
     this.isRecentsOpen = true;
     this.homeScreen.classList.add("dimmed");
     this.renderRecents();
@@ -1031,28 +1016,40 @@ class SystemKernel {
     if (!this.recentsList) return;
     const listRect = this.recentsList.getBoundingClientRect();
     const centerX = listRect.left + listRect.width / 2;
+    let closestAppId = null;
+    let closestDist = Infinity;
 
     this.recentsList.querySelectorAll(".switcher-slot").forEach((slot) => {
       const rect = slot.getBoundingClientRect();
       const slotCenter = rect.left + rect.width / 2;
       const dist = Math.abs(centerX - slotCenter);
-      const norm = Math.min(1, dist / Math.max(120, listRect.width * 0.55));
-      const scale = 1 - norm * 0.065;
-      const alpha = 1 - norm * 0.24;
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestAppId = slot.dataset.appId;
+      }
+
+      const norm = Math.min(1, dist / Math.max(110, listRect.width * 0.52));
+      const scale = 1 - norm * 0.08;
+      const alpha = 1 - norm * 0.32;
 
       slot.style.transform = `scale(${scale.toFixed(3)})`;
       slot.style.opacity = String(alpha.toFixed(3));
-
-      const card = slot.querySelector(".switcher-card");
-      if (card) {
-        card.classList.toggle("active-focus", norm < 0.22);
-      }
     });
+
+    if (this.switcherIconStrip && closestAppId) {
+      this.switcherIconStrip.querySelectorAll(".switcher-strip-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.appId === closestAppId);
+      });
+    }
   }
 
   renderRecents() {
     this.enhanceRecentsUI();
+    if (!this.recentsList) return;
     this.recentsList.innerHTML = "";
+    if (this.switcherIconStrip) {
+      this.switcherIconStrip.innerHTML = "";
+    }
 
     const ordered = Array.from(this.processes.values()).sort((a, b) => {
       if (a.config.id === this.activeAppId) return -1;
@@ -1063,7 +1060,7 @@ class SystemKernel {
     if (ordered.length === 0) {
       if (this.recentsEmpty) {
         this.recentsEmpty.style.display = "flex";
-        this.recentsEmpty.innerHTML = `<span>Brak ostatnio używanych aplikacji</span>`;
+        this.recentsEmpty.innerHTML = `<span>Brak otwartych aplikacji</span>`;
       }
       return;
     }
@@ -1074,45 +1071,50 @@ class SystemKernel {
 
     ordered.forEach((proc) => {
       const { config } = proc;
-      const snap = this.cardSnapshots.get(config.id) || this.captureSingleAppSnapshot(config.id);
+
+      if (this.switcherIconStrip) {
+        const stripBtn = document.createElement("button");
+        stripBtn.type = "button";
+        stripBtn.className = `switcher-strip-item${config.id === this.activeAppId ? " active" : ""}`;
+        stripBtn.dataset.appId = config.id;
+        stripBtn.innerHTML = `
+          <span class="switcher-strip-badge" style="color:${config.accent || "#f5f7fa"}">${config.iconSvg || ""}</span>
+          <span class="switcher-strip-label">${config.name}</span>
+        `;
+        stripBtn.addEventListener("click", () => {
+          const targetSlot = this.recentsList.querySelector(`.switcher-slot[data-app-id="${config.id}"]`);
+          if (targetSlot) {
+            targetSlot.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        });
+        this.switcherIconStrip.appendChild(stripBtn);
+      }
 
       const slot = document.createElement("div");
       slot.className = "switcher-slot";
       slot.dataset.appId = config.id;
 
-      slot.innerHTML = `
-        <div class="switcher-app-header">
-          <span class="switcher-app-icon">${config.iconSvg || ""}</span>
-          <span class="switcher-app-name">${config.name}</span>
-        </div>
-        <div class="switcher-card" role="button" tabindex="0" aria-label="Przywróć ${config.name}">
-          <button type="button" class="switcher-kill-pill" aria-label="Zamknij ${config.name}">×</button>
-          <div class="switcher-preview-surface">
-            <div class="switcher-preview-bar">
-              <span class="switcher-preview-heading">${snap?.title || config.name}</span>
-              <span class="switcher-preview-time">${snap?.capturedAt || proc.openedAt}</span>
-            </div>
-            <div class="switcher-preview-lines">
-              ${(snap?.lines || [])
-                .map((line) => `<div class="switcher-preview-block">${line}</div>`)
-                .join("")}
-            </div>
-            <div class="switcher-preview-badge-row">
-              <span>${config.name}</span>
-              <span>${proc.isFloating ? "Okno" : "Aktywna"}</span>
-            </div>
-          </div>
-        </div>
-      `;
+      const card = document.createElement("div");
+      card.className = "switcher-card";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("aria-label", `Przywróć ${config.name}`);
 
-      const card = slot.querySelector(".switcher-card");
-      const killBtn = slot.querySelector(".switcher-kill-pill");
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "switcher-close-btn";
+      closeBtn.setAttribute("aria-label", `Zamknij ${config.name}`);
+      closeBtn.textContent = "×";
 
-      killBtn.addEventListener("click", (e) => {
+      closeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         card.classList.add("closing");
         setTimeout(() => this.terminateProcess(config.id), 220);
       });
+
+      const previewEl = this.buildLivePreviewElement(proc);
+      card.appendChild(closeBtn);
+      card.appendChild(previewEl);
 
       let startX = 0;
       let startY = 0;
@@ -1122,7 +1124,7 @@ class SystemKernel {
       let movedBeyondTap = false;
 
       card.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".switcher-kill-pill")) return;
+        if (e.target.closest(".switcher-close-btn")) return;
         startX = e.clientX;
         startY = e.clientY;
         deltaX = 0;
@@ -1132,7 +1134,7 @@ class SystemKernel {
       });
 
       card.addEventListener("pointermove", (e) => {
-        if (e.target.closest(".switcher-kill-pill")) return;
+        if (e.target.closest(".switcher-close-btn")) return;
         if (startY === 0 && startX === 0) return;
 
         deltaX = e.clientX - startX;
@@ -1155,8 +1157,8 @@ class SystemKernel {
 
         if (gesturingVertical) {
           e.preventDefault();
-          const scale = deltaY < 0 ? Math.max(0.88, 1 + deltaY / 900) : 1;
-          const opacity = Math.max(0.15, 1 - Math.abs(deltaY) / 220);
+          const scale = deltaY < 0 ? Math.max(0.86, 1 + deltaY / 850) : 1;
+          const opacity = Math.max(0.15, 1 - Math.abs(deltaY) / 210);
           card.style.transform = `translate3d(0, ${deltaY}px, 0) scale(${scale.toFixed(3)})`;
           card.style.opacity = String(opacity.toFixed(3));
         }
@@ -1168,7 +1170,7 @@ class SystemKernel {
           card.classList.remove("dragging");
           this.recentsList.style.overflowX = "auto";
 
-          if (deltaY < -82) {
+          if (deltaY < -78) {
             card.classList.add("closing");
             setTimeout(() => this.terminateProcess(config.id), 220);
           } else {
@@ -1176,7 +1178,6 @@ class SystemKernel {
             card.style.opacity = "";
           }
         } else if (!movedBeyondTap) {
-          this.cardSnapshots.delete(config.id);
           this.launchApp(config.id);
         }
 
@@ -1189,6 +1190,7 @@ class SystemKernel {
       card.addEventListener("pointerup", releaseCard);
       card.addEventListener("pointercancel", releaseCard);
 
+      slot.appendChild(card);
       this.recentsList.appendChild(slot);
     });
 
@@ -1259,8 +1261,10 @@ class SystemKernel {
         if (upward > 18 && this.processes.size > 0 && !this.isRecentsOpen) {
           switcherTriggered = true;
           this.resetWindowTransform(winEl);
-          this.homeScreen.style.transition = "";
-          this.homeScreen.style.transform = "";
+          if (this.homeScreen) {
+            this.homeScreen.style.transition = "";
+            this.homeScreen.style.transform = "";
+          }
           this.openRecents();
         }
       }, 320);
@@ -1284,7 +1288,7 @@ class SystemKernel {
         const tiltDeg = Math.max(-8, Math.min(8, dx * 0.04));
         winEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
         winEl.style.borderRadius = `${radius}px`;
-      } else if (!this.isRecentsOpen && this.processes.size > 0) {
+      } else if (!this.isRecentsOpen && this.processes.size > 0 && this.homeScreen) {
         const homeScale = Math.max(0.92, 1 - progress * 0.06);
         this.homeScreen.style.transition = "none";
         this.homeScreen.style.transform = `scale(${homeScale.toFixed(3)}) translateY(${Math.round(-progress * 10)}px)`;
@@ -1299,8 +1303,10 @@ class SystemKernel {
       const winEl = getActiveWin();
 
       resetBar();
-      this.homeScreen.style.transition = "";
-      this.homeScreen.style.transform = "";
+      if (this.homeScreen) {
+        this.homeScreen.style.transition = "";
+        this.homeScreen.style.transform = "";
+      }
 
       if (wasTriggered) return;
 
