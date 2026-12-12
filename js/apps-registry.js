@@ -3,6 +3,7 @@ const APPS_REGISTRY = [
     id: "settings",
     name: "Ustawienia",
     entry: "apps/settings.html",
+    accent: "#0a84ff",
     iconSvg: `
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="3"></circle>
@@ -14,6 +15,7 @@ const APPS_REGISTRY = [
     id: "notes",
     name: "Notatnik",
     entry: "apps/notes.html",
+    accent: "#ffd60a",
     iconSvg: `
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
