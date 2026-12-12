@@ -2,6 +2,8 @@
   const SETTINGS_KEY = "glassos_settings_v1";
 
   const DEFAULTS = {
+    theme: "dark",
+    accent: "#0a84ff",
     brightness: 100,
     volume: 70,
     wifi: true,
@@ -82,8 +84,8 @@
         position: absolute;
         top: 0;
         right: 0;
-        width: 56%;
-        height: calc(60px + env(safe-area-inset-top, 0px));
+        width: 58%;
+        height: calc(62px + env(safe-area-inset-top, 0px));
         z-index: 210;
         touch-action: none;
         cursor: ns-resize;
@@ -96,11 +98,11 @@
         height: 100%;
         z-index: 220;
         background:
-          radial-gradient(circle at 22% 18%, rgba(168, 128, 255, 0.22), transparent 55%),
-          radial-gradient(circle at 82% 28%, rgba(112, 165, 255, 0.16), transparent 55%),
-          rgba(10, 10, 18, 0.52);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
+          radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--accent, #0a84ff) 24%, transparent), transparent 55%),
+          radial-gradient(circle at 82% 28%, rgba(168, 128, 255, 0.16), transparent 55%),
+          rgba(10, 10, 18, calc(var(--bar-opacity, 0.64) * 0.85));
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.22s ease;
@@ -159,13 +161,13 @@
         border: 1px solid rgba(255, 255, 255, 0.28);
         background: linear-gradient(
           165deg,
-          rgba(255, 255, 255, 0.24),
-          rgba(150, 125, 210, 0.14)
+          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.06)),
+          rgba(42, 38, 64, var(--bar-opacity, 0.64))
         );
-        backdrop-filter: blur(24px) saturate(168%);
-        -webkit-backdrop-filter: blur(24px) saturate(168%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 10px 24px rgba(8, 6, 18, 0.3);
-        color: #ffffff;
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 168%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 168%));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.16)), 0 10px 24px rgba(8, 6, 18, 0.3);
+        color: var(--text-primary, #ffffff);
       }
 
       .cc-top-btn {
@@ -220,15 +222,14 @@
         justify-content: center;
         padding: 24px 18px;
         background: rgba(10, 10, 18, 0.48);
-        backdrop-filter: blur(20px) saturate(150%);
-        -webkit-backdrop-filter: blur(20px) saturate(150%);
+        backdrop-filter: blur(var(--bar-blur, 20px)) saturate(var(--bar-saturate, 150%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 20px)) saturate(var(--bar-saturate, 150%));
       }
 
       .cc-exp-overlay.open {
         display: flex;
       }
 
-      /* Rozwinięta lewa karta: Łączność (ogólny układ w stylu pierwszego wzorca) */
       .cc-conn-sheet {
         width: 100%;
         max-width: 356px;
@@ -242,10 +243,14 @@
         border-radius: 26px;
         padding: 13px 18px;
         border: 1px solid rgba(255, 255, 255, 0.28);
-        background: rgba(255, 255, 255, 0.16);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        color: #ffffff;
+        background: linear-gradient(
+          165deg,
+          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.05)),
+          rgba(38, 36, 58, var(--bar-opacity, 0.68))
+        );
+        backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
+        color: var(--text-primary, #ffffff);
         display: flex;
         align-items: center;
         gap: 14px;
@@ -277,10 +282,14 @@
         border-radius: 28px;
         padding: 14px 16px;
         border: 1px solid rgba(255, 255, 255, 0.28);
-        background: rgba(255, 255, 255, 0.16);
-        backdrop-filter: blur(22px) saturate(160%);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        color: #ffffff;
+        background: linear-gradient(
+          165deg,
+          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.05)),
+          rgba(38, 36, 58, var(--bar-opacity, 0.68))
+        );
+        backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
+        color: var(--text-primary, #ffffff);
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -303,7 +312,7 @@
       }
 
       .cc-conn-sq-tile.blue-on .cc-conn-badge {
-        background: #0a84ff;
+        background: var(--accent, #0a84ff);
         color: #ffffff;
       }
 
@@ -314,7 +323,7 @@
 
       .cc-conn-sq-tile.white-on .cc-conn-badge {
         background: #ffffff;
-        color: #0a84ff;
+        color: var(--accent, #0a84ff);
       }
 
       .cc-conn-title {
@@ -330,7 +339,6 @@
         margin-top: 2px;
       }
 
-      /* Rozwinięta prawa karta: Odtwarzacz (ogólny układ w stylu drugiego wzorca) */
       .cc-media-modal {
         width: 100%;
         max-width: 344px;
@@ -339,13 +347,13 @@
         border: 1px solid rgba(255, 255, 255, 0.26);
         background: linear-gradient(
           170deg,
-          rgba(255, 255, 255, 0.22),
-          rgba(42, 38, 56, 0.72)
+          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.04)),
+          rgba(38, 36, 54, calc(var(--bar-opacity, 0.64) + 0.16))
         );
-        backdrop-filter: blur(28px) saturate(170%);
-        -webkit-backdrop-filter: blur(28px) saturate(170%);
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 170%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 170%));
         box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
-        color: #ffffff;
+        color: var(--text-primary, #ffffff);
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -355,7 +363,7 @@
         width: 100%;
         aspect-ratio: 1 / 1;
         border-radius: 26px;
-        background: linear-gradient(135deg, rgba(168, 128, 255, 0.35), rgba(64, 132, 255, 0.28));
+        background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #0a84ff) 38%, transparent), rgba(168, 128, 255, 0.28));
         border: 1px solid rgba(255, 255, 255, 0.22);
         display: flex;
         align-items: center;
@@ -534,10 +542,10 @@
         cursor: pointer;
       }
 
-      .cc-big-conn.blue-on { background: #0a84ff; }
+      .cc-big-conn.blue-on { background: var(--accent, #0a84ff); }
       .cc-big-conn.orange-on { background: #ff9f0a; }
       .cc-big-conn.green-on, .cc-sub-conn.green-on { background: #30d158; color: #ffffff; }
-      .cc-sub-conn.white-on { background: #ffffff; color: #0a84ff; }
+      .cc-sub-conn.white-on { background: #ffffff; color: var(--accent, #0a84ff); }
 
       .cc-media-wrap {
         width: 100%;
@@ -713,7 +721,7 @@
       .cc-aa-letters {
         font-size: 21px;
         font-weight: 800;
-        color: #0a84ff;
+        color: var(--accent, #0a84ff);
       }
 
       .cc-aa-pct {
@@ -731,11 +739,32 @@
         stroke-linecap: round;
         stroke-linejoin: round;
       }
+
+      .no-blur .cc-backdrop,
+      .no-blur .cc-sheet,
+      .no-blur .cc-exp-overlay,
+      .no-blur .cc-top-btn,
+      .no-blur .cc-top-pill,
+      .no-blur .cc-card,
+      .no-blur .cc-round,
+      .no-blur .cc-focus-pill,
+      .no-blur .cc-slider,
+      .no-blur .cc-aa-pill,
+      .no-blur .cc-conn-wide-pill,
+      .no-blur .cc-conn-sq-tile,
+      .no-blur .cc-media-modal {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
     `;
   }
 
   function readSavedState() {
     try {
+      if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.getSettings === "function") {
+        state = { ...DEFAULTS, ...window.LiquidThemeBridge.getSettings() };
+        return;
+      }
       const raw = localStorage.getItem(SETTINGS_KEY);
       if (raw) {
         state = { ...DEFAULTS, ...JSON.parse(raw) };
@@ -752,13 +781,14 @@
   }
 
   function writeSavedState(broadcast = true) {
+    if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.applySettings === "function") {
+      state = window.LiquidThemeBridge.applySettings(state, { broadcast });
+      return;
+    }
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(state));
     } catch {}
     applyBrightnessLayer();
-    if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.applySettings === "function") {
-      window.LiquidThemeBridge.applySettings(state);
-    }
     if (broadcast) {
       const msg = {
         source: "GLASS_OS",
@@ -775,6 +805,13 @@
   function applyVisualEffects() {
     const scale = Math.max(85, Math.min(130, Number(state.textScale) || 100));
     document.documentElement.style.fontSize = `${scale}%`;
+
+    if (state.theme) {
+      document.documentElement.setAttribute("data-theme", String(state.theme));
+      if (document.body) {
+        document.body.setAttribute("data-theme", String(state.theme));
+      }
+    }
 
     if (!flashlightOverlay) {
       flashlightOverlay = document.createElement("div");
@@ -1114,8 +1151,17 @@
       tab: goToWallpaper ? "wallpaper" : undefined
     };
     try { window.postMessage(msg, "*"); } catch {}
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*");
+    } catch {}
 
     clickSettingsApp(document);
+    try {
+      if (window.parent && window.parent !== window && window.parent.document) {
+        clickSettingsApp(window.parent.document);
+      }
+    } catch {}
+
     document.querySelectorAll("iframe").forEach((frame) => {
       try {
         frame.contentWindow?.postMessage(msg, "*");
@@ -1162,7 +1208,6 @@
       sheetCurrentY = e.clientY;
       const deltaY = sheetCurrentY - sheetStartY;
 
-      // Jeśli jesteśmy na samej górze panelu i ciągniemy w górę — zamykamy przesunięciem
       if (sheetStartScrollTop <= 1 && deltaY < -8) {
         setOpen(true, deltaY);
       }
@@ -1378,7 +1423,7 @@
         <div class="cc-slider" id="ccVolTrack" title="Głośność">
           <div class="cc-slider-fill" id="ccVolFill"></div>
           <div class="cc-slider-glyph">
-            <svg class="cc-svg" style="color:#0a84ff;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            <svg class="cc-svg" style="color:var(--accent, #0a84ff);" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
           </div>
         </div>
 
@@ -1739,6 +1784,13 @@
     bindVerticalSlider("#ccBrightTrack", "brightness", 25, 100);
     bindVerticalSlider("#ccVolTrack", "volume", 0, 100);
     bindHorizontalVolumeSlider("#ccModalVolTrack");
+
+    if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.subscribe === "function") {
+      window.LiquidThemeBridge.subscribe((nextSettings) => {
+        state = { ...state, ...nextSettings };
+        syncUI();
+      });
+    }
 
     syncUI();
     hardResetCC();
