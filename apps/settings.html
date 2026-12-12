@@ -6,20 +6,24 @@
   <title>Ustawienia — ZeniOS</title>
   <style>
     :root {
-      --bg: #050608;
+      --lg-bg: #050608;
+      --lg-card-rgb: 24, 26, 33;
+      --lg-text: #f5f7fa;
+      --lg-muted: rgba(245, 247, 250, 0.64);
       --bar-opacity: 0.62;
       --bar-blur: 24px;
-      --bar-saturate: 145%;
-      --bar-specular: 0.24;
+      --bar-saturate: 155%;
+      --bar-specular: 0.28;
 
-      --card: rgba(24, 26, 33, var(--bar-opacity));
-      --card-hover: rgba(38, 42, 54, min(0.95, calc(var(--bar-opacity) + 0.16)));
-      --border: rgba(255, 255, 255, calc(0.08 + var(--bar-specular) * 0.35));
-      --highlight: inset 0 1px 0 rgba(255, 255, 255, var(--bar-specular));
+      --bg: var(--lg-bg);
+      --card: rgba(var(--lg-card-rgb), var(--bar-opacity));
+      --card-hover: rgba(var(--lg-card-rgb), min(0.95, calc(var(--bar-opacity) + 0.16)));
+      --border: rgba(255, 255, 255, calc(0.06 + var(--bar-specular) * 0.22));
+      --highlight: inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular) * 0.55));
       --divider: rgba(255, 255, 255, 0.08);
-      --text: #f5f7fa;
-      --muted: rgba(245, 247, 250, 0.62);
-      --blue: #0a84ff;
+      --text: var(--lg-text);
+      --muted: var(--lg-muted);
+      --blue: var(--accent, #0a84ff);
       --green: #30d158;
       --orange: #ff9f0a;
       --red: #ff453a;
@@ -39,7 +43,7 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: #050608;
+      background: var(--lg-bg);
       color: var(--text);
       overflow: hidden;
     }
@@ -50,7 +54,9 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: #050608;
+      background:
+        radial-gradient(120% 55% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.16)), transparent 65%),
+        var(--lg-bg);
       padding-top: 48px;
       padding-bottom: 38px;
     }
@@ -61,7 +67,7 @@
       align-items: center;
       justify-content: space-between;
       min-height: 48px;
-      background: #050608;
+      background: transparent;
     }
 
     .page-title {
@@ -76,7 +82,7 @@
       align-items: center;
       gap: 10px;
       border-bottom: 1px solid var(--divider);
-      background: #050608;
+      background: transparent;
       touch-action: none;
       cursor: grab;
     }
@@ -105,8 +111,8 @@
       display: flex;
       flex-direction: column;
       height: 100%;
-      background: #050608;
-      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+      background: var(--lg-bg);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
     }
 
     .subpage-panel.sliding {
@@ -117,24 +123,24 @@
       flex: 1;
       overflow-y: auto;
       padding: 8px 16px 86px;
-      background: #050608;
+      background: transparent;
     }
 
     .scroll-area::-webkit-scrollbar {
       display: none;
     }
 
+    /* Miękkie szkło bez twardych obrysów */
     .group-card {
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, calc(var(--bar-specular) * 0.22)),
-        transparent 45%
-      ), var(--card);
+      background:
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
+        linear-gradient(180deg, rgba(255, 255, 255, calc(var(--bar-specular) * 0.12)), transparent 50%),
+        var(--card);
       backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       border: 1px solid var(--border);
-      box-shadow: var(--highlight), 0 8px 24px rgba(0, 0, 0, 0.35);
-      border-radius: 22px;
+      box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.28);
+      border-radius: 24px;
       margin-bottom: 14px;
       overflow: hidden;
     }
@@ -232,7 +238,7 @@
     }
 
     .chevron {
-      color: rgba(255, 255, 255, 0.36);
+      color: var(--muted);
       font-size: 18px;
       line-height: 1;
     }
@@ -242,7 +248,7 @@
       width: 44px;
       height: 26px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
+      background: rgba(128, 138, 160, 0.34);
       border: 1px solid rgba(255, 255, 255, 0.14);
       transition: background-color 0.2s ease;
       flex-shrink: 0;
@@ -262,12 +268,45 @@
       height: 20px;
       border-radius: 50%;
       background: #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .switch.on::after {
       transform: translateX(18px);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .theme-pill {
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .theme-pill.active {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 32%, transparent);
+    }
+
+    .theme-pill small {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
     }
 
     .about-hero-grid {
@@ -281,14 +320,12 @@
       border-radius: 22px;
       padding: 15px;
       border: 1px solid var(--border);
-      background: linear-gradient(
-        165deg,
-        rgba(255, 255, 255, calc(var(--bar-specular) * 0.35)),
-        rgba(22, 26, 36, 0.82)
-      );
+      background:
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
+        var(--card);
       backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.4);
+      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.32);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -297,8 +334,7 @@
     }
 
     .about-hero-card.storage {
-      background: linear-gradient(160deg, rgba(10, 132, 255, 0.46), rgba(10, 92, 196, 0.26));
-      border-color: rgba(10, 132, 255, 0.48);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--blue) 45%, transparent), rgba(10, 92, 196, 0.24));
     }
 
     .zeni-badge-mark {
@@ -306,7 +342,7 @@
       font-weight: 800;
       letter-spacing: -1px;
       line-height: 1.05;
-      background: linear-gradient(135deg, #ff7a59, #c06cff, #0a84ff);
+      background: linear-gradient(135deg, #ff7a59, #c06cff, var(--blue));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -328,7 +364,7 @@
       margin-top: 10px;
       font-size: 12.5px;
       font-weight: 600;
-      color: #5ac8fa;
+      color: var(--blue);
     }
 
     .storage-used-big {
@@ -343,8 +379,8 @@
       padding: 18px;
       margin-bottom: 14px;
       background: linear-gradient(135deg, rgba(48, 209, 88, 0.24), rgba(20, 82, 38, 0.22));
-      border: 1px solid rgba(48, 209, 88, 0.32);
-      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(48, 209, 88, 0.3);
+      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.28);
     }
 
     .battery-hero-main {
@@ -357,7 +393,7 @@
     .battery-hero-meta {
       margin-top: 6px;
       font-size: 13px;
-      color: rgba(245, 247, 250, 0.84);
+      color: var(--muted);
     }
 
     .battery-active-box {
@@ -447,10 +483,10 @@
       position: relative;
       width: 100%;
       height: 44px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      background: rgba(128, 138, 160, 0.22);
       border: 1px solid var(--border);
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+      box-shadow: var(--highlight), inset 0 1px 2px rgba(0, 0, 0, 0.28);
       overflow: hidden;
       touch-action: none;
       cursor: ew-resize;
@@ -462,12 +498,10 @@
       left: 0;
       bottom: 0;
       width: 100%;
-      background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.2),
-        rgba(255, 255, 255, calc(0.22 + var(--bar-specular) * 0.6))
-      );
-      border-right: 1px solid rgba(255, 255, 255, 0.45);
+      background:
+        radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.45)), transparent 70%),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, calc(0.24 + var(--bar-specular) * 0.4)));
+      border-radius: 999px;
       pointer-events: none;
     }
 
@@ -478,7 +512,7 @@
       transform: translateY(-50%);
       width: 18px;
       height: 18px;
-      color: #ffffff;
+      color: var(--text);
       pointer-events: none;
       opacity: 0.9;
     }
@@ -492,9 +526,9 @@
 
     .preset-btn {
       padding: 10px 8px;
-      border-radius: 14px;
+      border-radius: 16px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.08);
       color: var(--text);
       font-size: 12px;
       font-weight: 500;
@@ -528,7 +562,7 @@
 
     .wallpaper-item.selected {
       border-color: var(--blue);
-      box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.35);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent);
     }
 
     .wallpaper-thumb {
@@ -586,15 +620,13 @@
       bottom: 48px;
       height: 44px;
       border-radius: 999px;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, calc(var(--bar-specular) * 0.25)),
-        transparent 60%
-      ), rgba(28, 31, 39, var(--bar-opacity));
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.36)), transparent 65%),
+        var(--card);
       backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       border: 1px solid var(--border);
-      box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.42);
       display: flex;
       align-items: center;
       padding: 0 14px;
@@ -618,7 +650,7 @@
       position: absolute;
       inset: 0;
       z-index: 90;
-      background: rgba(4, 5, 8, 0.88);
+      background: rgba(4, 5, 8, 0.78);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
       display: flex;
@@ -631,15 +663,15 @@
       width: 100%;
       max-width: 332px;
       border-radius: 28px;
-      background: rgba(26, 29, 37, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: var(--highlight), 0 24px 56px rgba(0, 0, 0, 0.8);
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--highlight), 0 24px 56px rgba(0, 0, 0, 0.65);
       padding: 22px 18px 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
     }
 
     .modal-icon {
@@ -753,14 +785,14 @@
       width: 13px;
       height: 13px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.34);
+      background: rgba(140, 150, 170, 0.45);
       transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .pattern-node.active .pattern-dot {
       background: var(--blue);
       transform: scale(1.45);
-      box-shadow: 0 0 0 7px rgba(10, 132, 255, 0.22);
+      box-shadow: 0 0 0 7px color-mix(in srgb, var(--blue) 22%, transparent);
     }
 
     .pattern-node.error .pattern-dot {
@@ -779,7 +811,7 @@
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border: 1.5px solid var(--muted);
     }
 
     .pin-dot.filled {
@@ -900,10 +932,10 @@
               <span class="icon-badge b-blue">
                 <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
               </span>
-              <span class="row-title">Paski i Liquid Glass</span>
+              <span class="row-title">Motyw i Liquid Glass</span>
             </div>
             <div class="row-right">
-              <span id="valBarGlass">24px</span>
+              <span id="valThemeShort">Ciemny</span>
               <span class="chevron">›</span>
             </div>
           </button>
@@ -1124,7 +1156,7 @@
             <div class="row-left">
               <div class="row-labels">
                 <span class="row-title">Animacje interfejsu</span>
-                <span class="row-desc">Płynne przejścia okien i kart (700 ms)</span>
+                <span class="row-desc">Płynne przejścia okien i kart</span>
               </div>
             </div>
             <button type="button" class="switch" id="swAnimations" role="switch" aria-checked="true"></button>
@@ -1133,17 +1165,39 @@
       </div>
     </div>
 
-    <!-- Podstrona: Paski i Liquid Glass -->
+    <!-- Podstrona: Motyw i Liquid Glass -->
     <div id="page-glassbars" class="subpage-panel hidden">
       <div class="sub-header">
         <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Paski i Liquid Glass</span>
+        <span class="sub-title">Motyw i Liquid Glass</span>
       </div>
       <div class="scroll-area">
         <div class="group-card">
+          <div class="note-box" style="padding-bottom:4px;">Motyw systemowy (zmienia się w całym systemie)</div>
+          <div class="theme-grid">
+            <button type="button" class="theme-pill" data-theme-choice="dark" data-accent-choice="#0a84ff">
+              <span>Ciemny</span>
+              <small>Głęboka czerń i błękit</small>
+            </button>
+            <button type="button" class="theme-pill" data-theme-choice="glass" data-accent-choice="#5ac8fa">
+              <span>Liquid Glass</span>
+              <small>Fioletowo-błękitne szkło</small>
+            </button>
+            <button type="button" class="theme-pill" data-theme-choice="amoled" data-accent-choice="#30d158">
+              <span>AMOLED</span>
+              <small>Czysta czerń i zieleń</small>
+            </button>
+            <button type="button" class="theme-pill" data-theme-choice="light" data-accent-choice="#007aff">
+              <span>Jasny</span>
+              <small>Jasne szkło systemowe</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="group-card">
           <div class="glass-slider-block">
             <div class="glass-slider-head">
-              <span>Przezroczystość pasków</span>
+              <span>Przezroczystość szkła</span>
               <span class="glass-slider-val" id="barOpacityLabel">62%</span>
             </div>
             <div class="pill-slider" id="sliderBarOpacity" data-min="15" data-max="92">
@@ -1153,7 +1207,7 @@
 
           <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
             <div class="glass-slider-head">
-              <span>Rozmycie szkła pasków</span>
+              <span>Rozmycie szkła</span>
               <span class="glass-slider-val" id="barBlurLabel">24px</span>
             </div>
             <div class="pill-slider" id="sliderBarBlur" data-min="0" data-max="48">
@@ -1164,7 +1218,7 @@
           <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
             <div class="glass-slider-head">
               <span>Nasycenie kolorów szkła</span>
-              <span class="glass-slider-val" id="barSaturateLabel">145%</span>
+              <span class="glass-slider-val" id="barSaturateLabel">155%</span>
             </div>
             <div class="pill-slider" id="sliderBarSaturate" data-min="100" data-max="220">
               <div class="pill-slider-fill" id="fillBarSaturate"></div>
@@ -1173,8 +1227,8 @@
 
           <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
             <div class="glass-slider-head">
-              <span>Połysk krawędzi Liquid Glass</span>
-              <span class="glass-slider-val" id="barSpecularLabel">24%</span>
+              <span>Miękki połysk krawędzi</span>
+              <span class="glass-slider-val" id="barSpecularLabel">28%</span>
             </div>
             <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100">
               <div class="pill-slider-fill" id="fillBarSpecular"></div>
@@ -1184,9 +1238,9 @@
 
         <div class="group-card">
           <div class="preset-row">
-            <button type="button" class="preset-btn" id="presetClearGlass">Przejrzyste szkło</button>
-            <button type="button" class="preset-btn" id="presetFrostedGlass">Rozmyte glass</button>
-            <button type="button" class="preset-btn" id="presetDarkMatte">Ciemne matowe</button>
+            <button type="button" class="preset-btn" id="presetClearGlass">Miękkie szkło</button>
+            <button type="button" class="preset-btn" id="presetFrostedGlass">Mocny blur</button>
+            <button type="button" class="preset-btn" id="presetDarkMatte">Głęboki mat</button>
           </div>
         </div>
       </div>
@@ -1225,7 +1279,7 @@
             <div class="row-left">
               <div class="row-labels">
                 <span class="row-title">Ustaw lub zmień wzór</span>
-                <span class="row-desc">Przeciągnięcie po punktach (jak w Redmi / HyperOS)</span>
+                <span class="row-desc">Przeciągnięcie po punktach</span>
               </div>
             </div>
             <span class="chevron">›</span>
@@ -1376,7 +1430,7 @@
           </div>
           <div class="row static">
             <span class="row-title">Czas przejść</span>
-            <span class="row-right">700 ms</span>
+            <span class="row-right">350 ms</span>
           </div>
         </div>
       </div>
@@ -1409,6 +1463,13 @@
       "../WallPapers/Tapeta5.png",
       "../WallPapers/Tapeta6.png"
     ];
+
+    const THEME_LABELS = {
+      dark: "Ciemny",
+      glass: "Liquid Glass",
+      amoled: "AMOLED",
+      light: "Jasny"
+    };
 
     const ERROR_TEXT = "Nie udało się odczytać danych";
 
@@ -1551,6 +1612,38 @@
       modalBody.innerHTML = "";
       modalActions.innerHTML = "";
       modalSub.classList.remove("error");
+    }
+
+    function resetSettingsView(targetTab = "main") {
+      closeModal();
+
+      const searchEl = document.getElementById("searchInput");
+      if (searchEl) {
+        searchEl.value = "";
+        document.querySelectorAll("#mainScroll .row").forEach((row) => row.classList.remove("hidden"));
+      }
+
+      Object.values(pages).forEach((panel) => {
+        if (!panel) return;
+        panel.classList.add("hidden");
+        panel.classList.remove("sliding");
+        panel.style.transform = "";
+        panel.style.opacity = "";
+        panel.dataset.parentPage = "";
+        panel.querySelectorAll(".scroll-area").forEach((area) => { area.scrollTop = 0; });
+      });
+
+      const mainScroll = document.getElementById("mainScroll");
+      if (mainScroll) mainScroll.scrollTop = 0;
+
+      if (targetTab && pages[targetTab]) {
+        currentPage = targetTab;
+        mainView.classList.add("hidden");
+        pages[targetTab].classList.remove("hidden");
+      } else {
+        currentPage = null;
+        mainView.classList.remove("hidden");
+      }
     }
 
     (function initModalSlideDown() {
@@ -1704,7 +1797,7 @@
       drawLines(isError = false) {
         this.svg.innerHTML = "";
         if (this.selected.length === 0) return;
-        const strokeColor = isError ? "#ff453a" : "#0a84ff";
+        const strokeColor = isError ? "#ff453a" : "var(--blue, #0a84ff)";
         const points = this.selected.map((idx) => this.getNodeCenter(idx));
         if (this.dragging && this.pointerPos) {
           points.push(this.pointerPos);
@@ -2069,9 +2162,7 @@
         e.preventDefault();
         try {
           header.setPointerCapture(e.pointerId);
-        } catch {
-          // ignoruj
-        }
+        } catch {}
         dragging = true;
         startY = e.clientY;
         deltaY = 0;
@@ -2105,7 +2196,24 @@
     });
 
     function sendSettingPatch(patch) {
-      window.parent.postMessage({ source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch }, "*");
+      const prevSettings = latestSnapshot?.settings || {};
+      const nextSettings = { ...prevSettings, ...patch };
+      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
+
+      const bridge =
+        window.LiquidThemeBridge ||
+        window.parent?.LiquidThemeBridge ||
+        window.top?.LiquidThemeBridge;
+
+      if (bridge && typeof bridge.applySettings === "function") {
+        bridge.applySettings(nextSettings, { broadcast: true });
+      }
+
+      renderSnapshot(latestSnapshot);
+
+      try {
+        window.parent.postMessage({ source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch }, "*");
+      } catch {}
     }
 
     function setSwitchState(btn, isOn) {
@@ -2121,15 +2229,23 @@
       const network = snap.network || { online: Boolean(navigator.onLine) };
       const runningApps = snap.runningApps || [];
 
+      const activeTheme = settings.theme || "dark";
       const barOpacityVal = Number(settings.barGlassOpacity ?? 62);
       const barBlurVal = Number(settings.barGlassBlur ?? 24);
-      const barSatVal = Number(settings.barGlassSaturate ?? 145);
-      const barSpecVal = Number(settings.barGlassSpecular ?? 24);
+      const barSatVal = Number(settings.barGlassSaturate ?? 155);
+      const barSpecVal = Number(settings.barGlassSpecular ?? 28);
 
+      document.documentElement.setAttribute("data-theme", activeTheme);
+      if (document.body) document.body.setAttribute("data-theme", activeTheme);
       document.documentElement.style.setProperty("--bar-opacity", String(barOpacityVal / 100));
       document.documentElement.style.setProperty("--bar-blur", `${barBlurVal}px`);
       document.documentElement.style.setProperty("--bar-saturate", `${barSatVal}%`);
       document.documentElement.style.setProperty("--bar-specular", String(barSpecVal / 100));
+
+      document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
+      document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === activeTheme);
+      });
 
       document.getElementById("valWifi").textContent = network.online ? "Połączono" : "Brak sieci";
       document.getElementById("valBluetooth").textContent = settings.virtualBluetooth ? "Wł." : "Wył.";
@@ -2200,7 +2316,6 @@
         "%"
       );
 
-      document.getElementById("valBarGlass").textContent = `${barBlurVal}px`;
       setSliderVisual(barOpacityVal, 15, 92, document.getElementById("fillBarOpacity"), document.getElementById("barOpacityLabel"), "%");
       setSliderVisual(barBlurVal, 0, 48, document.getElementById("fillBarBlur"), document.getElementById("barBlurLabel"), "px");
       setSliderVisual(barSatVal, 100, 220, document.getElementById("fillBarSaturate"), document.getElementById("barSaturateLabel"), "%");
@@ -2237,6 +2352,15 @@
 
       renderAboutSection(snap);
     }
+
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sendSettingPatch({
+          theme: btn.dataset.themeChoice,
+          accent: btn.dataset.accentChoice || "#0a84ff"
+        });
+      });
+    });
 
     document.querySelectorAll("[data-open]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2276,7 +2400,6 @@
       document.getElementById("fillBarBlur"),
       (val) => {
         document.getElementById("barBlurLabel").textContent = `${val}px`;
-        document.getElementById("valBarGlass").textContent = `${val}px`;
         sendSettingPatch({ barGlassBlur: val, glassBlur: val });
       }
     );
@@ -2301,11 +2424,13 @@
 
     document.getElementById("presetClearGlass").addEventListener("click", () => {
       sendSettingPatch({
-        barGlassOpacity: 26,
-        barGlassBlur: 12,
-        glassBlur: 12,
-        barGlassSaturate: 165,
-        barGlassSpecular: 55
+        theme: "glass",
+        accent: "#5ac8fa",
+        barGlassOpacity: 32,
+        barGlassBlur: 22,
+        glassBlur: 22,
+        barGlassSaturate: 170,
+        barGlassSpecular: 42
       });
     });
 
@@ -2315,17 +2440,19 @@
         barGlassBlur: 38,
         glassBlur: 38,
         barGlassSaturate: 195,
-        barGlassSpecular: 45
+        barGlassSpecular: 36
       });
     });
 
     document.getElementById("presetDarkMatte").addEventListener("click", () => {
       sendSettingPatch({
-        barGlassOpacity: 84,
+        theme: "dark",
+        accent: "#0a84ff",
+        barGlassOpacity: 78,
         barGlassBlur: 18,
         glassBlur: 18,
-        barGlassSaturate: 120,
-        barGlassSpecular: 14
+        barGlassSaturate: 130,
+        barGlassSpecular: 16
       });
     });
 
@@ -2381,29 +2508,52 @@
       });
     });
 
-    window.addEventListener("message", (event) => {
-      const data = event.data;
-      if (!data || data.source !== "GLASS_OS") return;
-
-      if (
-        data.type === "INIT_STATE" ||
-        data.type === "SETTINGS_UPDATED" ||
-        data.type === "PROCESSES_CHANGED"
-      ) {
-        renderSnapshot(data.payload);
-      } else if (data.type === "BATTERY_UPDATED" && latestSnapshot) {
-        renderSnapshot({ ...latestSnapshot, battery: data.payload });
-      } else if (data.type === "NETWORK_UPDATED" && latestSnapshot) {
-        renderSnapshot({ ...latestSnapshot, network: data.payload });
-      } else if (data.type === "BACK_GESTURE") {
-        goBackInApp();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        resetSettingsView("main");
       }
     });
 
-    renderWallpaperPicker(null);
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data) return;
+
+      if (data.source === "GLASS_OS") {
+        if (data.type === "RESET_VIEW") {
+          resetSettingsView(data.tab === "wallpaper" ? "wallpaper" : "main");
+          return;
+        }
+        if (data.type === "INIT_STATE") {
+          resetSettingsView("main");
+          renderSnapshot(data.payload);
+        } else if (
+          data.type === "SETTINGS_UPDATED" ||
+          data.type === "PROCESSES_CHANGED"
+        ) {
+          renderSnapshot(data.payload);
+        } else if (data.type === "BATTERY_UPDATED" && latestSnapshot) {
+          renderSnapshot({ ...latestSnapshot, battery: data.payload });
+        } else if (data.type === "NETWORK_UPDATED" && latestSnapshot) {
+          renderSnapshot({ ...latestSnapshot, network: data.payload });
+        } else if (data.type === "BACK_GESTURE") {
+          goBackInApp();
+        }
+      }
+    });
+
+    const initialBridgeSettings =
+      window.LiquidThemeBridge?.getSettings?.() ||
+      window.parent?.LiquidThemeBridge?.getSettings?.() ||
+      null;
+
+    resetSettingsView("main");
+    renderWallpaperPicker(initialBridgeSettings?.wallpaper || null);
     renderAboutSection(null);
     renderRunningAppsBatteryList([]);
     updateRealActiveDisplay();
+    if (initialBridgeSettings) {
+      renderSnapshot({ settings: initialBridgeSettings });
+    }
     window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
   </script>
 </body>
