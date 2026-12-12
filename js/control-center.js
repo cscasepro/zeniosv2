@@ -91,16 +91,15 @@
         cursor: ns-resize;
       }
 
-      /* Mocno rozmyte tło jak w oryginale */
       .cc-backdrop {
         position: fixed;
         inset: 0;
         width: 100%;
         height: 100%;
         z-index: 220;
-        background: rgba(24, 26, 32, 0.56);
-        backdrop-filter: blur(26px) saturate(75%) brightness(0.78);
-        -webkit-backdrop-filter: blur(26px) saturate(75%) brightness(0.78);
+        background: rgba(20, 22, 27, 0.62);
+        backdrop-filter: blur(28px) saturate(70%) brightness(0.72);
+        -webkit-backdrop-filter: blur(28px) saturate(70%) brightness(0.72);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.24s ease;
@@ -142,14 +141,22 @@
         transition: none !important;
       }
 
+      /* Gdy otwarte jest pełne menu łączności lub muzyki — chowamy tło siatki pod spodem */
+      .cc-sheet.sub-expanded .cc-top-row,
+      .cc-sheet.sub-expanded .cc-grid {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+      }
+
       .cc-top-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         margin-bottom: 16px;
+        transition: opacity 0.16s ease;
       }
 
-      /* Mleczne Liquid Glass jak na oryginalnych zrzutach */
       .cc-top-btn,
       .cc-top-pill,
       .cc-card,
@@ -202,6 +209,7 @@
         gap: 14px 12px;
         align-items: center;
         justify-items: center;
+        transition: opacity 0.16s ease;
       }
 
       .cc-card {
@@ -217,7 +225,7 @@
         transform: scale(1.03);
       }
 
-      /* Nakładka rozwinięcia — rozmyta jak w oryginale */
+      /* Czyste menu na całym ekranie z mocnym rozmyciem tła — bez prześwitujących kafelków */
       .cc-exp-overlay {
         position: fixed;
         inset: 0;
@@ -226,16 +234,15 @@
         align-items: center;
         justify-content: center;
         padding: 20px 24px;
-        background: rgba(34, 36, 42, 0.46);
-        backdrop-filter: blur(24px) saturate(70%) brightness(0.8);
-        -webkit-backdrop-filter: blur(24px) saturate(70%) brightness(0.8);
+        background: rgba(28, 30, 36, 0.72);
+        backdrop-filter: blur(34px) saturate(65%) brightness(0.75);
+        -webkit-backdrop-filter: blur(34px) saturate(65%) brightness(0.75);
       }
 
       .cc-exp-overlay.open {
         display: flex;
       }
 
-      /* Rozwinięta łączność: układ 1 + (2x2) + 1 + 1 */
       .cc-conn-sheet {
         width: 100%;
         max-width: 332px;
@@ -259,7 +266,7 @@
         box-shadow:
           inset 0 1px 0.5px rgba(255, 255, 255, 0.48),
           inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
-          0 14px 28px rgba(0, 0, 0, 0.24);
+          0 14px 28px rgba(0, 0, 0, 0.28);
         color: #ffffff;
       }
 
@@ -341,7 +348,6 @@
         margin-top: 3px;
       }
 
-      /* Rozwinięty odtwarzacz jak na oryginale */
       .cc-media-modal {
         width: 100%;
         max-width: 332px;
@@ -360,7 +366,7 @@
         box-shadow:
           inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
           inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
-          0 22px 46px rgba(0, 0, 0, 0.32);
+          0 22px 46px rgba(0, 0, 0, 0.36);
         color: #ffffff;
         display: flex;
         flex-direction: column;
@@ -948,11 +954,17 @@
     applyVisualEffects();
   }
 
+  function syncExpandedModeClass() {
+    if (!sheetEl) return;
+    sheetEl.classList.toggle("sub-expanded", Boolean(connExpanded || mediaExpanded));
+  }
+
   function resetOverlaysOnly() {
     connExpanded = false;
     mediaExpanded = false;
     sheetEl?.querySelector("#ccConnOverlay")?.classList.remove("open");
     sheetEl?.querySelector("#ccMediaOverlay")?.classList.remove("open");
+    syncExpandedModeClass();
   }
 
   function setConnExpanded(expanded) {
@@ -960,6 +972,7 @@
     sheetEl?.querySelector("#ccMediaOverlay")?.classList.remove("open");
     connExpanded = Boolean(expanded);
     sheetEl?.querySelector("#ccConnOverlay")?.classList.toggle("open", connExpanded);
+    syncExpandedModeClass();
   }
 
   function setMediaExpanded(expanded) {
@@ -967,6 +980,7 @@
     sheetEl?.querySelector("#ccConnOverlay")?.classList.remove("open");
     mediaExpanded = Boolean(expanded);
     sheetEl?.querySelector("#ccMediaOverlay")?.classList.toggle("open", mediaExpanded);
+    syncExpandedModeClass();
   }
 
   function getSheetHeight() {
@@ -990,7 +1004,7 @@
 
     if (sheetEl) {
       sheetEl.scrollTop = 0;
-      sheetEl.classList.remove("open", "dragging");
+      sheetEl.classList.remove("open", "dragging", "sub-expanded");
       sheetEl.style.transform = "";
       sheetEl.style.opacity = "";
     }
