@@ -30,7 +30,9 @@
       --slate: #636366;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -130,7 +132,6 @@
       display: none;
     }
 
-    /* Miękkie szkło bez twardych obrysów */
     .group-card {
       background:
         radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
