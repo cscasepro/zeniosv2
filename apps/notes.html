@@ -6,7 +6,32 @@
   <title>Notatnik</title>
   <link rel="stylesheet" href="../css/liquid-theme.css" />
   <style>
-    * {
+    :root {
+      --lg-bg: #050608;
+      --lg-card-rgb: 24, 26, 33;
+      --lg-text: #f5f7fa;
+      --lg-muted: rgba(245, 247, 250, 0.64);
+      --bar-opacity: 0.62;
+      --bar-blur: 24px;
+      --bar-saturate: 155%;
+      --bar-specular: 0.28;
+
+      --sys-bg: var(--lg-bg);
+      --sys-text: var(--lg-text);
+      --sys-text-dim: var(--lg-muted);
+      --sys-text-muted: rgba(245, 247, 250, 0.42);
+      --sys-accent: var(--accent, #0a84ff);
+      --sys-ok: #30d158;
+      --sys-warn: #ff9f0a;
+      --sys-danger: #ff453a;
+      --sys-border: rgba(255, 255, 255, calc(0.08 + var(--bar-specular) * 0.2));
+      --sys-divider: rgba(255, 255, 255, 0.08);
+      --sys-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -14,12 +39,30 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100%;
       background: var(--sys-bg);
       color: var(--sys-text);
       overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .glass-surface,
+    .sys-glass-surface,
+    .sys-glass-bar {
+      background:
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
+        linear-gradient(180deg, rgba(255, 255, 255, calc(var(--bar-specular) * 0.12)), transparent 50%),
+        rgba(var(--lg-card-rgb), var(--bar-opacity));
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      border: 1px solid var(--sys-border);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular) * 0.55)),
+        0 14px 32px rgba(0, 0, 0, 0.34);
     }
 
     .notes-app {
@@ -28,13 +71,15 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: var(--sys-bg);
-      padding-top: calc(38px + env(safe-area-inset-top, 0px));
-      padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+      background:
+        radial-gradient(120% 55% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.16)), transparent 65%),
+        var(--sys-bg);
+      padding-top: calc(44px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
     }
 
     .top-header {
-      padding: 8px 16px 10px;
+      padding: 8px 16px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -45,6 +90,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .screen-title {
@@ -58,7 +104,8 @@
     .header-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
     .round-btn {
@@ -66,7 +113,7 @@
       height: 34px;
       border-radius: 50%;
       border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--sys-text);
       display: inline-flex;
       align-items: center;
@@ -77,7 +124,7 @@
 
     .round-btn:active {
       transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .round-btn:disabled {
@@ -87,8 +134,8 @@
 
     .round-btn.active {
       color: var(--sys-accent);
-      background: rgba(10, 132, 255, 0.14);
-      border-color: rgba(10, 132, 255, 0.35);
+      background: color-mix(in srgb, var(--sys-accent) 16%, transparent);
+      border-color: color-mix(in srgb, var(--sys-accent) 42%, transparent);
     }
 
     .round-btn svg {
@@ -106,7 +153,7 @@
       padding: 0 12px;
       border-radius: 999px;
       border: 1px solid rgba(48, 209, 88, 0.28);
-      background: rgba(48, 209, 88, 0.09);
+      background: rgba(48, 209, 88, 0.1);
       color: #5ee67e;
       font-size: 12px;
       font-weight: 600;
@@ -119,7 +166,7 @@
 
     .save-badge:not(.saved) {
       border-color: rgba(255, 159, 10, 0.34);
-      background: rgba(255, 159, 10, 0.1);
+      background: rgba(255, 159, 10, 0.12);
       color: #ffb340;
     }
 
@@ -138,11 +185,10 @@
       background: var(--sys-warn);
     }
 
-    /* Połączona grupa kart jak w Ustawieniach */
     .content-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 4px 14px 96px;
+      padding: 4px 14px 104px;
     }
 
     .content-scroll::-webkit-scrollbar {
@@ -150,12 +196,12 @@
     }
 
     .grouped-card {
-      border-radius: 20px;
+      border-radius: 24px;
       overflow: hidden;
     }
 
     .grouped-row {
-      padding: 13px 16px;
+      padding: 14px 16px;
       background: transparent;
     }
 
@@ -173,6 +219,8 @@
       font-weight: 600;
       letter-spacing: -0.25px;
       line-height: 1.25;
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     .title-input::placeholder {
@@ -181,7 +229,7 @@
     }
 
     .meta-line {
-      margin-top: 6px;
+      margin-top: 7px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -192,15 +240,15 @@
     }
 
     .body-row {
-      min-height: 250px;
-      padding: 15px 16px;
+      min-height: 260px;
+      padding: 16px;
     }
 
     .note-body {
-      min-height: 220px;
+      min-height: 228px;
       outline: 0;
       font-size: 16px;
-      line-height: 1.56;
+      line-height: 1.58;
       color: var(--sys-text);
       word-break: break-word;
       white-space: pre-wrap;
@@ -216,10 +264,10 @@
 
     .zoomed-span {
       display: inline;
-      font-size: 1.45em;
+      font-size: 1.42em;
       line-height: 1.35;
       color: #ffffff;
-      background: rgba(10, 132, 255, 0.16);
+      background: color-mix(in srgb, var(--sys-accent) 22%, transparent);
       border-radius: 6px;
       padding: 1px 5px;
       box-decoration-break: clone;
@@ -235,10 +283,10 @@
     }
 
     .checklist-box {
-      width: 18px;
-      height: 18px;
-      margin-top: 4px;
-      border-radius: 5px;
+      width: 19px;
+      height: 19px;
+      margin-top: 3px;
+      border-radius: 6px;
       border: 1.5px solid var(--sys-text-dim);
       background: transparent;
       color: #ffffff;
@@ -268,12 +316,11 @@
       color: var(--sys-text-dim);
     }
 
-    /* Pływający pasek na dole wzorowany na pasku Szukaj w Ustawieniach */
     .bottom-capsule {
       position: fixed;
       left: 14px;
       right: 14px;
-      bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(42px + env(safe-area-inset-bottom, 0px));
       height: 48px;
       padding: 0 8px;
       border-radius: 999px;
@@ -289,7 +336,7 @@
       border: 0;
       border-radius: 999px;
       background: transparent;
-      color: rgba(245, 247, 250, 0.78);
+      color: var(--sys-text-dim);
       font-size: 12.5px;
       font-weight: 500;
       display: inline-flex;
@@ -306,8 +353,8 @@
     }
 
     .capsule-btn.active {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.11);
+      color: var(--sys-accent);
+      background: color-mix(in srgb, var(--sys-accent) 15%, transparent);
     }
 
     .capsule-btn svg {
@@ -320,7 +367,6 @@
       stroke-linejoin: round;
     }
 
-    /* Menu przy przytrzymaniu tekstu */
     .hold-menu {
       position: fixed;
       z-index: 60;
@@ -358,27 +404,28 @@
       color: #ffffff;
     }
 
-    /* Lista zapisanych notatek w stylu połączonych wierszy Ustawień */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
       z-index: 75;
-      background: rgba(2, 3, 5, 0.82);
+      background: rgba(2, 3, 5, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       display: flex;
       flex-direction: column;
-      padding: calc(44px + env(safe-area-inset-top, 0px)) 14px calc(44px + env(safe-area-inset-bottom, 0px));
+      padding: calc(48px + env(safe-area-inset-top, 0px)) 14px calc(44px + env(safe-area-inset-bottom, 0px));
     }
 
     .drawer-panel {
       flex: 1;
-      border-radius: 22px;
+      border-radius: 24px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
     .drawer-top {
-      padding: 13px 16px;
+      padding: 14px 16px;
       border-bottom: 1px solid var(--sys-divider);
       display: flex;
       align-items: center;
@@ -414,14 +461,14 @@
       padding: 0 14px;
       border-radius: 999px;
       border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--sys-text);
       font-size: 13.5px;
       outline: none;
     }
 
     .search-pill-input::placeholder {
-      color: var(--sys-text-dim);
+      color: var(--sys-text-muted);
     }
 
     .saved-list {
@@ -434,9 +481,9 @@
     }
 
     .saved-row {
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--sys-border);
       display: flex;
       align-items: center;
@@ -447,8 +494,8 @@
     }
 
     .saved-row.active {
-      background: rgba(255, 255, 255, 0.075);
-      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.09);
+      border-color: color-mix(in srgb, var(--sys-accent) 45%, transparent);
     }
 
     .saved-info {
@@ -492,7 +539,7 @@
       height: 28px;
       border-radius: 50%;
       border: 1px solid var(--sys-border);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--sys-text-dim);
       font-size: 12px;
       cursor: pointer;
@@ -503,19 +550,20 @@
 
     .row-mini-btn.pinned {
       color: var(--sys-warn);
-      border-color: rgba(255, 159, 10, 0.35);
+      border-color: rgba(255, 159, 10, 0.4);
     }
 
     .row-mini-btn.del {
       color: var(--sys-danger);
     }
 
-    /* Modal lupy */
     .zoom-backdrop {
       position: fixed;
       inset: 0;
       z-index: 85;
       background: rgba(2, 3, 5, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -963,7 +1011,7 @@
     }
 
     function showHoldMenuAt(clientX, clientY) {
-      holdMenu.style.left = `${Math.max(108, Math.min(window.innerWidth - 108, clientX))}px`;
+      holdMenu.style.left = `${Math.max(114, Math.min(window.innerWidth - 114, clientX))}px`;
       holdMenu.style.top = `${Math.max(76, clientY)}px`;
       holdMenu.classList.add("open");
     }
@@ -1025,6 +1073,7 @@
         }
         parent.removeChild(span);
       });
+      bodyEl.normalize();
       hideHoldMenu();
       syncActiveNoteFromEditor(true);
     }
@@ -1133,6 +1182,14 @@
     document.getElementById("toolNewNote").addEventListener("click", createAndOpenNewNote);
     document.getElementById("drawerNewNote").addEventListener("click", createAndOpenNewNote);
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function renderNotesDrawer() {
       const q = (drawerSearchEl.value || "").trim().toLowerCase();
       const sorted = [...notes].sort((a, b) => {
@@ -1214,14 +1271,6 @@
       });
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
     document.getElementById("btnNotesList").addEventListener("click", () => {
       flushSaveNow();
       drawerSearchEl.value = "";
@@ -1255,14 +1304,27 @@
 
     window.addEventListener("message", (event) => {
       const msg = event.data;
-      if (msg && msg.source === "GLASS_OS" && msg.type === "BACK_GESTURE") {
-        if (!zoomModal.classList.contains("hidden")) {
-          zoomModal.classList.add("hidden");
-        } else if (!notesDrawer.classList.contains("hidden")) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.source === "GLASS_OS") {
+        if (msg.type === "BACK_GESTURE") {
+          if (!zoomModal.classList.contains("hidden")) {
+            zoomModal.classList.add("hidden");
+          } else if (!notesDrawer.classList.contains("hidden")) {
+            notesDrawer.classList.add("hidden");
+          } else {
+            flushSaveNow();
+            window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
+          }
+        } else if (msg.type === "INIT_STATE" || msg.type === "SETTINGS_UPDATED") {
+          const s = msg.payload?.settings || msg.settings;
+          if (s && typeof s.hour24 === "boolean") {
+            hour24 = s.hour24;
+            refreshTimestamps();
+          }
+        } else if (msg.type === "RESET_VIEW") {
           notesDrawer.classList.add("hidden");
-        } else {
-          flushSaveNow();
-          window.parent.postMessage({ source: "NOTES_APP", type: "REQUEST_HOME" }, "*");
+          zoomModal.classList.add("hidden");
+          hideHoldMenu();
         }
       }
     });
