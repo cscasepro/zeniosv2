@@ -64,6 +64,11 @@
   transition: opacity 0.22s var(--sys-ease);
 }
 
+/* Ukryj uchwyt okna pływającego poza trybem floating-window */
+.process-window:not(.floating-window) > .floating-handle {
+  display: none !important;
+}
+
 /* === iOS 26 NATIVE APP SWITCHER (LIQUID GLASS DARK) === */
 .ios26-switcher,
 #recentsScreen {
@@ -189,9 +194,16 @@
   scroll-behavior: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
+  cursor: grab;
+  user-select: none;
   width: 100%;
   height: 100%;
+}
+
+.switcher-track.grabbing,
+#recentsList.grabbing {
+  cursor: grabbing;
 }
 
 .switcher-track::-webkit-scrollbar,
@@ -222,6 +234,8 @@
     0 24px 56px rgba(0, 0, 0, 0.8);
   cursor: pointer;
   touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     transform 0.22s var(--sys-ease),
     opacity 0.2s var(--sys-ease),
