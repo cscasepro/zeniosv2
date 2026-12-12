@@ -62,15 +62,96 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
-  function injectStyles() {
-    let style = document.getElementById("cc-injected-styles");
+  function getSharedGlassCss() {
+    return `
+      :root {
+        --cc-glass-blur: 28px;
+        --cc-glass-saturate: 135%;
+        --cc-glass-bg: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.16) 0%,
+          rgba(165, 170, 180, 0.24) 55%,
+          rgba(120, 124, 134, 0.28) 100%
+        );
+        --cc-glass-surface: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.20) 0%,
+          rgba(170, 175, 185, 0.28) 58%,
+          rgba(128, 133, 143, 0.32) 100%
+        );
+        --cc-glass-border: 1px solid rgba(255, 255, 255, 0.22);
+        --cc-glass-shadow:
+          inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+          inset 0 -1px 0.5px rgba(255, 255, 255, 0.12),
+          0 12px 26px rgba(0, 0, 0, 0.22);
+        --cc-glass-text: #ffffff;
+        --cc-glass-muted: rgba(255, 255, 255, 0.74);
+      }
+
+      /* Ten sam motyw mlecznego szkła w Ustawieniach */
+      .cc-glass-theme .settings-screen,
+      .cc-glass-theme .settings-view,
+      .cc-glass-theme .settings-panel,
+      .cc-glass-theme .settings-app,
+      .cc-glass-theme [data-app="settings"],
+      .cc-glass-theme [data-app-id="settings"] {
+        color: var(--cc-glass-text);
+      }
+
+      .cc-glass-theme .settings-card,
+      .cc-glass-theme .settings-group,
+      .cc-glass-theme .settings-section,
+      .cc-glass-theme .settings-row,
+      .cc-glass-theme .settings-item,
+      .cc-glass-theme .settings-pill,
+      .cc-glass-theme [data-app="settings"] .card,
+      .cc-glass-theme [data-app="settings"] .group,
+      .cc-glass-theme [data-app="settings"] .row,
+      .cc-glass-theme [data-app-id="settings"] .card,
+      .cc-glass-theme [data-app-id="settings"] .group,
+      .cc-glass-theme [data-app-id="settings"] .row {
+        background: var(--cc-glass-surface);
+        border: var(--cc-glass-border);
+        box-shadow: var(--cc-glass-shadow);
+        backdrop-filter: blur(var(--cc-glass-blur)) saturate(var(--cc-glass-saturate));
+        -webkit-backdrop-filter: blur(var(--cc-glass-blur)) saturate(var(--cc-glass-saturate));
+        color: var(--cc-glass-text);
+      }
+
+      .cc-glass-theme .settings-card,
+      .cc-glass-theme .settings-group,
+      .cc-glass-theme [data-app="settings"] .card,
+      .cc-glass-theme [data-app-id="settings"] .card {
+        border-radius: 26px;
+      }
+
+      .cc-glass-theme .settings-muted,
+      .cc-glass-theme .settings-subtitle,
+      .cc-glass-theme [data-app="settings"] .muted,
+      .cc-glass-theme [data-app-id="settings"] .muted {
+        color: var(--cc-glass-muted);
+      }
+    `;
+  }
+
+  function injectStylesIntoDocument(doc, idSuffix) {
+    if (!doc || !doc.head) return;
+    const styleId = `cc-injected-styles-${idSuffix}`;
+    let style = doc.getElementById(styleId);
     if (!style) {
-      style = document.createElement("style");
-      style.id = "cc-injected-styles";
-      document.head.appendChild(style);
+      style = doc.createElement("style");
+      style.id = styleId;
+      doc.head.appendChild(style);
+    }
+
+    if (idSuffix !== "main") {
+      style.textContent = getSharedGlassCss();
+      return;
     }
 
     style.textContent = `
+      ${getSharedGlassCss()}
+
       .cc-hit-zone,
       .cc-backdrop,
       .cc-sheet,
@@ -141,7 +222,6 @@
         transition: none !important;
       }
 
-      /* Gdy otwarte jest pełne menu łączności lub muzyki — chowamy tło siatki pod spodem */
       .cc-sheet.sub-expanded .cc-top-row,
       .cc-sheet.sub-expanded .cc-grid {
         opacity: 0 !important;
@@ -164,21 +244,12 @@
       .cc-focus-pill,
       .cc-slider,
       .cc-aa-pill {
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background:
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.16) 0%,
-            rgba(165, 170, 180, 0.24) 55%,
-            rgba(120, 124, 134, 0.28) 100%
-          );
-        backdrop-filter: blur(28px) saturate(135%);
-        -webkit-backdrop-filter: blur(28px) saturate(135%);
-        box-shadow:
-          inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
-          inset 0 -1px 0.5px rgba(255, 255, 255, 0.12),
-          0 12px 26px rgba(0, 0, 0, 0.22);
-        color: #ffffff;
+        border: var(--cc-glass-border);
+        background: var(--cc-glass-bg);
+        backdrop-filter: blur(var(--cc-glass-blur)) saturate(var(--cc-glass-saturate));
+        -webkit-backdrop-filter: blur(var(--cc-glass-blur)) saturate(var(--cc-glass-saturate));
+        box-shadow: var(--cc-glass-shadow);
+        color: var(--cc-glass-text);
       }
 
       .cc-top-btn {
@@ -225,7 +296,6 @@
         transform: scale(1.03);
       }
 
-      /* Czyste menu na całym ekranie z mocnym rozmyciem tła — bez prześwitujących kafelków */
       .cc-exp-overlay {
         position: fixed;
         inset: 0;
@@ -254,13 +324,7 @@
       .cc-conn-wide-pill,
       .cc-conn-sq-tile {
         border: 1px solid rgba(255, 255, 255, 0.24);
-        background:
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.22) 0%,
-            rgba(175, 180, 190, 0.3) 60%,
-            rgba(135, 140, 150, 0.34) 100%
-          );
+        background: var(--cc-glass-surface);
         backdrop-filter: blur(30px) saturate(130%);
         -webkit-backdrop-filter: blur(30px) saturate(130%);
         box-shadow:
@@ -354,13 +418,7 @@
         border-radius: 40px;
         padding: 20px;
         border: 1px solid rgba(255, 255, 255, 0.24);
-        background:
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.22) 0%,
-            rgba(170, 175, 185, 0.3) 58%,
-            rgba(130, 135, 145, 0.34) 100%
-          );
+        background: var(--cc-glass-surface);
         backdrop-filter: blur(30px) saturate(135%);
         -webkit-backdrop-filter: blur(30px) saturate(135%);
         box-shadow:
@@ -768,11 +826,43 @@
       .no-blur .cc-aa-pill,
       .no-blur .cc-conn-wide-pill,
       .no-blur .cc-conn-sq-tile,
-      .no-blur .cc-media-modal {
+      .no-blur .cc-media-modal,
+      .no-blur .settings-card,
+      .no-blur .settings-group,
+      .no-blur .settings-section,
+      .no-blur .settings-row {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
     `;
+  }
+
+  function applyGlassThemeToDoc(doc, suffix) {
+    if (!doc) return;
+    injectStylesIntoDocument(doc, suffix);
+    doc.documentElement?.classList.add("cc-glass-theme");
+    doc.body?.classList.add("cc-glass-theme");
+  }
+
+  function syncGlassThemeEverywhere() {
+    applyGlassThemeToDoc(document, "main");
+    try {
+      if (window.parent && window.parent !== window && window.parent.document) {
+        applyGlassThemeToDoc(window.parent.document, "parent");
+      }
+    } catch {}
+
+    document.querySelectorAll("iframe").forEach((frame, idx) => {
+      try {
+        if (frame.contentDocument) {
+          applyGlassThemeToDoc(frame.contentDocument, `frame-${idx}`);
+        }
+      } catch {}
+    });
+  }
+
+  function injectStyles() {
+    syncGlassThemeEverywhere();
   }
 
   function readSavedState() {
@@ -809,7 +899,7 @@
       const msg = {
         source: "GLASS_OS",
         type: "SETTINGS_UPDATED",
-        payload: { settings: { ...state } }
+        payload: { settings: { ...state }, themeStyle: "cc-glass-theme" }
       };
       try { window.postMessage(msg, "*"); } catch {}
       document.querySelectorAll("iframe").forEach((frame) => {
@@ -819,6 +909,8 @@
   }
 
   function applyVisualEffects() {
+    syncGlassThemeEverywhere();
+
     const scale = Math.max(85, Math.min(130, Number(state.textScale) || 100));
     document.documentElement.style.fontSize = `${scale}%`;
 
@@ -1182,12 +1274,14 @@
     }
 
     hardResetCC();
+    syncGlassThemeEverywhere();
 
     const msg = {
       source: "CC_BRIDGE",
       type: "OPEN_APP",
       appId: "settings",
-      tab: goToWallpaper ? "wallpaper" : undefined
+      tab: goToWallpaper ? "wallpaper" : undefined,
+      themeStyle: "cc-glass-theme"
     };
     try { window.postMessage(msg, "*"); } catch {}
     try {
@@ -1204,7 +1298,10 @@
     document.querySelectorAll("iframe").forEach((frame) => {
       try {
         frame.contentWindow?.postMessage(msg, "*");
-        if (frame.contentDocument) clickSettingsApp(frame.contentDocument);
+        if (frame.contentDocument) {
+          applyGlassThemeToDoc(frame.contentDocument, "frame");
+          clickSettingsApp(frame.contentDocument);
+        }
       } catch {}
     });
 
@@ -1213,6 +1310,7 @@
     if (goToWallpaper) {
       wallpaperNavTimeout = setTimeout(() => {
         wallpaperNavTimeout = null;
+        syncGlassThemeEverywhere();
         clickWallpaperInSettings(document);
         document.querySelectorAll("iframe").forEach((frame) => {
           try {
@@ -1383,8 +1481,8 @@
   }
 
   function buildDOM() {
-    injectStyles();
     readSavedState();
+    injectStyles();
 
     document.querySelectorAll(".cc-hit-zone, .cc-backdrop, .cc-sheet").forEach((el) => el.remove());
 
