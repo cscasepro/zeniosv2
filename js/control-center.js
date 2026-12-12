@@ -19,10 +19,10 @@
     flashlight: false,
     textScale: 100,
     glassBlur: 24,
-    barGlassOpacity: 64,
+    barGlassOpacity: 62,
     barGlassBlur: 24,
-    barGlassSaturate: 150,
-    barGlassSpecular: 24,
+    barGlassSaturate: 155,
+    barGlassSpecular: 28,
     animations: true,
     hour24: true
   };
@@ -98,14 +98,14 @@
         height: 100%;
         z-index: 220;
         background:
-          radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--accent, #0a84ff) 24%, transparent), transparent 55%),
-          radial-gradient(circle at 82% 28%, rgba(168, 128, 255, 0.16), transparent 55%),
-          rgba(10, 10, 18, calc(var(--bar-opacity, 0.64) * 0.85));
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 160%));
+          radial-gradient(circle at 20% 16%, color-mix(in srgb, var(--accent, #0a84ff) 22%, transparent), transparent 58%),
+          radial-gradient(circle at 82% 24%, rgba(168, 128, 255, 0.14), transparent 58%),
+          rgba(8, 10, 18, calc(var(--bar-opacity, 0.62) * 0.72));
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.22s ease;
+        transition: opacity 0.24s ease;
       }
 
       .cc-backdrop.open {
@@ -151,6 +151,7 @@
         margin-bottom: 16px;
       }
 
+      /* Miękki Liquid Glass bez sztywnych obrysów */
       .cc-top-btn,
       .cc-top-pill,
       .cc-card,
@@ -158,16 +159,21 @@
       .cc-focus-pill,
       .cc-slider,
       .cc-aa-pill {
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.06)),
-          rgba(42, 38, 64, var(--bar-opacity, 0.64))
-        );
-        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 168%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 168%));
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.16)), 0 10px 24px rgba(8, 6, 18, 0.3);
-        color: var(--text-primary, #ffffff);
+        border: 1px solid rgba(255, 255, 255, calc(0.08 + var(--bar-specular, 0.28) * 0.22));
+        background:
+          radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.42)), transparent 65%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.14)),
+            rgba(var(--lg-card-rgb, 42, 38, 66), var(--bar-opacity, 0.62))
+          );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.55)),
+          inset 0 -1px 2px rgba(0, 0, 0, 0.22),
+          0 12px 28px rgba(4, 6, 14, 0.26);
+        color: var(--lg-text, #ffffff);
       }
 
       .cc-top-btn {
@@ -221,9 +227,9 @@
         align-items: center;
         justify-content: center;
         padding: 24px 18px;
-        background: rgba(10, 10, 18, 0.48);
-        backdrop-filter: blur(var(--bar-blur, 20px)) saturate(var(--bar-saturate, 150%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 20px)) saturate(var(--bar-saturate, 150%));
+        background: rgba(8, 10, 18, 0.42);
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
       }
 
       .cc-exp-overlay.open {
@@ -238,19 +244,28 @@
         gap: 12px;
       }
 
+      .cc-conn-wide-pill,
+      .cc-conn-sq-tile {
+        border: 1px solid rgba(255, 255, 255, calc(0.08 + var(--bar-specular, 0.28) * 0.22));
+        background:
+          radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.38)), transparent 65%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.12)),
+            rgba(var(--lg-card-rgb, 38, 36, 58), calc(var(--bar-opacity, 0.62) + 0.08))
+          );
+        backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 24px)) saturate(var(--bar-saturate, 155%));
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.5)),
+          0 12px 26px rgba(4, 6, 14, 0.28);
+        color: var(--lg-text, #ffffff);
+      }
+
       .cc-conn-wide-pill {
         width: 100%;
         border-radius: 26px;
         padding: 13px 18px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.05)),
-          rgba(38, 36, 58, var(--bar-opacity, 0.68))
-        );
-        backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
-        color: var(--text-primary, #ffffff);
         display: flex;
         align-items: center;
         gap: 14px;
@@ -259,15 +274,15 @@
       }
 
       .cc-conn-wide-pill.orange-on {
-        background: rgba(255, 159, 10, 0.92);
+        background: rgba(255, 159, 10, 0.9);
         color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.45);
+        border-color: rgba(255, 255, 255, 0.35);
       }
 
       .cc-conn-wide-pill.green-on {
-        background: rgba(48, 209, 88, 0.92);
+        background: rgba(48, 209, 88, 0.9);
         color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.45);
+        border-color: rgba(255, 255, 255, 0.35);
       }
 
       .cc-conn-two-col {
@@ -281,15 +296,6 @@
         min-height: 112px;
         border-radius: 28px;
         padding: 14px 16px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: linear-gradient(
-          165deg,
-          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.05)),
-          rgba(38, 36, 58, var(--bar-opacity, 0.68))
-        );
-        backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 22px)) saturate(var(--bar-saturate, 160%));
-        color: var(--text-primary, #ffffff);
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -305,7 +311,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
         font-size: 16px;
         flex-shrink: 0;
@@ -344,16 +350,20 @@
         max-width: 344px;
         border-radius: 38px;
         padding: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.26);
-        background: linear-gradient(
-          170deg,
-          rgba(255, 255, 255, calc(var(--bar-specular, 0.24) + 0.04)),
-          rgba(38, 36, 54, calc(var(--bar-opacity, 0.64) + 0.16))
-        );
-        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 170%));
-        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 170%));
-        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
-        color: var(--text-primary, #ffffff);
+        border: 1px solid rgba(255, 255, 255, calc(0.08 + var(--bar-specular, 0.28) * 0.22));
+        background:
+          radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.36)), transparent 65%),
+          linear-gradient(
+            175deg,
+            rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.12)),
+            rgba(var(--lg-card-rgb, 38, 36, 54), calc(var(--bar-opacity, 0.62) + 0.14))
+          );
+        backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 165%));
+        -webkit-backdrop-filter: blur(var(--bar-blur, 28px)) saturate(var(--bar-saturate, 165%));
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular, 0.28) * 0.5)),
+          0 22px 48px rgba(0, 0, 0, 0.42);
+        color: var(--lg-text, #ffffff);
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -363,8 +373,8 @@
         width: 100%;
         aspect-ratio: 1 / 1;
         border-radius: 26px;
-        background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #0a84ff) 38%, transparent), rgba(168, 128, 255, 0.28));
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #0a84ff) 32%, transparent), rgba(168, 128, 255, 0.24));
+        border: 1px solid rgba(255, 255, 255, 0.14);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -397,8 +407,8 @@
         width: 38px;
         height: 38px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.14);
         color: #ffffff;
         cursor: pointer;
         flex-shrink: 0;
@@ -412,7 +422,7 @@
         width: 100%;
         height: 6px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.22);
         overflow: hidden;
         cursor: pointer;
       }
@@ -454,7 +464,7 @@
         width: 100%;
         height: 22px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.2);
         overflow: hidden;
         touch-action: none;
         cursor: ew-resize;
@@ -486,8 +496,8 @@
         align-self: center;
         padding: 7px 14px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.14);
         color: #ffffff;
         font-size: 12px;
         font-weight: 600;
@@ -509,8 +519,8 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.15);
         color: #ffffff;
         display: inline-flex;
         align-items: center;
@@ -532,8 +542,8 @@
         width: 25px;
         height: 25px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.15);
         color: #ffffff;
         font-size: 10.5px;
         display: inline-flex;
@@ -566,7 +576,7 @@
         width: 42px;
         height: 42px;
         border-radius: 11px;
-        background: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.15);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -616,12 +626,12 @@
       }
 
       .cc-round.active-white {
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.95);
         color: #11131a;
       }
 
       .cc-round.active-yellow {
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.95);
         color: #ff9f0a;
       }
 
@@ -638,7 +648,7 @@
       }
 
       .cc-focus-pill.active-white {
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.95);
         color: #11131a;
       }
 
@@ -646,7 +656,7 @@
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.15);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -690,7 +700,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.95);
         pointer-events: none;
       }
 
@@ -1136,6 +1146,21 @@
     return false;
   }
 
+  function resetSettingsFrames(goToWallpaper) {
+    const resetMsg = {
+      source: "GLASS_OS",
+      type: "RESET_VIEW",
+      tab: goToWallpaper ? "wallpaper" : "main"
+    };
+    try { window.postMessage(resetMsg, "*"); } catch {}
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage(resetMsg, "*");
+    } catch {}
+    document.querySelectorAll("iframe").forEach((frame) => {
+      try { frame.contentWindow?.postMessage(resetMsg, "*"); } catch {}
+    });
+  }
+
   function goToSettingsOrWallpaper(goToWallpaper) {
     if (wallpaperNavTimeout) {
       clearTimeout(wallpaperNavTimeout);
@@ -1168,6 +1193,8 @@
         if (frame.contentDocument) clickSettingsApp(frame.contentDocument);
       } catch {}
     });
+
+    resetSettingsFrames(goToWallpaper);
 
     if (goToWallpaper) {
       wallpaperNavTimeout = setTimeout(() => {
