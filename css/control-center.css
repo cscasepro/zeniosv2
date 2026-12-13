@@ -1080,6 +1080,29 @@
     return Math.max(360, sheetEl.getBoundingClientRect().height || window.innerHeight || 600);
   }
 
+  function closeRunningAppsOnEnterCC() {
+    const closeMsg = { source: "CC_BRIDGE", type: "CLOSE_ALL_APPS" };
+    try { window.postMessage(closeMsg, "*"); } catch {}
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(closeMsg, "*");
+      }
+    } catch {}
+
+    if (window.glassOS) {
+      if (typeof window.glassOS.terminateAllProcesses === "function") {
+        window.glassOS.terminateAllProcesses();
+      } else if (typeof window.glassOS.returnHome === "function") {
+        window.glassOS.returnHome();
+      }
+    }
+
+    document.querySelectorAll(".process-window.active, .process-window").forEach((win) => {
+      win.classList.remove("active", "floating-window");
+      win.style.pointerEvents = "none";
+    });
+  }
+
   function hardResetCC() {
     gestureActive = false;
     sheetDragActive = false;
@@ -1112,13 +1135,17 @@
       return;
     }
 
+    if (!isOpen) {
+      closeRunningAppsOnEnterCC();
+    }
+
     isOpen = true;
     if (!sheetEl || !backdropEl) return;
 
     if (dragOffsetPx !== null) {
       const h = getSheetHeight();
-      const clamped = Math.max(-h, Math.min(0, dragOffsetPx));
-      const progress = Math.max(0, Math.min(1, 1 + clamped / h));
+      const clamped = Math.max(-h, Math.min(h, dragOffsetPx));
+      const progress = Math.max(0, Math.min(1, 1 - Math.abs(clamped) / h));
       sheetEl.scrollTop = 0;
       sheetEl.classList.add("dragging", "open");
       backdropEl.classList.add("open");
@@ -1363,6 +1390,8 @@
 
       if (sheetStartScrollTop <= 1 && deltaY < -8) {
         setOpen(true, deltaY);
+      } else if (sheetStartScrollTop <= 1 && deltaY > 8) {
+        setOpen(true, deltaY * 0.65);
       }
     });
 
@@ -1372,6 +1401,8 @@
       sheetDragActive = false;
       if (sheetStartScrollTop <= 1 && deltaY < -45) {
         hardResetCC();
+      } else if (sheetStartScrollTop <= 1 && deltaY > 65) {
+        exitToHomeMenu();
       } else if (isOpen) {
         setOpen(true);
       }
@@ -1411,9 +1442,9 @@
         e.stopPropagation();
         e.stopImmediatePropagation();
         barCurrentY = e.clientY;
-        const upwardDelta = Math.max(0, barStartY - barCurrentY);
-        if (upwardDelta > 6) {
-          setOpen(true, -upwardDelta);
+        const delta = barCurrentY - barStartY;
+        if (Math.abs(delta) > 6) {
+          setOpen(true, delta * 0.75);
         }
       },
       true
@@ -1428,9 +1459,11 @@
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      const upwardDelta = Math.max(0, barStartY - barCurrentY);
+      const delta = barCurrentY - barStartY;
       barGestureActive = false;
-      if (upwardDelta >= 16 || Math.abs(barCurrentY - barStartY) < 10) {
+      if (delta > 32) {
+        exitToHomeMenu();
+      } else if (delta < -16 || Math.abs(delta) < 10) {
         hardResetCC();
       } else {
         setOpen(true);
