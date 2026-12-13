@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "4") return;
-    this.recentsScreen.dataset.switcherV26 = "4";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "5") return;
+    this.recentsScreen.dataset.switcherV26 = "5";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -333,6 +333,7 @@ class SystemKernel {
 
     const clone = document.createElement("div");
     clone.className = "switcher-live-clone";
+    clone.style.background = "#000000";
 
     const cardWidth = 304;
     const cardHeight = Math.min(window.innerHeight * 0.62, 510);
@@ -349,7 +350,7 @@ class SystemKernel {
           .join("");
         const bodyClone = doc.body.cloneNode(true);
         bodyClone.querySelectorAll("script").forEach((s) => s.remove());
-        clone.innerHTML = `${cloneStyles}<div style="position:relative;width:390px;height:844px;overflow:hidden;background:#000;">${bodyClone.innerHTML}</div>`;
+        clone.innerHTML = `${cloneStyles}<div style="position:relative;width:390px;height:844px;overflow:hidden;background:#000000;">${bodyClone.innerHTML}</div>`;
         clonedContent = true;
       }
     } catch {
@@ -358,7 +359,7 @@ class SystemKernel {
 
     if (!clonedContent) {
       clone.innerHTML = `
-        <div style="width:390px;height:844px;padding:64px 24px 32px;background:linear-gradient(180deg,#12141a 0%,#030406 100%);display:flex;flex-direction:column;gap:16px;">
+        <div style="width:390px;height:844px;padding:64px 24px 32px;background:#000000;display:flex;flex-direction:column;gap:16px;">
           <div style="display:flex;align-items:center;gap:12px;">
             <span style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:${proc.config.accent || "#0a84ff"};">${proc.config.iconSvg || ""}</span>
             <span style="font-size:28px;font-weight:700;letter-spacing:-0.5px;">${proc.config.name}</span>
