@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "9") return;
-    this.recentsScreen.dataset.switcherV26 = "9";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "10") return;
+    this.recentsScreen.dataset.switcherV26 = "10";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -1023,6 +1023,36 @@ class SystemKernel {
     Array.from(this.processes.keys()).forEach((id) => this.terminateProcess(id));
   }
 
+  terminateActiveAppForSwitcher() {
+    const targetId = this.activeAppId;
+    if (!targetId) return;
+
+    const proc = this.processes.get(targetId);
+    this.activeAppId = null;
+
+    if (proc) {
+      proc.isFloating = false;
+      proc.element.classList.remove("active", "floating-window", "dragging-gesture");
+      proc.element.style.transform = "";
+      proc.element.style.borderRadius = "";
+      proc.element.style.left = "";
+      proc.element.style.top = "";
+      proc.element.style.pointerEvents = "none";
+      const iframe = proc.element.querySelector("iframe");
+      if (iframe) {
+        try {
+          iframe.src = "about:blank";
+        } catch {
+          // ignoruj
+        }
+      }
+      proc.element.remove();
+      this.processes.delete(targetId);
+    }
+
+    this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
+  }
+
   setBackgroundInteractionBlocked(blocked) {
     if (this.processesLayer) {
       this.processesLayer.style.pointerEvents = blocked ? "none" : "";
@@ -1043,6 +1073,7 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
+    this.terminateActiveAppForSwitcher();
     this.enhanceRecentsUI();
     this.isRecentsOpen = true;
     this.setBackgroundInteractionBlocked(true);
@@ -1064,7 +1095,9 @@ class SystemKernel {
     this.recentsScreen.style.transform = "";
     this.recentsScreen.style.opacity = "";
     this.setBackgroundInteractionBlocked(false);
-    if (!this.activeAppId && this.homeScreen) {
+    if (this.homeScreen) {
+      this.homeScreen.style.transition = "";
+      this.homeScreen.style.transform = "";
       this.homeScreen.classList.remove("dimmed");
     }
   }
