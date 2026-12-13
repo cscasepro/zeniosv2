@@ -79,8 +79,8 @@
   flex-direction: column;
   justify-content: space-between;
   background:
-    radial-gradient(130% 55% at 50% 0%, rgba(255, 255, 255, calc(var(--sys-bar-specular) * 0.22)), transparent 65%),
-    rgba(0, 0, 0, 0.68);
+    radial-gradient(130% 55% at 50% 0%, rgba(255, 255, 255, calc(var(--sys-bar-specular) * 0.14)), transparent 65%),
+    rgba(0, 0, 0, 0.72);
   backdrop-filter: blur(calc(var(--sys-bar-blur) * 1.25)) saturate(var(--sys-bar-saturate)) brightness(0.68);
   -webkit-backdrop-filter: blur(calc(var(--sys-bar-blur) * 1.25)) saturate(var(--sys-bar-saturate)) brightness(0.68);
   opacity: 0;
@@ -107,7 +107,7 @@
 .switcher-backdrop-tint {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(0, 0, 0, 0.34);
   pointer-events: none;
 }
 
@@ -227,11 +227,11 @@
   width: 100%;
   border-radius: 38px;
   overflow: hidden;
-  background: #050608;
+  background: #000000;
   border: 1px solid rgba(255, 255, 255, calc(0.14 + var(--sys-bar-specular) * 0.25));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, calc(var(--sys-bar-specular) * 0.6)),
-    0 24px 56px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--sys-bar-specular) * 0.45)),
+    0 24px 56px rgba(0, 0, 0, 0.85);
   cursor: pointer;
   touch-action: pan-x;
   user-select: none;
@@ -286,10 +286,9 @@
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, calc(var(--sys-bar-specular) * 0.14)) 0%,
-    transparent 24%,
-    transparent 82%,
-    rgba(0, 0, 0, 0.35) 100%
+    rgba(0, 0, 0, 0.12) 0%,
+    rgba(0, 0, 0, 0.04) 30%,
+    rgba(0, 0, 0, 0.22) 100%
   );
 }
 
