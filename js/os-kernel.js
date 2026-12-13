@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "8") return;
-    this.recentsScreen.dataset.switcherV26 = "8";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "9") return;
+    this.recentsScreen.dataset.switcherV26 = "9";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -323,14 +323,14 @@ class SystemKernel {
         deltaX = e.clientX - startX;
         deltaY = e.clientY - startY;
 
-        if (!dragging && deltaY > 12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.2) {
+        if (!dragging && deltaY > 8 && Math.abs(deltaY) >= Math.abs(deltaX)) {
           dragging = true;
           this.recentsScreen.classList.add("sliding-down");
         }
 
         if (dragging) {
           const down = Math.max(0, deltaY);
-          const opacity = Math.max(0.15, 1 - down / 240);
+          const opacity = Math.max(0.15, 1 - down / 200);
           this.recentsScreen.style.transform = `translate3d(0, ${down}px, 0)`;
           this.recentsScreen.style.opacity = String(opacity.toFixed(3));
         }
@@ -353,7 +353,7 @@ class SystemKernel {
       if (!wasDragging) return;
 
       resetInlineSlide();
-      if (finalDeltaY > 55) {
+      if (finalDeltaY > 35) {
         this.closeRecents();
       }
     };
@@ -439,6 +439,9 @@ class SystemKernel {
         } else if (data.type === "OPEN_RECENTS") {
           this.openRecents();
         } else if (data.type === "GO_HOME") {
+          this.returnHome();
+        } else if (data.type === "CLOSE_ALL_APPS") {
+          this.terminateAllProcesses();
           this.returnHome();
         }
       }
@@ -1184,7 +1187,7 @@ class SystemKernel {
       let startScrollLeft = 0;
       let deltaX = 0;
       let deltaY = 0;
-      let mode = null; // null | "horizontal" | "vertical-up" | "vertical-down"
+      let mode = null;
       let moved = false;
 
       card.addEventListener("pointerdown", (e) => {
@@ -1245,7 +1248,7 @@ class SystemKernel {
         } else if (mode === "vertical-down") {
           e.preventDefault();
           const down = Math.max(0, deltaY);
-          const opacity = Math.max(0.15, 1 - down / 240);
+          const opacity = Math.max(0.15, 1 - down / 200);
           this.recentsScreen.style.transform = `translate3d(0, ${down}px, 0)`;
           this.recentsScreen.style.opacity = String(opacity.toFixed(3));
         }
@@ -1277,7 +1280,7 @@ class SystemKernel {
           this.recentsScreen.classList.remove("sliding-down");
           this.recentsScreen.style.transform = "";
           this.recentsScreen.style.opacity = "";
-          if (deltaY > 55) {
+          if (deltaY > 35) {
             this.closeRecents();
           }
         } else if (!moved) {
