@@ -1117,8 +1117,8 @@
 
     if (dragOffsetPx !== null) {
       const h = getSheetHeight();
-      const clamped = Math.max(-h, Math.min(0, dragOffsetPx));
-      const progress = Math.max(0, Math.min(1, 1 + clamped / h));
+      const clamped = Math.max(-h, Math.min(h, dragOffsetPx));
+      const progress = Math.max(0, Math.min(1, 1 - Math.abs(clamped) / h));
       sheetEl.scrollTop = 0;
       sheetEl.classList.add("dragging", "open");
       backdropEl.classList.add("open");
@@ -1321,13 +1321,27 @@
     }
   }
 
+  function exitToHomeMenu() {
+    hardResetCC();
+    const homeMsg = { source: "CC_BRIDGE", type: "GO_HOME" };
+    try { window.postMessage(homeMsg, "*"); } catch {}
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(homeMsg, "*");
+      }
+    } catch {}
+    if (window.glassOS && typeof window.glassOS.returnHome === "function") {
+      window.glassOS.returnHome();
+    }
+  }
+
   function openRecentsFallback() {
     hardResetCC();
-    try { window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*"); } catch {}
-    const recents = document.getElementById("recentsScreen");
-    if (recents && !recents.classList.contains("open")) {
-      recents.classList.add("open");
+    if (window.glassOS && typeof window.glassOS.openRecents === "function") {
+      window.glassOS.openRecents();
+      return;
     }
+    try { window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*"); } catch {}
   }
 
   function attachSheetSwipeCloser() {
@@ -1349,6 +1363,8 @@
 
       if (sheetStartScrollTop <= 1 && deltaY < -8) {
         setOpen(true, deltaY);
+      } else if (sheetStartScrollTop <= 1 && deltaY > 8) {
+        setOpen(true, deltaY * 0.65);
       }
     });
 
@@ -1358,6 +1374,8 @@
       sheetDragActive = false;
       if (sheetStartScrollTop <= 1 && deltaY < -45) {
         hardResetCC();
+      } else if (sheetStartScrollTop <= 1 && deltaY > 65) {
+        exitToHomeMenu();
       } else if (isOpen) {
         setOpen(true);
       }
@@ -1397,9 +1415,9 @@
         e.stopPropagation();
         e.stopImmediatePropagation();
         barCurrentY = e.clientY;
-        const upwardDelta = Math.max(0, barStartY - barCurrentY);
-        if (upwardDelta > 6) {
-          setOpen(true, -upwardDelta);
+        const delta = barCurrentY - barStartY;
+        if (Math.abs(delta) > 6) {
+          setOpen(true, delta * 0.75);
         }
       },
       true
@@ -1414,9 +1432,11 @@
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      const upwardDelta = Math.max(0, barStartY - barCurrentY);
+      const delta = barCurrentY - barStartY;
       barGestureActive = false;
-      if (upwardDelta >= 16 || Math.abs(barCurrentY - barStartY) < 10) {
+      if (delta > 32) {
+        exitToHomeMenu();
+      } else if (delta < -16 || Math.abs(delta) < 10) {
         hardResetCC();
       } else {
         setOpen(true);
@@ -1503,7 +1523,7 @@
         <div class="cc-top-pill" id="ccSettingsPill">
           <span>⚙ Ustawienia</span>
         </div>
-        <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Zamknij">
+        <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Wyjdź do menu">
           <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
         </button>
       </div>
@@ -1749,7 +1769,7 @@
     hitZoneEl.addEventListener("pointercancel", finishPullDown);
 
     backdropEl.addEventListener("click", () => hardResetCC());
-    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => hardResetCC());
+    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => exitToHomeMenu());
 
     attachLongPress(sheetEl.querySelector("#ccConnCard"), () => setConnExpanded(true));
     attachLongPress(sheetEl.querySelector("#ccMediaCard"), () => setMediaExpanded(true));
