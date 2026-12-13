@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "3") return;
-    this.recentsScreen.dataset.switcherV26 = "3";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "4") return;
+    this.recentsScreen.dataset.switcherV26 = "4";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -1131,47 +1131,60 @@ class SystemKernel {
       card.appendChild(closeBtn);
       card.appendChild(previewEl);
 
-      // Przesuwanie poziome po liście kart działa swobodnie, a gest w górę (deltaY < -75) zamyka kartę
       let startX = 0;
       let startY = 0;
+      let startScrollLeft = 0;
       let deltaX = 0;
       let deltaY = 0;
-      let gesturingVertical = false;
-      let movedBeyondTap = false;
+      let mode = null; // null | "horizontal" | "vertical"
+      let moved = false;
 
       card.addEventListener("pointerdown", (e) => {
         if (e.target.closest(".switcher-close-btn")) return;
         startX = e.clientX;
         startY = e.clientY;
+        startScrollLeft = this.recentsList.scrollLeft;
         deltaX = 0;
         deltaY = 0;
-        gesturingVertical = false;
-        movedBeyondTap = false;
+        mode = null;
+        moved = false;
       });
 
       card.addEventListener("pointermove", (e) => {
         if (e.target.closest(".switcher-close-btn")) return;
-        if (startY === 0 && startX === 0) return;
+        if (startX === 0 && startY === 0) return;
 
         deltaX = e.clientX - startX;
         deltaY = e.clientY - startY;
 
-        if (Math.hypot(deltaX, deltaY) > 10) {
-          movedBeyondTap = true;
+        if (Math.hypot(deltaX, deltaY) > 7) {
+          moved = true;
         }
 
-        if (!gesturingVertical && deltaY < -14 && Math.abs(deltaY) > Math.abs(deltaX) * 1.45) {
-          gesturingVertical = true;
-          try {
-            card.setPointerCapture(e.pointerId);
-          } catch {
-            // ignoruj
+        if (!mode && (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10)) {
+          if (deltaY < -12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.45) {
+            mode = "vertical";
+            try {
+              card.setPointerCapture(e.pointerId);
+            } catch {
+              // ignoruj
+            }
+            card.classList.add("dragging");
+          } else if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+            mode = "horizontal";
+            try {
+              card.setPointerCapture(e.pointerId);
+            } catch {
+              // ignoruj
+            }
+            this.recentsList.classList.add("grabbing");
           }
-          card.classList.add("dragging");
-          this.recentsList.style.overflowX = "hidden";
         }
 
-        if (gesturingVertical) {
+        if (mode === "horizontal") {
+          e.preventDefault();
+          this.recentsList.scrollLeft = startScrollLeft - deltaX;
+        } else if (mode === "vertical") {
           e.preventDefault();
           const up = Math.min(0, deltaY);
           const scale = Math.max(0.86, 1 + up / 850);
@@ -1181,12 +1194,21 @@ class SystemKernel {
         }
       });
 
-      const releaseCard = () => {
-        if (gesturingVertical) {
-          gesturingVertical = false;
+      const releaseCard = (e) => {
+        if (mode === "horizontal") {
+          this.recentsList.classList.remove("grabbing");
+          try {
+            card.releasePointerCapture(e.pointerId);
+          } catch {
+            // ignoruj
+          }
+        } else if (mode === "vertical") {
           card.classList.remove("dragging");
-          this.recentsList.style.overflowX = "auto";
-
+          try {
+            card.releasePointerCapture(e.pointerId);
+          } catch {
+            // ignoruj
+          }
           if (deltaY < -75) {
             card.classList.add("closing");
             setTimeout(() => this.terminateProcess(config.id), 220);
@@ -1194,7 +1216,7 @@ class SystemKernel {
             card.style.transform = "";
             card.style.opacity = "";
           }
-        } else if (!movedBeyondTap) {
+        } else if (!moved) {
           this.launchApp(config.id);
         }
 
@@ -1202,6 +1224,8 @@ class SystemKernel {
         startY = 0;
         deltaX = 0;
         deltaY = 0;
+        mode = null;
+        moved = false;
       };
 
       card.addEventListener("pointerup", releaseCard);
