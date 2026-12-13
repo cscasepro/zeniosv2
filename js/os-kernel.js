@@ -279,9 +279,16 @@ class SystemKernel {
     this.switcherIconStrip = iconStrip;
   }
 
+  isSwitcherVisuallyOpen() {
+    if (!this.recentsScreen) return false;
+    return Boolean(this.isRecentsOpen || this.recentsScreen.classList.contains("open"));
+  }
+
   initRecentsSlideDownGesture() {
     if (!this.recentsScreen) return;
+    let startX = 0;
     let startY = 0;
+    let deltaX = 0;
     let deltaY = 0;
     let dragging = false;
     let activePointerId = null;
@@ -292,50 +299,67 @@ class SystemKernel {
       this.recentsScreen.style.opacity = "";
     };
 
-    this.recentsScreen.addEventListener("pointerdown", (e) => {
-      if (!this.isRecentsOpen || dragging) return;
-      if (e.target.closest(".switcher-card, .switcher-strip-item, .switcher-close-btn")) return;
-      activePointerId = e.pointerId;
-      startY = e.clientY;
-      deltaY = 0;
-      dragging = true;
-      try {
-        this.recentsScreen.setPointerCapture(activePointerId);
-      } catch {
-        // ignoruj
-      }
-      this.recentsScreen.classList.add("sliding-down");
-    });
+    this.recentsScreen.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!this.isSwitcherVisuallyOpen() || dragging) return;
+        if (e.target.closest(".switcher-close-btn")) return;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        deltaX = 0;
+        deltaY = 0;
+        dragging = false;
+      },
+      true
+    );
 
-    this.recentsScreen.addEventListener("pointermove", (e) => {
-      if (!dragging || e.pointerId !== activePointerId) return;
-      deltaY = Math.max(0, e.clientY - startY);
-      const opacity = Math.max(0.15, 1 - deltaY / 240);
-      this.recentsScreen.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-      this.recentsScreen.style.opacity = String(opacity.toFixed(3));
-    });
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+        if (!this.isSwitcherVisuallyOpen()) return;
+
+        deltaX = e.clientX - startX;
+        deltaY = e.clientY - startY;
+
+        if (!dragging && deltaY > 12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.2) {
+          dragging = true;
+          this.recentsScreen.classList.add("sliding-down");
+        }
+
+        if (dragging) {
+          const down = Math.max(0, deltaY);
+          const opacity = Math.max(0.15, 1 - down / 240);
+          this.recentsScreen.style.transform = `translate3d(0, ${down}px, 0)`;
+          this.recentsScreen.style.opacity = String(opacity.toFixed(3));
+        }
+      },
+      true
+    );
 
     const finishSlide = (e) => {
-      if (!dragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
-      try {
-        this.recentsScreen.releasePointerCapture(activePointerId);
-      } catch {
-        // ignoruj
-      }
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      const wasDragging = dragging;
+      const finalDeltaY = deltaY;
+
       dragging = false;
       activePointerId = null;
-
-      if (deltaY > 75) {
-        resetInlineSlide();
-        this.closeRecents();
-      } else {
-        resetInlineSlide();
-      }
+      startX = 0;
+      startY = 0;
+      deltaX = 0;
       deltaY = 0;
+
+      if (!wasDragging) return;
+
+      resetInlineSlide();
+      if (finalDeltaY > 55) {
+        this.closeRecents();
+      }
     };
 
-    this.recentsScreen.addEventListener("pointerup", finishSlide);
-    this.recentsScreen.addEventListener("pointercancel", finishSlide);
+    window.addEventListener("pointerup", finishSlide, true);
+    window.addEventListener("pointercancel", finishSlide, true);
   }
 
   buildLivePreviewElement(proc) {
@@ -1160,7 +1184,7 @@ class SystemKernel {
       let startScrollLeft = 0;
       let deltaX = 0;
       let deltaY = 0;
-      let mode = null; // null | "horizontal" | "vertical"
+      let mode = null; // null | "horizontal" | "vertical-up" | "vertical-down"
       let moved = false;
 
       card.addEventListener("pointerdown", (e) => {
@@ -1187,13 +1211,16 @@ class SystemKernel {
 
         if (!mode && (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10)) {
           if (deltaY < -12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.45) {
-            mode = "vertical";
+            mode = "vertical-up";
             try {
               card.setPointerCapture(e.pointerId);
             } catch {
               // ignoruj
             }
             card.classList.add("dragging");
+          } else if (deltaY > 12 && Math.abs(deltaY) > Math.abs(deltaX) * 1.25) {
+            mode = "vertical-down";
+            this.recentsScreen.classList.add("sliding-down");
           } else if (Math.abs(deltaX) >= Math.abs(deltaY)) {
             mode = "horizontal";
             try {
@@ -1208,13 +1235,19 @@ class SystemKernel {
         if (mode === "horizontal") {
           e.preventDefault();
           this.recentsList.scrollLeft = startScrollLeft - deltaX;
-        } else if (mode === "vertical") {
+        } else if (mode === "vertical-up") {
           e.preventDefault();
           const up = Math.min(0, deltaY);
           const scale = Math.max(0.86, 1 + up / 850);
           const opacity = Math.max(0.18, 1 + up / 210);
           card.style.transform = `translate3d(0, ${up}px, 0) scale(${scale.toFixed(3)})`;
           card.style.opacity = String(opacity.toFixed(3));
+        } else if (mode === "vertical-down") {
+          e.preventDefault();
+          const down = Math.max(0, deltaY);
+          const opacity = Math.max(0.15, 1 - down / 240);
+          this.recentsScreen.style.transform = `translate3d(0, ${down}px, 0)`;
+          this.recentsScreen.style.opacity = String(opacity.toFixed(3));
         }
       });
 
@@ -1226,7 +1259,7 @@ class SystemKernel {
           } catch {
             // ignoruj
           }
-        } else if (mode === "vertical") {
+        } else if (mode === "vertical-up") {
           card.classList.remove("dragging");
           try {
             card.releasePointerCapture(e.pointerId);
@@ -1239,6 +1272,13 @@ class SystemKernel {
           } else {
             card.style.transform = "";
             card.style.opacity = "";
+          }
+        } else if (mode === "vertical-down") {
+          this.recentsScreen.classList.remove("sliding-down");
+          this.recentsScreen.style.transform = "";
+          this.recentsScreen.style.opacity = "";
+          if (deltaY > 55) {
+            this.closeRecents();
           }
         } else if (!moved) {
           this.launchApp(config.id);
