@@ -88,7 +88,6 @@
         --cc-glass-muted: rgba(255, 255, 255, 0.74);
       }
 
-      /* Ten sam motyw mlecznego szkła w Ustawieniach */
       .cc-glass-theme .settings-screen,
       .cc-glass-theme .settings-view,
       .cc-glass-theme .settings-panel,
@@ -173,7 +172,7 @@
       }
 
       .cc-backdrop {
-        position: fixed;
+        position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
@@ -192,7 +191,7 @@
       }
 
       .cc-sheet {
-        position: fixed;
+        position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
@@ -297,7 +296,7 @@
       }
 
       .cc-exp-overlay {
-        position: fixed;
+        position: absolute;
         inset: 0;
         z-index: 250;
         display: none;
@@ -924,8 +923,9 @@
     if (!flashlightOverlay) {
       flashlightOverlay = document.createElement("div");
       flashlightOverlay.style.cssText =
-        "position:fixed;inset:0;background:rgba(255,250,235,0.22);pointer-events:none;z-index:140;opacity:0;";
-      document.body.appendChild(flashlightOverlay);
+        "position:absolute;inset:0;background:rgba(255,250,235,0.22);pointer-events:none;z-index:140;opacity:0;";
+      const shell = document.querySelector(".device-shell") || document.body;
+      shell.appendChild(flashlightOverlay);
     }
     flashlightOverlay.style.opacity = state.flashlight ? "1" : "0";
     applyBrightnessLayer();
