@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "6") return;
-    this.recentsScreen.dataset.switcherV26 = "6";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "7") return;
+    this.recentsScreen.dataset.switcherV26 = "7";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -398,6 +398,12 @@ class SystemKernel {
         }
       } else if (data.source === "NOTES_APP" && data.type === "REQUEST_HOME") {
         this.returnHome();
+      } else if (data.source === "CC_BRIDGE") {
+        if (data.type === "OPEN_APP" && data.appId) {
+          this.launchApp(data.appId);
+        } else if (data.type === "OPEN_RECENTS") {
+          this.openRecents();
+        }
       }
     });
   }
