@@ -414,6 +414,8 @@ class SystemKernel {
           this.launchApp(data.appId);
         } else if (data.type === "OPEN_RECENTS") {
           this.openRecents();
+        } else if (data.type === "GO_HOME") {
+          this.returnHome();
         }
       }
     });
@@ -953,16 +955,20 @@ class SystemKernel {
 
   returnHome() {
     this.closeRecents();
-    if (this.activeAppId && this.processes.has(this.activeAppId)) {
-      const proc = this.processes.get(this.activeAppId);
+    this.processes.forEach((proc) => {
       proc.isFloating = false;
       proc.element.classList.remove("active", "floating-window");
       proc.element.style.left = "";
       proc.element.style.top = "";
       this.resetWindowTransform(proc.element);
-    }
+    });
     this.activeAppId = null;
-    if (this.homeScreen) this.homeScreen.classList.remove("dimmed");
+    this.setBackgroundInteractionBlocked(false);
+    if (this.homeScreen) {
+      this.homeScreen.style.transition = "";
+      this.homeScreen.style.transform = "";
+      this.homeScreen.classList.remove("dimmed");
+    }
     this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
   }
 
