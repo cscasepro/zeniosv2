@@ -17,6 +17,10 @@
       --bar-saturate: 160%;
       --bar-specular: 0.24;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+      --accent: #0a84ff;
+      --ok: #30d158;
+      --text-primary: #f5f7fa;
     }
 
     *, *::before, *::after {
@@ -282,7 +286,7 @@
       right: 0;
       bottom: 0;
       height: 30px;
-      z-index: 50;
+      z-index: 240;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -294,20 +298,6 @@
       height: 5px;
       border-radius: 999px;
       background: rgba(245, 247, 250, 0.88);
-    }
-
-    /* Zabezpieczenie proporcji powłoki i warstw wewnętrznych */
-    .device-shell > section,
-    .device-shell > main,
-    .device-shell > aside,
-    .device-shell > div:not(.ambient-bg):not(.brightness-layer):not(.gesture-bar-zone) {
-      max-width: 100%;
-      box-sizing: border-box;
-    }
-
-    .sys-glass-surface,
-    .sys-glass-bar {
-      box-sizing: border-box;
     }
   </style>
 </head>
