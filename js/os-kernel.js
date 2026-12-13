@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "5") return;
-    this.recentsScreen.dataset.switcherV26 = "5";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "6") return;
+    this.recentsScreen.dataset.switcherV26 = "6";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
