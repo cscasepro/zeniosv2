@@ -295,6 +295,20 @@
       border-radius: 999px;
       background: rgba(245, 247, 250, 0.88);
     }
+
+    /* Zabezpieczenie proporcji powłoki i warstw wewnętrznych */
+    .device-shell > section,
+    .device-shell > main,
+    .device-shell > aside,
+    .device-shell > div:not(.ambient-bg):not(.brightness-layer):not(.gesture-bar-zone) {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .sys-glass-surface,
+    .sys-glass-bar {
+      box-sizing: border-box;
+    }
   </style>
 </head>
 <body>
