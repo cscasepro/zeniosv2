@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "7") return;
-    this.recentsScreen.dataset.switcherV26 = "7";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "8") return;
+    this.recentsScreen.dataset.switcherV26 = "8";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -284,41 +284,52 @@ class SystemKernel {
     let startY = 0;
     let deltaY = 0;
     let dragging = false;
+    let activePointerId = null;
+
+    const resetInlineSlide = () => {
+      this.recentsScreen.classList.remove("sliding-down");
+      this.recentsScreen.style.transform = "";
+      this.recentsScreen.style.opacity = "";
+    };
 
     this.recentsScreen.addEventListener("pointerdown", (e) => {
-      if (!this.isRecentsOpen) return;
-      if (e.target.closest(".switcher-card, .switcher-strip-item")) return;
+      if (!this.isRecentsOpen || dragging) return;
+      if (e.target.closest(".switcher-card, .switcher-strip-item, .switcher-close-btn")) return;
+      activePointerId = e.pointerId;
       startY = e.clientY;
       deltaY = 0;
       dragging = true;
+      try {
+        this.recentsScreen.setPointerCapture(activePointerId);
+      } catch {
+        // ignoruj
+      }
       this.recentsScreen.classList.add("sliding-down");
     });
 
     this.recentsScreen.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
+      if (!dragging || e.pointerId !== activePointerId) return;
       deltaY = Math.max(0, e.clientY - startY);
-      const opacity = Math.max(0.25, 1 - deltaY / 260);
+      const opacity = Math.max(0.15, 1 - deltaY / 240);
       this.recentsScreen.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-      this.recentsScreen.style.opacity = String(opacity);
+      this.recentsScreen.style.opacity = String(opacity.toFixed(3));
     });
 
-    const finishSlide = () => {
-      if (!dragging) return;
+    const finishSlide = (e) => {
+      if (!dragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      try {
+        this.recentsScreen.releasePointerCapture(activePointerId);
+      } catch {
+        // ignoruj
+      }
       dragging = false;
-      this.recentsScreen.classList.remove("sliding-down");
-      if (deltaY > 85) {
-        this.recentsScreen.style.transform = "";
-        this.recentsScreen.style.opacity = "";
+      activePointerId = null;
+
+      if (deltaY > 75) {
+        resetInlineSlide();
         this.closeRecents();
       } else {
-        this.recentsScreen.style.transform = "translate3d(0, 0, 0)";
-        this.recentsScreen.style.opacity = "1";
-        setTimeout(() => {
-          if (this.isRecentsOpen) {
-            this.recentsScreen.style.transform = "";
-            this.recentsScreen.style.opacity = "";
-          }
-        }, 300);
+        resetInlineSlide();
       }
       deltaY = 0;
     };
