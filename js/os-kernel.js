@@ -176,6 +176,7 @@ class SystemKernel {
     this.settings = this.loadSettings();
     this.cardSnapshots = new Map();
     this.processes = new Map();
+    this.openOrder = [];
     this.activeAppId = null;
     this.isLocked = Boolean(this.settings.lockOnStart);
     this.isRecentsOpen = false;
@@ -247,8 +248,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "11") return;
-    this.recentsScreen.dataset.switcherV26 = "11";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "12") return;
+    this.recentsScreen.dataset.switcherV26 = "12";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -570,12 +571,20 @@ class SystemKernel {
     };
   }
 
+  getOrderedProcesses() {
+    const orderedIds = [
+      ...this.openOrder.filter((id) => this.processes.has(id)),
+      ...Array.from(this.processes.keys()).filter((id) => !this.openOrder.includes(id))
+    ];
+    return orderedIds.map((id) => this.processes.get(id)).filter(Boolean);
+  }
+
   getSystemSnapshot() {
     return {
       settings: { ...this.settings },
       battery: { ...this.batteryState },
       network: this.getNetworkSnapshot(),
-      runningApps: Array.from(this.processes.values()).map((p) => ({
+      runningApps: this.getOrderedProcesses().map((p) => ({
         id: p.config.id,
         name: p.config.name,
         openedAt: p.openedAt,
@@ -972,16 +981,22 @@ class SystemKernel {
     winEl.insertBefore(handle, winEl.firstChild);
   }
 
+  recordOpenOrder(appId) {
+    this.openOrder = [appId, ...this.openOrder.filter((id) => id !== appId)];
+  }
+
   launchApp(appId) {
     if (this.isLocked || typeof APPS_REGISTRY === "undefined") return;
     const config = APPS_REGISTRY.find((item) => item.id === appId);
     if (!config) return;
 
     this.closeRecents();
+    this.recordOpenOrder(appId);
 
-    if (this.activeAppId && this.processes.has(this.activeAppId)) {
+    if (this.activeAppId && this.activeAppId !== appId && this.processes.has(this.activeAppId)) {
       const prevProc = this.processes.get(this.activeAppId);
       prevProc.element.classList.remove("active");
+      prevProc.element.style.pointerEvents = "none";
       this.resetWindowTransform(prevProc.element);
     }
 
@@ -1014,6 +1029,7 @@ class SystemKernel {
     }
 
     const target = this.processes.get(appId);
+    target.element.style.pointerEvents = "";
     if (target.isFloating) {
       this.restoreFullscreenWindow(appId);
       return;
@@ -1036,6 +1052,7 @@ class SystemKernel {
       proc.element.classList.remove("active", "floating-window");
       proc.element.style.left = "";
       proc.element.style.top = "";
+      proc.element.style.pointerEvents = "none";
       this.resetWindowTransform(proc.element);
     });
     this.activeAppId = null;
@@ -1052,10 +1069,12 @@ class SystemKernel {
     const proc = this.processes.get(appId);
     if (!proc) return;
     proc.element.classList.remove("active", "floating-window");
+    proc.element.style.pointerEvents = "none";
     setTimeout(() => {
       proc.element.remove();
     }, 260);
     this.processes.delete(appId);
+    this.openOrder = this.openOrder.filter((id) => id !== appId);
 
     if (this.activeAppId === appId) {
       this.activeAppId = null;
@@ -1072,34 +1091,15 @@ class SystemKernel {
     Array.from(this.processes.keys()).forEach((id) => this.terminateProcess(id));
   }
 
-  terminateActiveAppForSwitcher() {
-    const targetId = this.activeAppId;
-    if (!targetId) return;
-
-    const proc = this.processes.get(targetId);
-    this.activeAppId = null;
-
-    if (proc) {
-      proc.isFloating = false;
-      proc.element.classList.remove("active", "floating-window", "dragging-gesture");
-      proc.element.style.transform = "";
-      proc.element.style.borderRadius = "";
-      proc.element.style.left = "";
-      proc.element.style.top = "";
-      proc.element.style.pointerEvents = "none";
-      const iframe = proc.element.querySelector("iframe");
-      if (iframe) {
-        try {
-          iframe.src = "about:blank";
-        } catch {
-          // ignoruj
-        }
-      }
-      proc.element.remove();
-      this.processes.delete(targetId);
+  hideActiveAppForSwitcher() {
+    if (this.activeAppId && this.processes.has(this.activeAppId)) {
+      this.recordOpenOrder(this.activeAppId);
+      const activeProc = this.processes.get(this.activeAppId);
+      activeProc.element.classList.remove("active");
+      activeProc.element.style.pointerEvents = "none";
+      this.resetWindowTransform(activeProc.element);
     }
-
-    this.broadcastToApps("PROCESSES_CHANGED", this.getSystemSnapshot());
+    this.activeAppId = null;
   }
 
   setBackgroundInteractionBlocked(blocked) {
@@ -1122,7 +1122,7 @@ class SystemKernel {
 
   openRecents() {
     if (this.isLocked) return;
-    this.terminateActiveAppForSwitcher();
+    this.hideActiveAppForSwitcher();
     this.enhanceRecentsUI();
     this.isRecentsOpen = true;
     this.setBackgroundInteractionBlocked(true);
@@ -1143,6 +1143,7 @@ class SystemKernel {
     this.recentsScreen.classList.remove("sliding-down", "open");
     this.recentsScreen.style.transform = "";
     this.recentsScreen.style.opacity = "";
+    this.activeAppId = null;
     this.setBackgroundInteractionBlocked(false);
     if (this.homeScreen) {
       this.homeScreen.style.transition = "";
@@ -1152,8 +1153,11 @@ class SystemKernel {
   }
 
   centerSwitcherOnActiveApp() {
-    if (!this.recentsList || !this.activeAppId) return;
-    const targetSlot = this.recentsList.querySelector(`.switcher-slot[data-app-id="${this.activeAppId}"]`);
+    if (!this.recentsList) return;
+    const focusId = this.activeAppId || this.openOrder[0];
+    const targetSlot = focusId
+      ? this.recentsList.querySelector(`.switcher-slot[data-app-id="${focusId}"]`)
+      : this.recentsList.querySelector(".switcher-slot");
     if (targetSlot) {
       targetSlot.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
     }
@@ -1199,11 +1203,7 @@ class SystemKernel {
       this.switcherIconStrip.innerHTML = "";
     }
 
-    const ordered = Array.from(this.processes.values()).sort((a, b) => {
-      if (a.config.id === this.activeAppId) return -1;
-      if (b.config.id === this.activeAppId) return 1;
-      return 0;
-    });
+    const ordered = this.getOrderedProcesses();
 
     if (ordered.length === 0) {
       if (this.recentsEmpty) {
@@ -1217,13 +1217,14 @@ class SystemKernel {
       this.recentsEmpty.style.display = "none";
     }
 
-    ordered.forEach((proc) => {
+    ordered.forEach((proc, idx) => {
       const { config } = proc;
+      const isHighlighted = this.activeAppId ? config.id === this.activeAppId : idx === 0;
 
       if (this.switcherIconStrip) {
         const stripBtn = document.createElement("button");
         stripBtn.type = "button";
-        stripBtn.className = `switcher-strip-item${config.id === this.activeAppId ? " active" : ""}`;
+        stripBtn.className = `switcher-strip-item${isHighlighted ? " active" : ""}`;
         stripBtn.dataset.appId = config.id;
         stripBtn.innerHTML = `
           <span class="switcher-strip-badge" style="color:${config.accent || "#f5f7fa"}">${config.iconSvg || ""}</span>
