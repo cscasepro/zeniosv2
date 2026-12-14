@@ -24,5 +24,17 @@ const APPS_REGISTRY = [
         <line x1="8" y1="17" x2="13" y2="17"></line>
       </svg>
     `
+  },
+  {
+    id: "clock",
+    name: "Zegar",
+    entry: "apps/clock.html",
+    accent: "#ff9f0a",
+    iconSvg: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <polyline points="12 7 12 12 15.5 14"></polyline>
+      </svg>
+    `
   }
 ];
