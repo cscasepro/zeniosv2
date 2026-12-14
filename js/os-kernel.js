@@ -247,8 +247,8 @@ class SystemKernel {
   }
 
   enhanceRecentsUI() {
-    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "10") return;
-    this.recentsScreen.dataset.switcherV26 = "10";
+    if (!this.recentsScreen || this.recentsScreen.dataset.switcherV26 === "11") return;
+    this.recentsScreen.dataset.switcherV26 = "11";
 
     this.recentsScreen.innerHTML = `<div class="switcher-backdrop-tint"></div>`;
 
@@ -681,12 +681,16 @@ class SystemKernel {
   completeUnlock() {
     this.isLocked = false;
     this.hideLockAuth();
+    this.lockScreen.style.transition = "";
     this.lockScreen.style.transform = "";
+    this.lockScreen.style.opacity = "";
     this.lockScreen.classList.add("hidden");
   }
 
   showLockAuth() {
-    this.lockScreen.style.transform = "translateY(0px)";
+    this.lockScreen.style.transition = "";
+    this.lockScreen.style.transform = "translate3d(0, 0, 0)";
+    this.lockScreen.style.opacity = "1";
     this.lockMainStage.classList.add("hidden");
     this.lockAuthStage.classList.remove("hidden");
     this.lockAuthSubtitle.classList.remove("error");
@@ -780,41 +784,86 @@ class SystemKernel {
   }
 
   initLockScreenGesture() {
+    if (!this.lockScreen) return;
+    let startX = 0;
     let startY = 0;
+    let deltaX = 0;
     let deltaY = 0;
-    let active = false;
+    let activePointerId = null;
+    let swipingUp = false;
 
-    if (!this.lockMainStage) return;
+    const isAuthVisible = () =>
+      Boolean(this.lockAuthStage && !this.lockAuthStage.classList.contains("hidden"));
 
-    this.lockMainStage.addEventListener("pointerdown", (e) => {
-      if (!this.isLocked) return;
-      active = true;
+    const beginSwipe = (e) => {
+      if (!this.isLocked || isAuthVisible() || activePointerId !== null) return;
+      if (e.target.closest("button, input, textarea, select, a")) return;
+      activePointerId = e.pointerId;
+      startX = e.clientX;
       startY = e.clientY;
+      deltaX = 0;
       deltaY = 0;
+      swipingUp = false;
       this.lockScreen.style.transition = "none";
-    });
+    };
 
-    window.addEventListener("pointermove", (e) => {
-      if (!active || !this.isLocked) return;
-      deltaY = Math.min(0, e.clientY - startY);
-      this.lockScreen.style.transform = `translateY(${deltaY}px)`;
-    });
+    this.lockScreen.addEventListener("pointerdown", beginSwipe, true);
+    if (this.gestureBarZone) {
+      this.gestureBarZone.addEventListener("pointerdown", beginSwipe, true);
+    }
 
-    window.addEventListener("pointerup", () => {
-      if (!active || !this.isLocked) return;
-      active = false;
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+        if (!this.isLocked || isAuthVisible()) return;
+
+        deltaX = e.clientX - startX;
+        deltaY = e.clientY - startY;
+
+        if (!swipingUp && deltaY < -4 && Math.abs(deltaY) >= Math.abs(deltaX) * 0.65) {
+          swipingUp = true;
+        }
+
+        if (swipingUp) {
+          const lift = Math.min(0, deltaY);
+          const opacity = Math.max(0.2, 1 + lift / 220);
+          this.lockScreen.style.transform = `translate3d(0, ${lift}px, 0)`;
+          this.lockScreen.style.opacity = String(opacity.toFixed(3));
+        }
+      },
+      true
+    );
+
+    const endSwipe = (e) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      const wasSwipingUp = swipingUp;
+      const finalDy = deltaY;
+
+      activePointerId = null;
+      swipingUp = false;
+      startX = 0;
+      startY = 0;
+      deltaX = 0;
+      deltaY = 0;
+
+      if (!this.isLocked || isAuthVisible()) return;
+
       this.lockScreen.style.transition = "";
-      if (deltaY < -95) {
+      if (wasSwipingUp && finalDy < -38) {
         if (this.settings.securityType !== "none" && this.settings.securitySecret) {
           this.showLockAuth();
         } else {
           this.completeUnlock();
         }
       } else {
-        this.lockScreen.style.transform = "translateY(0px)";
+        this.lockScreen.style.transform = "translate3d(0, 0, 0)";
+        this.lockScreen.style.opacity = "1";
       }
-      deltaY = 0;
-    });
+    };
+
+    window.addEventListener("pointerup", endSwipe, true);
+    window.addEventListener("pointercancel", endSwipe, true);
   }
 
   resetWindowTransform(winEl) {
