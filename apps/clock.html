@@ -7,12 +7,17 @@
   <style>
     :root {
       --bg: #000000;
-      --surface: rgba(28, 28, 30, 0.72);
-      --surface-strong: rgba(38, 38, 42, 0.85);
-      --border: rgba(255, 255, 255, 0.1);
+      --surface: rgba(255, 255, 255, 0.065);
+      --surface-hover: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --divider: rgba(255, 255, 255, 0.075);
       --text: #f5f7fa;
-      --muted: rgba(245, 247, 250, 0.52);
+      --soft: rgba(245, 247, 250, 0.84);
+      --muted: rgba(245, 247, 250, 0.54);
       --accent: #ff9f0a;
+      --accent-soft: rgba(255, 159, 10, 0.16);
+      --accent-border: rgba(255, 159, 10, 0.42);
       --green: #30d158;
       --red: #ff453a;
       --blur: var(--bar-blur, 24px);
@@ -41,11 +46,12 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding-top: 46px;
-      padding-bottom: 86px;
+      padding-top: 44px;
+      padding-bottom: 88px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 159, 10, 0.12), transparent 58%);
     }
 
-    /* Top Header */
+    /* Header */
     .top-bar {
       display: flex;
       align-items: center;
@@ -55,26 +61,52 @@
     }
 
     .nav-btn {
-      background: none;
-      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
       color: var(--accent);
-      font-size: 17px;
-      font-weight: 500;
-      padding: 4px 2px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
       cursor: pointer;
+      transition: transform 0.15s ease, background 0.18s ease;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.95);
+      background: var(--surface-hover);
     }
 
     .nav-btn.plus {
-      font-size: 28px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 22px;
       font-weight: 400;
-      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 4px 18px 14px;
     }
 
     .page-title {
-      margin: 2px 18px 14px;
-      font-size: 34px;
-      font-weight: 700;
+      margin: 0;
+      font-size: 32px;
+      font-weight: 600;
       letter-spacing: -0.6px;
+      line-height: 1.1;
+    }
+
+    .header-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
     }
 
     /* Views */
@@ -82,7 +114,7 @@
       display: none;
       flex: 1;
       overflow-y: auto;
-      padding: 0 18px 20px;
+      padding: 0 16px 24px;
     }
 
     .view.active {
@@ -93,40 +125,43 @@
       display: none;
     }
 
-    /* Section Headers */
-    .section-label {
+    .section-head {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 16px;
+      justify-content: space-between;
+      font-size: 11px;
       font-weight: 600;
-      color: var(--text);
-      margin: 8px 0 10px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 6px 4px 8px;
     }
 
     .glass-card {
       background: var(--surface);
-      backdrop-filter: blur(var(--blur)) saturate(160%);
-      -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+      backdrop-filter: blur(var(--blur)) saturate(155%);
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(155%);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       overflow: hidden;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
-    /* Sleep | Wake Up Card */
+    /* Sleep | Wake Up */
     .sleep-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px;
+      padding: 15px 16px;
+      gap: 12px;
     }
 
     .sleep-time {
       font-size: 28px;
       font-weight: 300;
+      letter-spacing: -0.6px;
       color: var(--muted);
-      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
     }
 
     .sleep-time.enabled {
@@ -134,46 +169,52 @@
     }
 
     .sleep-sub {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
       margin-top: 2px;
     }
 
     .pill-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
       color: var(--accent);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.4px;
-      padding: 7px 13px;
+      letter-spacing: 0.5px;
+      padding: 8px 14px;
       border-radius: 999px;
       cursor: pointer;
+      transition: transform 0.15s ease, background 0.18s ease;
     }
 
-    /* Alarm List */
-    .alarm-item {
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Alarm Rows */
+    .alarm-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 14px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid var(--divider);
       cursor: pointer;
-      transition: background 0.18s ease;
+      transition: background 0.16s ease;
     }
 
-    .alarm-item:last-child {
+    .alarm-row:last-child {
       border-bottom: none;
     }
 
-    .alarm-item:active {
-      background: rgba(255, 255, 255, 0.06);
+    .alarm-row:active {
+      background: var(--surface-hover);
     }
 
     .alarm-left {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
 
     .delete-badge {
@@ -182,7 +223,7 @@
       height: 24px;
       border-radius: 50%;
       background: var(--red);
-      color: #fff;
+      color: #ffffff;
       border: none;
       font-size: 16px;
       font-weight: 700;
@@ -197,15 +238,16 @@
     }
 
     .alarm-time {
-      font-size: 46px;
+      font-size: 44px;
       font-weight: 300;
-      line-height: 1.05;
-      letter-spacing: -1.4px;
+      line-height: 1.04;
+      letter-spacing: -1.3px;
       color: var(--muted);
+      font-variant-numeric: tabular-nums;
       transition: color 0.2s ease;
     }
 
-    .alarm-item.enabled .alarm-time {
+    .alarm-row.enabled .alarm-time {
       color: var(--text);
     }
 
@@ -213,19 +255,22 @@
       font-size: 13px;
       color: var(--muted);
       margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .alarm-item.enabled .alarm-meta {
-      color: rgba(245, 247, 250, 0.8);
+    .alarm-row.enabled .alarm-meta {
+      color: var(--soft);
     }
 
-    /* iOS Toggle Switch */
+    /* Switch */
     .switch {
       position: relative;
-      width: 51px;
-      height: 31px;
+      width: 50px;
+      height: 30px;
       border-radius: 999px;
-      background: rgba(120, 120, 128, 0.36);
+      background: rgba(120, 120, 128, 0.34);
       border: none;
       cursor: pointer;
       transition: background 0.22s ease;
@@ -237,8 +282,8 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 27px;
-      height: 27px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       background: #ffffff;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
@@ -268,142 +313,152 @@
     }
 
     /* World Clock */
-    .world-item {
+    .world-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--divider);
     }
 
-    .world-item:last-child {
+    .world-row:last-child {
       border-bottom: none;
     }
 
     .world-offset {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
     }
 
     .world-city {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 500;
       margin-top: 2px;
     }
 
     .world-time {
-      font-size: 42px;
+      font-size: 40px;
       font-weight: 300;
       letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Stopwatch */
-    .stopwatch-dial {
+    /* Stopwatch & Timer */
+    .dial-hero {
+      background: linear-gradient(180deg, rgba(255, 159, 10, 0.16), rgba(255, 255, 255, 0.04));
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      height: 184px;
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 210px;
-      font-size: 62px;
+      font-size: 58px;
       font-weight: 200;
-      font-variant-numeric: tabular-nums;
       letter-spacing: -1.5px;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 16px;
     }
 
-    .round-controls {
+    .action-pair {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      padding: 0 12px 18px;
+      padding: 4px 18px 18px;
     }
 
-    .circle-btn {
-      width: 76px;
-      height: 76px;
+    .round-btn {
+      width: 74px;
+      height: 74px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      font-size: 15px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--soft);
+      font-size: 14px;
       font-weight: 500;
       cursor: pointer;
+      transition: transform 0.15s ease, background 0.18s ease;
     }
 
-    .circle-btn.start {
-      background: rgba(48, 209, 88, 0.22);
-      border-color: rgba(48, 209, 88, 0.45);
+    .round-btn:active {
+      transform: scale(0.95);
+    }
+
+    .round-btn.start {
+      background: rgba(48, 209, 88, 0.18);
+      border-color: rgba(48, 209, 88, 0.42);
       color: var(--green);
     }
 
-    .circle-btn.stop {
-      background: rgba(255, 69, 58, 0.22);
-      border-color: rgba(255, 69, 58, 0.45);
+    .round-btn.stop {
+      background: rgba(255, 69, 58, 0.18);
+      border-color: rgba(255, 69, 58, 0.42);
       color: var(--red);
     }
 
-    .circle-btn.accent {
-      background: rgba(255, 159, 10, 0.22);
-      border-color: rgba(255, 159, 10, 0.45);
+    .round-btn.accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
       color: var(--accent);
     }
 
-    .lap-row {
+    .lap-item {
       display: flex;
       justify-content: space-between;
       padding: 11px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid var(--divider);
+      font-size: 14.5px;
       font-variant-numeric: tabular-nums;
-      font-size: 15px;
     }
 
-    .lap-row:last-child {
+    .lap-item:last-child {
       border-bottom: none;
     }
 
-    /* Timer */
-    .timer-presets {
+    .preset-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 18px;
+      gap: 9px;
+      margin-bottom: 16px;
     }
 
-    .preset-chip {
+    .preset-btn {
       background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 14px;
-      padding: 12px 8px;
-      font-size: 15px;
+      color: var(--soft);
+      border-radius: 15px;
+      padding: 11px 8px;
+      font-size: 14px;
       font-weight: 500;
       cursor: pointer;
+      transition: all 0.16s ease;
     }
 
-    .preset-chip:active {
-      background: rgba(255, 159, 10, 0.25);
-      border-color: var(--accent);
+    .preset-btn.selected,
+    .preset-btn:active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text);
     }
 
-    /* Liquid Glass Floating Tab Bar (iOS 26 style) */
-    .tab-bar-wrap {
+    /* Floating Liquid Glass Tab Bar */
+    .tab-dock {
       position: fixed;
       left: 14px;
       right: 14px;
-      bottom: 18px;
+      bottom: 16px;
       z-index: 20;
-      display: flex;
-      justify-content: center;
     }
 
     .tab-bar {
-      width: 100%;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       padding: 6px;
       border-radius: 28px;
-      background: rgba(30, 30, 34, 0.72);
+      background: rgba(24, 26, 32, 0.78);
       backdrop-filter: blur(28px) saturate(180%);
       -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
     }
 
     .tab-btn {
@@ -419,7 +474,7 @@
       font-size: 10px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.18s ease;
     }
 
     .tab-btn.active {
@@ -427,11 +482,11 @@
       background: rgba(255, 255, 255, 0.08);
     }
 
-    /* Edit / Add Alarm Sheet */
+    /* Alarm Edit Sheet */
     .sheet-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.62);
+      background: rgba(0, 0, 0, 0.65);
       backdrop-filter: blur(8px);
       z-index: 40;
       display: none;
@@ -445,26 +500,26 @@
     .sheet {
       width: 100%;
       height: 88%;
-      background: #141416;
-      border-top-left-radius: 26px;
-      border-top-right-radius: 26px;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 14px 18px 28px;
+      background: #121317;
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      border-top: 1px solid var(--border-strong);
+      padding: 16px 18px 28px;
       display: flex;
       flex-direction: column;
-      animation: sheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: sheetSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    @keyframes sheetUp {
+    @keyframes sheetSlide {
       from { transform: translateY(100%); }
       to { transform: translateY(0); }
     }
 
-    .sheet-header {
+    .sheet-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .sheet-title {
@@ -472,40 +527,39 @@
       font-weight: 600;
     }
 
-    /* Wheel Time Picker */
-    .wheel-picker {
+    .wheel-wrap {
       position: relative;
-      height: 180px;
+      height: 176px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      margin: 4px 0 18px;
+      margin: 4px 0 16px;
       overflow: hidden;
     }
 
-    .wheel-highlight {
+    .wheel-band {
       position: absolute;
       left: 6px;
       right: 6px;
       top: 50%;
       transform: translateY(-50%);
       height: 38px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.10);
       pointer-events: none;
     }
 
     .wheel-col {
-      height: 180px;
+      height: 176px;
       overflow-y: scroll;
       scroll-snap-type: y mandatory;
-      padding: 71px 0;
+      padding: 69px 0;
     }
 
     .wheel-col::-webkit-scrollbar {
       display: none;
     }
 
-    .wheel-item {
+    .wheel-cell {
       height: 38px;
       display: flex;
       align-items: center;
@@ -517,60 +571,53 @@
       cursor: pointer;
     }
 
-    .wheel-item.selected {
+    .wheel-cell.active {
       color: var(--text);
       font-weight: 500;
     }
 
-    .wheel-col.hours .wheel-item {
+    .wheel-col.hours .wheel-cell {
       justify-content: flex-end;
-      padding-right: 22px;
+      padding-right: 24px;
     }
 
-    .wheel-col.minutes .wheel-item {
+    .wheel-col.minutes .wheel-cell {
       justify-content: flex-start;
-      padding-left: 22px;
+      padding-left: 24px;
     }
 
-    .form-row {
+    .option-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 13px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 16px;
+      border-bottom: 1px solid var(--divider);
+      font-size: 15.5px;
     }
 
-    .form-row:last-child {
+    .option-row:last-child {
       border-bottom: none;
     }
 
-    .form-value {
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .option-select,
+    .option-input {
       background: none;
       border: none;
-      font-size: 16px;
+      color: var(--muted);
+      font-size: 15.5px;
       text-align: right;
       outline: none;
     }
 
-    .form-input {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 16px;
-      text-align: right;
-      outline: none;
+    .option-input {
       width: 150px;
+      user-select: text;
     }
 
-    .delete-alarm-btn {
+    .danger-btn {
       width: 100%;
       padding: 14px;
-      border-radius: 16px;
+      border-radius: 18px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--red);
@@ -579,125 +626,138 @@
       cursor: pointer;
     }
 
-    /* Ringing Banner */
-    .ring-toast {
+    /* Ring Banner */
+    .ring-banner {
       position: fixed;
       top: 52px;
       left: 16px;
       right: 16px;
       z-index: 60;
-      background: rgba(28, 28, 32, 0.92);
-      backdrop-filter: blur(24px);
-      border: 1px solid rgba(255, 159, 10, 0.5);
+      background: rgba(22, 24, 30, 0.94);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--accent-border);
       border-radius: 22px;
       padding: 14px 16px;
       display: none;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      gap: 10px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
     }
 
-    .ring-toast.show {
+    .ring-banner.show {
       display: flex;
+    }
+
+    .ring-actions {
+      display: flex;
+      gap: 8px;
     }
   </style>
 </head>
 <body>
-  <div class="ring-toast" id="ringToast">
+  <div class="ring-banner" id="ringBanner">
     <div>
-      <div style="font-size:12px;color:var(--accent);font-weight:600;">ALARM</div>
-      <div id="ringText" style="font-size:18px;font-weight:600;">06:00 · Alarm</div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;letter-spacing:0.6px;">ALARM</div>
+      <div id="ringLabel" style="font-size:17px;font-weight:600;margin-top:2px;">06:00 · Alarm</div>
     </div>
-    <button class="pill-btn" id="dismissRingBtn" style="background:var(--accent);color:#000;">Wyłącz</button>
+    <div class="ring-actions">
+      <button type="button" class="pill-btn" id="snoozeBtn">Drzemka</button>
+      <button type="button" class="pill-btn" id="stopRingBtn" style="background:var(--accent);color:#000;">Wyłącz</button>
+    </div>
   </div>
 
-  <div class="app" id="appRoot">
+  <div class="app">
     <div class="top-bar">
-      <button class="nav-btn" id="leftActionBtn">Edytuj</button>
-      <button class="nav-btn plus" id="rightActionBtn" aria-label="Dodaj">+</button>
+      <button type="button" class="nav-btn" id="editBtn">Edytuj</button>
+      <button type="button" class="nav-btn plus" id="addAlarmBtn" aria-label="Dodaj alarm">+</button>
     </div>
-    <h1 class="page-title" id="pageTitle">Alarm</h1>
 
-    <!-- TAB 1: ZEGARY ŚWIATA -->
-    <section class="view" id="view-world">
-      <div class="glass-card" id="worldList"></div>
-    </section>
+    <div class="header-row">
+      <h1 class="page-title" id="pageTitle">Alarm</h1>
+      <span class="header-sub" id="headerSub"></span>
+    </div>
 
-    <!-- TAB 2: ALARM -->
+    <!-- ALARM -->
     <section class="view active" id="view-alarm">
-      <div class="section-label">
-        <span>🛏️</span>
+      <div class="section-head">
         <span>Sen | Pobudka</span>
       </div>
       <div class="glass-card">
         <div class="sleep-row">
           <div>
-            <div class="sleep-time" id="sleepTimeDisplay">Brak alarmu</div>
-            <div class="sleep-sub" id="sleepSubDisplay">Harmonogram snu</div>
+            <div class="sleep-time" id="sleepTime">Brak alarmu</div>
+            <div class="sleep-sub" id="sleepSub">Harmonogram snu</div>
           </div>
-          <button class="pill-btn" id="sleepChangeBtn">ZMIEŃ</button>
+          <button type="button" class="pill-btn" id="sleepEditBtn">ZMIEŃ</button>
         </div>
       </div>
 
-      <div class="section-label">
+      <div class="section-head">
         <span>Inne</span>
       </div>
       <div class="glass-card" id="alarmList"></div>
     </section>
 
-    <!-- TAB 3: STOPER -->
+    <!-- ZEGARY ŚWIATA -->
+    <section class="view" id="view-world">
+      <div class="glass-card" id="worldList"></div>
+    </section>
+
+    <!-- STOPER -->
     <section class="view" id="view-stopwatch">
-      <div class="stopwatch-dial" id="swDisplay">00:00,00</div>
-      <div class="round-controls">
-        <button class="circle-btn" id="swLapBtn">Runda</button>
-        <button class="circle-btn start" id="swToggleBtn">Start</button>
+      <div class="dial-hero" id="swDisplay">00:00,00</div>
+      <div class="action-pair">
+        <button type="button" class="round-btn" id="swLapBtn">Runda</button>
+        <button type="button" class="round-btn start" id="swToggleBtn">Start</button>
       </div>
       <div class="glass-card" id="lapList" style="display:none;"></div>
     </section>
 
-    <!-- TAB 4: MINUTNIK -->
+    <!-- MINUTNIK -->
     <section class="view" id="view-timer">
-      <div class="stopwatch-dial" id="timerDisplay">05:00</div>
-      <div class="timer-presets">
-        <button class="preset-chip" data-sec="60">1 min</button>
-        <button class="preset-chip" data-sec="300">5 min</button>
-        <button class="preset-chip" data-sec="600">10 min</button>
-        <button class="preset-chip" data-sec="900">15 min</button>
-        <button class="preset-chip" data-sec="1800">30 min</button>
-        <button class="preset-chip" data-sec="3600">1 godz.</button>
+      <div class="dial-hero" id="timerDisplay">05:00</div>
+      <div class="preset-grid">
+        <button type="button" class="preset-btn" data-sec="60">1 min</button>
+        <button type="button" class="preset-btn selected" data-sec="300">5 min</button>
+        <button type="button" class="preset-btn" data-sec="600">10 min</button>
+        <button type="button" class="preset-btn" data-sec="900">15 min</button>
+        <button type="button" class="preset-btn" data-sec="1800">30 min</button>
+        <button type="button" class="preset-btn" data-sec="3600">1 godz.</button>
       </div>
-      <div class="round-controls">
-        <button class="circle-btn" id="timerResetBtn">Anuluj</button>
-        <button class="circle-btn accent" id="timerToggleBtn">Start</button>
+      <div class="action-pair">
+        <button type="button" class="round-btn" id="timerResetBtn">Anuluj</button>
+        <button type="button" class="round-btn accent" id="timerToggleBtn">Start</button>
       </div>
     </section>
 
-    <!-- DOLNY PASEK ZAKŁADEK -->
-    <div class="tab-bar-wrap">
+    <!-- DOLNY PASEK -->
+    <div class="tab-dock">
       <nav class="tab-bar">
-        <button class="tab-btn" data-tab="world">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <button type="button" class="tab-btn" data-tab="world">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <circle cx="12" cy="12" r="9"></circle>
             <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
           </svg>
           <span>Zegary świata</span>
         </button>
-        <button class="tab-btn active" data-tab="alarm">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <button type="button" class="tab-btn active" data-tab="alarm">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <circle cx="12" cy="13" r="8"></circle>
             <path d="M12 9v4l2.5 1.5M5 3L2 6M22 6l-3-3"></path>
           </svg>
           <span>Alarm</span>
         </button>
-        <button class="tab-btn" data-tab="stopwatch">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <button type="button" class="tab-btn" data-tab="stopwatch">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <circle cx="12" cy="13" r="8"></circle>
             <path d="M12 9v4M9 2h6M12 2v3"></path>
           </svg>
           <span>Stoper</span>
         </button>
-        <button class="tab-btn" data-tab="timer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <button type="button" class="tab-btn" data-tab="timer">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <circle cx="12" cy="12" r="9"></circle>
             <path d="M12 7v5l3 3"></path>
           </svg>
@@ -707,51 +767,51 @@
     </div>
   </div>
 
-  <!-- MODAL EDYCJI / DODAWANIA ALARMU -->
+  <!-- SHEET EDYCJI / DODAWANIA -->
   <div class="sheet-backdrop" id="alarmSheet">
     <div class="sheet">
-      <div class="sheet-header">
-        <button class="nav-btn" id="cancelAlarmBtn">Anuluj</button>
+      <div class="sheet-top">
+        <button type="button" class="nav-btn" id="cancelSheetBtn">Anuluj</button>
         <span class="sheet-title" id="sheetTitle">Edytuj alarm</span>
-        <button class="nav-btn" id="saveAlarmBtn" style="font-weight:700;">Zachowaj</button>
+        <button type="button" class="nav-btn" id="saveSheetBtn">Zachowaj</button>
       </div>
 
-      <div class="wheel-picker">
-        <div class="wheel-highlight"></div>
+      <div class="wheel-wrap">
+        <div class="wheel-band"></div>
         <div class="wheel-col hours" id="hourWheel"></div>
         <div class="wheel-col minutes" id="minuteWheel"></div>
       </div>
 
       <div class="glass-card">
-        <div class="form-row">
+        <div class="option-row">
           <span>Powtarzaj</span>
-          <select class="form-value" id="alarmRepeatInput">
-            <option value="Nigdy">Nigdy ›</option>
-            <option value="Codziennie" selected>Codziennie ›</option>
-            <option value="Dni robocze">Dni robocze ›</option>
-            <option value="Weekendy">Weekendy ›</option>
+          <select class="option-select" id="repeatInput">
+            <option value="Nigdy">Nigdy</option>
+            <option value="Codziennie" selected>Codziennie</option>
+            <option value="Dni robocze">Dni robocze</option>
+            <option value="Weekendy">Weekendy</option>
           </select>
         </div>
-        <div class="form-row">
+        <div class="option-row">
           <span>Etykieta</span>
-          <input class="form-input" id="alarmLabelInput" type="text" value="Alarm" placeholder="Nazwa alarmu" />
+          <input class="option-input" id="labelInput" type="text" value="Alarm" />
         </div>
-        <div class="form-row">
+        <div class="option-row">
           <span>Dźwięk</span>
-          <select class="form-value" id="alarmSoundInput">
-            <option value="Radar">Radar ›</option>
-            <option value="Promienie">Promienie ›</option>
-            <option value="Fale">Fale ›</option>
-            <option value="Kryształ">Kryształ ›</option>
+          <select class="option-select" id="soundInput">
+            <option value="Radar">Radar</option>
+            <option value="Promienie">Promienie</option>
+            <option value="Fale">Fale</option>
+            <option value="Kryształ">Kryształ</option>
           </select>
         </div>
-        <div class="form-row">
+        <div class="option-row">
           <span>Drzemka</span>
-          <button type="button" class="switch on" id="alarmSnoozeSwitch"></button>
+          <button type="button" class="switch on" id="snoozeSwitch"></button>
         </div>
       </div>
 
-      <button type="button" class="delete-alarm-btn" id="deleteAlarmBtn">Usuń alarm</button>
+      <button type="button" class="danger-btn" id="deleteSheetBtn">Usuń alarm</button>
     </div>
   </div>
 
@@ -765,30 +825,28 @@
       { id: "a4", hour: 9, minute: 30, label: "Alarm 1", repeat: "Codziennie", sound: "Fale", snooze: true, enabled: true }
     ];
 
-    const WORLD_CITIES = [
-      { city: "Warszawa", tz: "Europe/Warsaw", offsetLabel: "Dziś, +0 GODZ." },
-      { city: "Londyn", tz: "Europe/London", offsetLabel: "Dziś, -1 GODZ." },
-      { city: "Nowy Jork", tz: "America/New_York", offsetLabel: "Dziś, -6 GODZ." },
-      { city: "Tokio", tz: "Asia/Tokyo", offsetLabel: "Dziś, +8 GODZ." }
+    const CITIES = [
+      { city: "Warszawa", tz: "Europe/Warsaw", offset: "Dziś, +0 GODZ." },
+      { city: "Londyn", tz: "Europe/London", offset: "Dziś, -1 GODZ." },
+      { city: "Nowy Jork", tz: "America/New_York", offset: "Dziś, -6 GODZ." },
+      { city: "Tokio", tz: "Asia/Tokyo", offset: "Dziś, +8 GODZ." }
     ];
 
     let state = loadState();
-    let currentTab = "alarm";
-    let isEditing = false;
-    let editingAlarmId = null;
-    let selectedHour = 6;
-    let selectedMinute = 0;
-    let lastTriggeredMinuteKey = "";
+    let activeTab = "alarm";
+    let editingMode = false;
+    let currentTargetId = null;
+    let wheelHour = 6;
+    let wheelMinute = 0;
+    let lastRingKey = "";
+    let activeAlarmData = null;
 
     function loadState() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-        if (saved && Array.isArray(saved.alarms)) return saved;
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (raw && Array.isArray(raw.alarms)) return raw;
       } catch {}
-      return {
-        alarms: DEFAULT_ALARMS,
-        sleepWake: null
-      };
+      return { alarms: DEFAULT_ALARMS, sleepWake: null };
     }
 
     function saveState() {
@@ -801,8 +859,19 @@
       return String(n).padStart(2, "0");
     }
 
+    function updateHeaderSub() {
+      const sub = document.getElementById("headerSub");
+      if (!sub) return;
+      if (activeTab === "alarm") {
+        const count = state.alarms.filter((a) => a.enabled).length + (state.sleepWake?.enabled ? 1 : 0);
+        sub.textContent = count > 0 ? `Aktywne: ${count}` : "Brak aktywnych";
+      } else {
+        sub.textContent = "";
+      }
+    }
+
     // Tabs
-    const titles = {
+    const tabTitles = {
       world: "Zegary świata",
       alarm: "Alarm",
       stopwatch: "Stoper",
@@ -811,48 +880,48 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        currentTab = btn.dataset.tab;
+        activeTab = btn.dataset.tab;
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
         document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-        document.getElementById(`view-${currentTab}`).classList.add("active");
-        document.getElementById("pageTitle").textContent = titles[currentTab];
+        document.getElementById(`view-${activeTab}`).classList.add("active");
+        document.getElementById("pageTitle").textContent = tabTitles[activeTab];
 
-        const leftBtn = document.getElementById("leftActionBtn");
-        const rightBtn = document.getElementById("rightActionBtn");
-        if (currentTab === "alarm") {
-          leftBtn.style.visibility = "visible";
-          rightBtn.style.visibility = "visible";
+        const editBtn = document.getElementById("editBtn");
+        const addBtn = document.getElementById("addAlarmBtn");
+        if (activeTab === "alarm") {
+          editBtn.style.visibility = "visible";
+          addBtn.style.visibility = "visible";
         } else {
-          isEditing = false;
+          editingMode = false;
           document.getElementById("alarmList").classList.remove("editing");
-          leftBtn.textContent = "Edytuj";
-          leftBtn.style.visibility = "hidden";
-          rightBtn.style.visibility = "hidden";
+          editBtn.textContent = "Edytuj";
+          editBtn.style.visibility = "hidden";
+          addBtn.style.visibility = "hidden";
         }
+        updateHeaderSub();
       });
     });
 
-    // Render Alarms
     function renderAlarms() {
       const list = document.getElementById("alarmList");
       list.innerHTML = "";
 
-      const sleepDisplay = document.getElementById("sleepTimeDisplay");
-      const sleepSub = document.getElementById("sleepSubDisplay");
+      const sleepTime = document.getElementById("sleepTime");
+      const sleepSub = document.getElementById("sleepSub");
       if (state.sleepWake) {
-        sleepDisplay.textContent = `${pad(state.sleepWake.hour)}:${pad(state.sleepWake.minute)}`;
-        sleepDisplay.classList.add("enabled");
+        sleepTime.textContent = `${pad(state.sleepWake.hour)}:${pad(state.sleepWake.minute)}`;
+        sleepTime.classList.add("enabled");
         sleepSub.textContent = "Pobudka · Codziennie";
       } else {
-        sleepDisplay.textContent = "Brak alarmu";
-        sleepDisplay.classList.remove("enabled");
+        sleepTime.textContent = "Brak alarmu";
+        sleepTime.classList.remove("enabled");
         sleepSub.textContent = "Harmonogram snu";
       }
 
       const sorted = [...state.alarms].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
       sorted.forEach((alarm) => {
         const row = document.createElement("div");
-        row.className = `alarm-item${alarm.enabled ? " enabled" : ""}`;
+        row.className = `alarm-row${alarm.enabled ? " enabled" : ""}`;
         row.innerHTML = `
           <div class="alarm-left">
             <button type="button" class="delete-badge" aria-label="Usuń">−</button>
@@ -879,152 +948,136 @@
           renderAlarms();
         });
 
-        row.addEventListener("click", () => {
-          openAlarmSheet(alarm);
-        });
-
+        row.addEventListener("click", () => openSheet(alarm));
         list.appendChild(row);
       });
+
+      updateHeaderSub();
     }
 
-    // Edit Mode & Add Button
-    document.getElementById("leftActionBtn").addEventListener("click", () => {
-      isEditing = !isEditing;
-      document.getElementById("alarmList").classList.toggle("editing", isEditing);
-      document.getElementById("leftActionBtn").textContent = isEditing ? "Gotowe" : "Edytuj";
+    document.getElementById("editBtn").addEventListener("click", () => {
+      editingMode = !editingMode;
+      document.getElementById("alarmList").classList.toggle("editing", editingMode);
+      document.getElementById("editBtn").textContent = editingMode ? "Gotowe" : "Edytuj";
     });
 
-    document.getElementById("rightActionBtn").addEventListener("click", () => {
-      openAlarmSheet(null);
-    });
+    document.getElementById("addAlarmBtn").addEventListener("click", () => openSheet(null));
+    document.getElementById("sleepEditBtn").addEventListener("click", () => openSheet("sleep"));
 
-    document.getElementById("sleepChangeBtn").addEventListener("click", () => {
-      openAlarmSheet("sleep");
-    });
-
-    // Wheel Picker Setup
+    // Wheel Picker
     const hourWheel = document.getElementById("hourWheel");
     const minuteWheel = document.getElementById("minuteWheel");
 
-    function buildWheels() {
+    function initWheels() {
       hourWheel.innerHTML = "";
       minuteWheel.innerHTML = "";
       for (let h = 0; h < 24; h++) {
-        const el = document.createElement("div");
-        el.className = "wheel-item";
-        el.dataset.val = String(h);
-        el.textContent = pad(h);
-        el.addEventListener("click", () => {
-          hourWheel.scrollTo({ top: h * 38, behavior: "smooth" });
-        });
-        hourWheel.appendChild(el);
+        const item = document.createElement("div");
+        item.className = "wheel-cell";
+        item.textContent = pad(h);
+        item.addEventListener("click", () => hourWheel.scrollTo({ top: h * 38, behavior: "smooth" }));
+        hourWheel.appendChild(item);
       }
       for (let m = 0; m < 60; m++) {
-        const el = document.createElement("div");
-        el.className = "wheel-item";
-        el.dataset.val = String(m);
-        el.textContent = pad(m);
-        el.addEventListener("click", () => {
-          minuteWheel.scrollTo({ top: m * 38, behavior: "smooth" });
-        });
-        minuteWheel.appendChild(el);
+        const item = document.createElement("div");
+        item.className = "wheel-cell";
+        item.textContent = pad(m);
+        item.addEventListener("click", () => minuteWheel.scrollTo({ top: m * 38, behavior: "smooth" }));
+        minuteWheel.appendChild(item);
       }
     }
 
-    function syncWheelHighlight(wheel, max) {
+    function highlightWheel(wheel, max) {
       const idx = Math.max(0, Math.min(max, Math.round(wheel.scrollTop / 38)));
-      wheel.querySelectorAll(".wheel-item").forEach((el, i) => {
-        el.classList.toggle("selected", i === idx);
-      });
+      wheel.querySelectorAll(".wheel-cell").forEach((el, i) => el.classList.toggle("active", i === idx));
       return idx;
     }
 
     hourWheel.addEventListener("scroll", () => {
-      selectedHour = syncWheelHighlight(hourWheel, 23);
+      wheelHour = highlightWheel(hourWheel, 23);
     });
-
     minuteWheel.addEventListener("scroll", () => {
-      selectedMinute = syncWheelHighlight(minuteWheel, 59);
+      wheelMinute = highlightWheel(minuteWheel, 59);
     });
 
-    const snoozeSwitch = document.getElementById("alarmSnoozeSwitch");
+    const snoozeSwitch = document.getElementById("snoozeSwitch");
     snoozeSwitch.addEventListener("click", () => snoozeSwitch.classList.toggle("on"));
 
-    function openAlarmSheet(target) {
+    function openSheet(target) {
       const sheet = document.getElementById("alarmSheet");
-      const titleEl = document.getElementById("sheetTitle");
-      const delBtn = document.getElementById("deleteAlarmBtn");
+      const title = document.getElementById("sheetTitle");
+      const delBtn = document.getElementById("deleteSheetBtn");
 
       if (target === "sleep") {
-        editingAlarmId = "sleep";
-        titleEl.textContent = "Pobudka";
-        selectedHour = state.sleepWake ? state.sleepWake.hour : 7;
-        selectedMinute = state.sleepWake ? state.sleepWake.minute : 0;
-        document.getElementById("alarmLabelInput").value = "Pobudka";
-        document.getElementById("alarmRepeatInput").value = "Codziennie";
-        document.getElementById("alarmSoundInput").value = "Promienie";
+        currentTargetId = "sleep";
+        title.textContent = "Pobudka";
+        wheelHour = state.sleepWake ? state.sleepWake.hour : 7;
+        wheelMinute = state.sleepWake ? state.sleepWake.minute : 0;
+        document.getElementById("labelInput").value = "Pobudka";
+        document.getElementById("repeatInput").value = "Codziennie";
+        document.getElementById("soundInput").value = "Promienie";
         snoozeSwitch.classList.add("on");
         delBtn.style.display = state.sleepWake ? "block" : "none";
       } else if (target) {
-        editingAlarmId = target.id;
-        titleEl.textContent = "Edytuj alarm";
-        selectedHour = target.hour;
-        selectedMinute = target.minute;
-        document.getElementById("alarmLabelInput").value = target.label;
-        document.getElementById("alarmRepeatInput").value = target.repeat;
-        document.getElementById("alarmSoundInput").value = target.sound;
+        currentTargetId = target.id;
+        title.textContent = "Edytuj alarm";
+        wheelHour = target.hour;
+        wheelMinute = target.minute;
+        document.getElementById("labelInput").value = target.label;
+        document.getElementById("repeatInput").value = target.repeat;
+        document.getElementById("soundInput").value = target.sound;
         snoozeSwitch.classList.toggle("on", Boolean(target.snooze));
         delBtn.style.display = "block";
       } else {
-        editingAlarmId = null;
-        titleEl.textContent = "Dodaj alarm";
+        currentTargetId = null;
+        title.textContent = "Nowy alarm";
         const now = new Date();
-        selectedHour = now.getHours();
-        selectedMinute = now.getMinutes();
-        document.getElementById("alarmLabelInput").value = "Alarm";
-        document.getElementById("alarmRepeatInput").value = "Codziennie";
-        document.getElementById("alarmSoundInput").value = "Radar";
+        wheelHour = now.getHours();
+        wheelMinute = now.getMinutes();
+        document.getElementById("labelInput").value = "Alarm";
+        document.getElementById("repeatInput").value = "Codziennie";
+        document.getElementById("soundInput").value = "Radar";
         snoozeSwitch.classList.add("on");
         delBtn.style.display = "none";
       }
 
       sheet.classList.add("open");
       requestAnimationFrame(() => {
-        hourWheel.scrollTop = selectedHour * 38;
-        minuteWheel.scrollTop = selectedMinute * 38;
-        syncWheelHighlight(hourWheel, 23);
-        syncWheelHighlight(minuteWheel, 59);
+        hourWheel.scrollTop = wheelHour * 38;
+        minuteWheel.scrollTop = wheelMinute * 38;
+        highlightWheel(hourWheel, 23);
+        highlightWheel(minuteWheel, 59);
       });
     }
 
-    document.getElementById("cancelAlarmBtn").addEventListener("click", () => {
+    document.getElementById("cancelSheetBtn").addEventListener("click", () => {
       document.getElementById("alarmSheet").classList.remove("open");
     });
 
-    document.getElementById("saveAlarmBtn").addEventListener("click", () => {
-      const label = document.getElementById("alarmLabelInput").value.trim() || "Alarm";
-      const repeat = document.getElementById("alarmRepeatInput").value;
-      const sound = document.getElementById("alarmSoundInput").value;
+    document.getElementById("saveSheetBtn").addEventListener("click", () => {
+      const label = document.getElementById("labelInput").value.trim() || "Alarm";
+      const repeat = document.getElementById("repeatInput").value;
+      const sound = document.getElementById("soundInput").value;
       const snooze = snoozeSwitch.classList.contains("on");
 
-      if (editingAlarmId === "sleep") {
-        state.sleepWake = { hour: selectedHour, minute: selectedMinute, enabled: true };
-      } else if (editingAlarmId) {
-        const existing = state.alarms.find((a) => a.id === editingAlarmId);
-        if (existing) {
-          existing.hour = selectedHour;
-          existing.minute = selectedMinute;
-          existing.label = label;
-          existing.repeat = repeat;
-          existing.sound = sound;
-          existing.snooze = snooze;
-          existing.enabled = true;
+      if (currentTargetId === "sleep") {
+        state.sleepWake = { hour: wheelHour, minute: wheelMinute, enabled: true };
+      } else if (currentTargetId) {
+        const item = state.alarms.find((a) => a.id === currentTargetId);
+        if (item) {
+          item.hour = wheelHour;
+          item.minute = wheelMinute;
+          item.label = label;
+          item.repeat = repeat;
+          item.sound = sound;
+          item.snooze = snooze;
+          item.enabled = true;
         }
       } else {
         state.alarms.push({
           id: "a_" + Date.now(),
-          hour: selectedHour,
-          minute: selectedMinute,
+          hour: wheelHour,
+          minute: wheelMinute,
           label,
           repeat,
           sound,
@@ -1038,31 +1091,27 @@
       document.getElementById("alarmSheet").classList.remove("open");
     });
 
-    document.getElementById("deleteAlarmBtn").addEventListener("click", () => {
-      if (editingAlarmId === "sleep") {
+    document.getElementById("deleteSheetBtn").addEventListener("click", () => {
+      if (currentTargetId === "sleep") {
         state.sleepWake = null;
-      } else if (editingAlarmId) {
-        state.alarms = state.alarms.filter((a) => a.id !== editingAlarmId);
+      } else if (currentTargetId) {
+        state.alarms = state.alarms.filter((a) => a.id !== currentTargetId);
       }
       saveState();
       renderAlarms();
       document.getElementById("alarmSheet").classList.remove("open");
     });
 
-    // World Clock Render
-    function renderWorldClocks() {
+    // World Clock
+    function renderWorld() {
       const box = document.getElementById("worldList");
       const now = new Date();
-      box.innerHTML = WORLD_CITIES.map((c) => {
-        const timeStr = now.toLocaleTimeString("pl-PL", {
-          timeZone: c.tz,
-          hour: "2-digit",
-          minute: "2-digit"
-        });
+      box.innerHTML = CITIES.map((c) => {
+        const timeStr = now.toLocaleTimeString("pl-PL", { timeZone: c.tz, hour: "2-digit", minute: "2-digit" });
         return `
-          <div class="world-item">
+          <div class="world-row">
             <div>
-              <div class="world-offset">${c.offsetLabel}</div>
+              <div class="world-offset">${c.offset}</div>
               <div class="world-city">${c.city}</div>
             </div>
             <div class="world-time">${timeStr}</div>
@@ -1078,38 +1127,37 @@
     let swRaf = null;
     let laps = [];
 
-    function formatSw(ms) {
-      const totalCs = Math.floor(ms / 10);
-      const cs = totalCs % 100;
-      const totalSec = Math.floor(totalCs / 100);
-      const sec = totalSec % 60;
-      const min = Math.floor(totalSec / 60);
+    function fmtSw(ms) {
+      const csTotal = Math.floor(ms / 10);
+      const cs = csTotal % 100;
+      const secTotal = Math.floor(csTotal / 100);
+      const sec = secTotal % 60;
+      const min = Math.floor(secTotal / 60);
       return `${pad(min)}:${pad(sec)},${pad(cs)}`;
     }
 
-    function tickStopwatch() {
+    function stepSw() {
       if (!swRunning) return;
-      const now = performance.now();
-      document.getElementById("swDisplay").textContent = formatSw(swElapsed + (now - swStart));
-      swRaf = requestAnimationFrame(tickStopwatch);
+      document.getElementById("swDisplay").textContent = fmtSw(swElapsed + (performance.now() - swStart));
+      swRaf = requestAnimationFrame(stepSw);
     }
 
     document.getElementById("swToggleBtn").addEventListener("click", () => {
-      const toggleBtn = document.getElementById("swToggleBtn");
+      const toggle = document.getElementById("swToggleBtn");
       const lapBtn = document.getElementById("swLapBtn");
       if (!swRunning) {
         swRunning = true;
         swStart = performance.now();
-        toggleBtn.textContent = "Stop";
-        toggleBtn.className = "circle-btn stop";
+        toggle.textContent = "Stop";
+        toggle.className = "round-btn stop";
         lapBtn.textContent = "Runda";
-        tickStopwatch();
+        stepSw();
       } else {
         swRunning = false;
         swElapsed += performance.now() - swStart;
         cancelAnimationFrame(swRaf);
-        toggleBtn.textContent = "Start";
-        toggleBtn.className = "circle-btn start";
+        toggle.textContent = "Start";
+        toggle.className = "round-btn start";
         lapBtn.textContent = "Wyzeruj";
       }
     });
@@ -1117,11 +1165,10 @@
     document.getElementById("swLapBtn").addEventListener("click", () => {
       const lapBox = document.getElementById("lapList");
       if (swRunning) {
-        const cur = swElapsed + (performance.now() - swStart);
-        laps.unshift(formatSw(cur));
+        laps.unshift(fmtSw(swElapsed + (performance.now() - swStart)));
         lapBox.style.display = "block";
         lapBox.innerHTML = laps
-          .map((t, i) => `<div class="lap-row"><span>Runda ${laps.length - i}</span><span>${t}</span></div>`)
+          .map((t, i) => `<div class="lap-item"><span>Runda ${laps.length - i}</span><span>${t}</span></div>`)
           .join("");
       } else {
         swElapsed = 0;
@@ -1134,90 +1181,108 @@
     });
 
     // Timer
-    let timerTotal = 300;
-    let timerLeft = 300;
-    let timerRunning = false;
-    let timerInterval = null;
+    let timerPreset = 300;
+    let timerRemaining = 300;
+    let timerActive = false;
+    let timerTick = null;
 
-    function renderTimer() {
-      const m = Math.floor(timerLeft / 60);
-      const s = timerLeft % 60;
+    function drawTimer() {
+      const m = Math.floor(timerRemaining / 60);
+      const s = timerRemaining % 60;
       document.getElementById("timerDisplay").textContent = `${pad(m)}:${pad(s)}`;
     }
 
-    document.querySelectorAll(".preset-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        clearInterval(timerInterval);
-        timerRunning = false;
-        timerTotal = Number(chip.dataset.sec);
-        timerLeft = timerTotal;
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clearInterval(timerTick);
+        timerActive = false;
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("selected", b === btn));
+        timerPreset = Number(btn.dataset.sec);
+        timerRemaining = timerPreset;
         document.getElementById("timerToggleBtn").textContent = "Start";
-        renderTimer();
+        drawTimer();
       });
     });
 
     document.getElementById("timerToggleBtn").addEventListener("click", () => {
       const btn = document.getElementById("timerToggleBtn");
-      if (!timerRunning) {
-        if (timerLeft <= 0) timerLeft = timerTotal;
-        timerRunning = true;
+      if (!timerActive) {
+        if (timerRemaining <= 0) timerRemaining = timerPreset;
+        timerActive = true;
         btn.textContent = "Pauza";
-        timerInterval = setInterval(() => {
-          timerLeft--;
-          renderTimer();
-          if (timerLeft <= 0) {
-            clearInterval(timerInterval);
-            timerRunning = false;
+        timerTick = setInterval(() => {
+          timerRemaining--;
+          drawTimer();
+          if (timerRemaining <= 0) {
+            clearInterval(timerTick);
+            timerActive = false;
             btn.textContent = "Start";
-            triggerRing("Minutnik zakończył odliczanie");
+            showRing("Minutnik zakończył czas", null);
           }
         }, 1000);
       } else {
-        timerRunning = false;
-        clearInterval(timerInterval);
+        timerActive = false;
+        clearInterval(timerTick);
         btn.textContent = "Wznów";
       }
     });
 
     document.getElementById("timerResetBtn").addEventListener("click", () => {
-      clearInterval(timerInterval);
-      timerRunning = false;
-      timerLeft = timerTotal;
+      clearInterval(timerTick);
+      timerActive = false;
+      timerRemaining = timerPreset;
       document.getElementById("timerToggleBtn").textContent = "Start";
-      renderTimer();
+      drawTimer();
     });
 
-    // Alarm Trigger Check
-    function triggerRing(text) {
-      const toast = document.getElementById("ringToast");
-      document.getElementById("ringText").textContent = text;
-      toast.classList.add("show");
+    // Alarm Ring & Snooze
+    function showRing(label, alarmObj) {
+      activeAlarmData = alarmObj;
+      document.getElementById("ringLabel").textContent = label;
+      document.getElementById("snoozeBtn").style.display = alarmObj && alarmObj.snooze !== false ? "inline-flex" : "none";
+      document.getElementById("ringBanner").classList.add("show");
     }
 
-    document.getElementById("dismissRingBtn").addEventListener("click", () => {
-      document.getElementById("ringToast").classList.remove("show");
+    document.getElementById("stopRingBtn").addEventListener("click", () => {
+      document.getElementById("ringBanner").classList.remove("show");
+      activeAlarmData = null;
     });
 
-    function checkAlarmsTick() {
+    document.getElementById("snoozeBtn").addEventListener("click", () => {
+      const now = new Date(Date.now() + 9 * 60 * 1000);
+      state.alarms.push({
+        id: "snooze_" + Date.now(),
+        hour: now.getHours(),
+        minute: now.getMinutes(),
+        label: (activeAlarmData?.label || "Alarm") + " (Drzemka)",
+        repeat: "Nigdy",
+        sound: activeAlarmData?.sound || "Radar",
+        snooze: true,
+        enabled: true
+      });
+      saveState();
+      renderAlarms();
+      document.getElementById("ringBanner").classList.remove("show");
+      activeAlarmData = null;
+    });
+
+    function checkSchedule() {
       const now = new Date();
       const h = now.getHours();
       const m = now.getMinutes();
-      const s = now.getSeconds();
-      if (s !== 0) return;
-
+      if (now.getSeconds() !== 0) return;
       const key = `${now.toDateString()}-${h}:${m}`;
-      if (key === lastTriggeredMinuteKey) return;
-      lastTriggeredMinuteKey = key;
+      if (key === lastRingKey) return;
+      lastRingKey = key;
 
-      const hit = state.alarms.find((a) => a.enabled && a.hour === h && a.minute === m);
-      if (hit) {
-        triggerRing(`${pad(h)}:${pad(m)} · ${hit.label}`);
+      const match = state.alarms.find((a) => a.enabled && a.hour === h && a.minute === m);
+      if (match) {
+        showRing(`${pad(h)}:${pad(m)} · ${match.label}`, match);
       } else if (state.sleepWake && state.sleepWake.enabled && state.sleepWake.hour === h && state.sleepWake.minute === m) {
-        triggerRing(`${pad(h)}:${pad(m)} · Pobudka`);
+        showRing(`${pad(h)}:${pad(m)} · Pobudka`, state.sleepWake);
       }
     }
 
-    // System Theme Sync
     window.addEventListener("message", (e) => {
       const msg = e.data;
       if (!msg || msg.source !== "GLASS_OS") return;
@@ -1227,13 +1292,13 @@
       }
     });
 
-    buildWheels();
+    initWheels();
     renderAlarms();
-    renderWorldClocks();
-    renderTimer();
+    renderWorld();
+    drawTimer();
     setInterval(() => {
-      renderWorldClocks();
-      checkAlarmsTick();
+      renderWorld();
+      checkSchedule();
     }, 1000);
   </script>
 </body>
