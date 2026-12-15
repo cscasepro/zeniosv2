@@ -7,14 +7,17 @@
   <style>
     :root {
       --bg: #000000;
-      --surface: rgba(255, 255, 255, 0.06);
-      --surface-hover: rgba(255, 255, 255, 0.10);
+      --surface: rgba(255, 255, 255, 0.065);
+      --surface-elevated: rgba(34, 36, 42, 0.88);
+      --surface-hover: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.10);
-      --divider: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --divider: rgba(255, 255, 255, 0.075);
       --text: #f5f7fa;
-      --muted: rgba(245, 247, 250, 0.56);
       --soft: rgba(245, 247, 250, 0.84);
-      --hero-bg: linear-gradient(180deg, #073b72 0%, #082342 58%, #071220 100%);
+      --muted: rgba(245, 247, 250, 0.54);
+      --accent: #64d2ff;
+      --hero-bg: linear-gradient(180deg, #094585 0%, #082648 56%, #061221 100%);
       --blur: var(--bar-blur, 24px);
       --wind-tilt: 10deg;
     }
@@ -43,36 +46,58 @@
       display: flex;
       flex-direction: column;
       padding-top: 44px;
-      padding-bottom: 18px;
+      padding-bottom: 16px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(24, 96, 175, 0.18), transparent 58%);
     }
 
-    .top-bar {
+    /* Search & Quick Actions */
+    .top-controls {
       position: relative;
-      z-index: 2;
+      z-index: 10;
+      padding: 6px 16px 8px;
+    }
+
+    .search-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 16px 10px;
     }
 
-    .search-box {
+    .search-pill {
       flex: 1;
-      height: 36px;
+      height: 40px;
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 0 12px;
-      border-radius: 999px;
-      background: rgba(24, 26, 30, 0.85);
+      border-radius: 16px;
+      background: rgba(26, 28, 34, 0.86);
+      backdrop-filter: blur(var(--blur)) saturate(160%);
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
       border: 1px solid var(--border);
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-pill:focus-within {
+      border-color: rgba(100, 210, 255, 0.45);
+      background: rgba(32, 35, 42, 0.94);
+      box-shadow: 0 0 0 3px rgba(100, 210, 255, 0.12);
+    }
+
+    .search-icon {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      flex-shrink: 0;
     }
 
     .search-input {
       flex: 1;
+      min-width: 0;
       background: none;
       border: none;
       color: var(--text);
-      font-size: 14px;
+      font-size: 15px;
       outline: none;
       user-select: text;
     }
@@ -81,83 +106,185 @@
       color: var(--muted);
     }
 
-    .mini-btn {
-      width: 36px;
-      height: 36px;
+    .clear-btn {
+      display: none;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(24, 26, 30, 0.85);
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
       color: var(--soft);
-      font-size: 14px;
+      font-size: 12px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .clear-btn.visible {
+      display: inline-flex;
+    }
+
+    .action-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(26, 28, 34, 0.86);
+      backdrop-filter: blur(var(--blur)) saturate(160%);
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+      color: var(--soft);
+      font-size: 15px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.18s ease;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
     }
 
-    .mini-btn:active {
-      transform: scale(0.95);
+    .action-btn:active {
+      transform: scale(0.94);
       background: var(--surface-hover);
     }
 
-    .search-dropdown {
-      position: relative;
-      z-index: 3;
-      margin: 0 16px 10px;
-      border-radius: 18px;
-      background: rgba(18, 20, 26, 0.95);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+    .action-btn.spinning {
+      animation: spinOnce 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Quick City Chips */
+    .quick-cities {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-top: 8px;
+      padding-bottom: 2px;
+    }
+
+    .quick-cities::-webkit-scrollbar {
+      display: none;
+    }
+
+    .city-chip {
       border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .city-chip.active {
+      background: rgba(100, 210, 255, 0.16);
+      border-color: rgba(100, 210, 255, 0.42);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .city-chip:active {
+      transform: scale(0.96);
+    }
+
+    /* Search Suggestions Popover */
+    .search-popover {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 52px;
+      z-index: 25;
+      border-radius: 20px;
+      background: rgba(20, 22, 28, 0.96);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
       overflow: hidden;
       display: none;
     }
 
-    .search-dropdown.open {
+    .search-popover.open {
       display: block;
     }
 
-    .search-option {
-      padding: 11px 14px;
-      font-size: 14px;
-      color: var(--soft);
+    .suggestion-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
       border-bottom: 1px solid var(--divider);
       cursor: pointer;
+      transition: background 0.15s ease;
     }
 
-    .search-option:last-child {
+    .suggestion-row:last-child {
       border-bottom: none;
     }
 
-    .search-option:active {
+    .suggestion-row:active {
       background: var(--surface-hover);
     }
 
+    .suggestion-main {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .suggestion-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .suggestion-tag {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Main Scrollable Body */
     .scroll-body {
       position: relative;
       z-index: 1;
       flex: 1;
       overflow-y: auto;
-      padding: 0 16px 28px;
+      padding: 2px 16px 28px;
     }
 
     .scroll-body::-webkit-scrollbar {
       display: none;
     }
 
-    /* Blue Hero Card with Realistic Weather FX inside */
+    /* Blue Hero Card with Realistic Weather FX */
     .hero-card {
       position: relative;
       overflow: hidden;
-      border-radius: 26px;
+      border-radius: 28px;
       background: var(--hero-bg);
-      border: 1px solid rgba(110, 178, 255, 0.22);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(125, 190, 255, 0.24);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.58);
       padding: 24px 18px 22px;
       text-align: center;
       margin-bottom: 12px;
-      transition: background 0.6s ease;
+      transition: background 0.65s ease;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      pointer-events: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
     .hero-fx {
@@ -174,21 +301,21 @@
     }
 
     .city-title {
-      font-size: 28px;
+      font-size: 29px;
       font-weight: 600;
-      letter-spacing: -0.4px;
+      letter-spacing: -0.5px;
       line-height: 1.15;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
     }
 
     .temp-big {
-      font-size: 64px;
+      font-size: 68px;
       font-weight: 300;
-      letter-spacing: -2px;
-      line-height: 1.06;
-      margin: 8px 0 8px;
+      letter-spacing: -2.4px;
+      line-height: 1.05;
+      margin: 8px 0;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.3);
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.35);
     }
 
     .cond-row {
@@ -202,20 +329,20 @@
 
     .hi-lo {
       margin-top: 6px;
-      font-size: 14px;
-      color: var(--muted);
+      font-size: 13.5px;
+      color: rgba(245, 247, 250, 0.62);
       font-variant-numeric: tabular-nums;
     }
 
-    /* Realistic FX Elements */
+    /* Realistic Weather FX */
     .fx-rain-streak {
       position: absolute;
       top: -40px;
       border-radius: 999px;
       background: linear-gradient(
         to bottom,
-        rgba(195, 228, 255, 0),
-        rgba(195, 228, 255, 0.55)
+        rgba(205, 234, 255, 0),
+        rgba(205, 234, 255, 0.58)
       );
       animation: heroRain linear infinite;
     }
@@ -229,7 +356,7 @@
         opacity: var(--drop-alpha, 0.55);
       }
       100% {
-        transform: translate3d(-28px, 270px, 0) rotate(var(--wind-tilt));
+        transform: translate3d(-28px, 275px, 0) rotate(var(--wind-tilt));
         opacity: 0;
       }
     }
@@ -238,8 +365,8 @@
       position: absolute;
       top: -16px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.88);
-      box-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.42);
       animation: heroSnow linear infinite;
     }
 
@@ -249,13 +376,13 @@
         opacity: 0;
       }
       15% {
-        opacity: 0.85;
+        opacity: 0.88;
       }
       50% {
         transform: translate3d(12px, 125px, 0);
       }
       100% {
-        transform: translate3d(-14px, 265px, 0);
+        transform: translate3d(-14px, 270px, 0);
         opacity: 0;
       }
     }
@@ -265,8 +392,8 @@
       border-radius: 999px;
       background: radial-gradient(
         ellipse at center,
-        rgba(215, 235, 255, 0.16),
-        rgba(215, 235, 255, 0.02) 72%
+        rgba(220, 238, 255, 0.17),
+        rgba(220, 238, 255, 0.02) 72%
       );
       filter: blur(10px);
       animation: heroCloud ease-in-out infinite;
@@ -285,13 +412,13 @@
       position: absolute;
       top: -45px;
       right: -25px;
-      width: 170px;
-      height: 170px;
+      width: 175px;
+      height: 175px;
       border-radius: 50%;
       background: radial-gradient(
         circle,
-        rgba(255, 224, 102, 0.34) 0%,
-        rgba(255, 184, 56, 0.10) 48%,
+        rgba(255, 224, 102, 0.36) 0%,
+        rgba(255, 184, 56, 0.11) 48%,
         transparent 72%
       );
       animation: heroSun 5.5s ease-in-out infinite;
@@ -321,7 +448,7 @@
         transform: scale(0.85);
       }
       50% {
-        opacity: 0.9;
+        opacity: 0.92;
         transform: scale(1.2);
       }
     }
@@ -347,11 +474,11 @@
       96% { opacity: 0; }
     }
 
-    /* Glass Cards Below */
+    /* Glass Cards */
     .card {
       background: var(--surface);
-      backdrop-filter: blur(var(--blur)) saturate(150%);
-      -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
+      backdrop-filter: blur(var(--blur)) saturate(155%);
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(155%);
       border: 1px solid var(--border);
       border-radius: 22px;
       padding: 14px 16px;
@@ -369,9 +496,10 @@
       margin-bottom: 10px;
     }
 
+    /* Hourly */
     .hourly-row {
       display: flex;
-      gap: 18px;
+      gap: 16px;
       overflow-x: auto;
       padding: 2px 0;
     }
@@ -384,9 +512,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
-      min-width: 42px;
+      gap: 8px;
+      min-width: 44px;
+      padding: 6px 4px;
+      border-radius: 14px;
       font-variant-numeric: tabular-nums;
+    }
+
+    .hour-slot.is-now {
+      background: rgba(255, 255, 255, 0.07);
     }
 
     .hour-lbl {
@@ -410,6 +544,7 @@
       font-weight: 500;
     }
 
+    /* Daily */
     .daily-item {
       display: grid;
       grid-template-columns: 68px 28px 1fr;
@@ -456,7 +591,7 @@
 
     .bar-bg {
       flex: 1;
-      height: 4px;
+      height: 4.5px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.10);
       position: relative;
@@ -468,9 +603,10 @@
       top: 0;
       bottom: 0;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.65);
+      background: linear-gradient(90deg, rgba(100, 210, 255, 0.72), rgba(255, 214, 102, 0.85));
     }
 
+    /* Details Grid */
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -479,8 +615,8 @@
 
     .stat-card {
       background: var(--surface);
-      backdrop-filter: blur(var(--blur)) saturate(150%);
-      -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
+      backdrop-filter: blur(var(--blur)) saturate(155%);
+      -webkit-backdrop-filter: blur(var(--blur)) saturate(155%);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 14px;
@@ -511,22 +647,27 @@
       text-align: center;
       font-size: 11px;
       color: var(--muted);
-      padding-top: 8px;
+      padding-top: 10px;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="top-bar">
-      <div class="search-box">
-        <span style="color:var(--muted);font-size:13px;">🔍</span>
-        <input class="search-input" id="citySearch" type="text" placeholder="Szukaj miasta (np. Szczecin)..." autocomplete="off" />
+    <div class="top-controls">
+      <div class="search-row">
+        <div class="search-pill">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="citySearch" type="text" placeholder="Szukaj miasta..." autocomplete="off" />
+          <button type="button" class="clear-btn" id="clearSearchBtn" aria-label="Wyczyść">×</button>
+        </div>
+        <button type="button" class="action-btn" id="gpsBtn" title="Moja lokalizacja">📍</button>
+        <button type="button" class="action-btn" id="refreshBtn" title="Odśwież">↻</button>
       </div>
-      <button class="mini-btn" id="gpsBtn" title="Lokalizacja">📍</button>
-      <button class="mini-btn" id="refreshBtn" title="Odśwież">↻</button>
-    </div>
 
-    <div class="search-dropdown" id="searchDropdown"></div>
+      <div class="quick-cities" id="quickCities"></div>
+
+      <div class="search-popover" id="searchPopover"></div>
+    </div>
 
     <div class="scroll-body">
       <div class="hero-card" id="heroCard">
@@ -581,7 +722,14 @@
 
   <script>
     const CITY_KEY = "glassos_weather_city_v1";
-    const DEFAULT_CITY = { name: "Szczecin", lat: 53.4285, lon: 14.5528 };
+    const QUICK_CITIES = [
+      { name: "Szczecin", lat: 53.4285, lon: 14.5528 },
+      { name: "Warszawa", lat: 52.2297, lon: 21.0122 },
+      { name: "Gdańsk", lat: 54.352, lon: 18.6466 },
+      { name: "Kraków", lat: 50.0647, lon: 19.945 },
+      { name: "Wrocław", lat: 51.1079, lon: 17.0385 },
+      { name: "Londyn", lat: 51.5072, lon: -0.1276 }
+    ];
 
     let currentCity = loadCity();
     let debounceTimer = null;
@@ -591,7 +739,7 @@
         const raw = JSON.parse(localStorage.getItem(CITY_KEY) || "null");
         if (raw && typeof raw.lat === "number" && typeof raw.lon === "number") return raw;
       } catch {}
-      return { ...DEFAULT_CITY };
+      return { ...QUICK_CITIES[0] };
     }
 
     function saveCity(city) {
@@ -599,6 +747,25 @@
       try {
         localStorage.setItem(CITY_KEY, JSON.stringify(city));
       } catch {}
+      renderQuickChips();
+    }
+
+    function renderQuickChips() {
+      const box = document.getElementById("quickCities");
+      if (!box) return;
+      box.innerHTML = QUICK_CITIES.map((c) => {
+        const isActive = c.name.toLowerCase() === String(currentCity.name || "").toLowerCase();
+        return `<button type="button" class="city-chip${isActive ? " active" : ""}" data-name="${c.name}">${c.name}</button>`;
+      }).join("");
+
+      box.querySelectorAll(".city-chip").forEach((btn, idx) => {
+        btn.addEventListener("click", () => {
+          const picked = QUICK_CITIES[idx];
+          saveCity({ ...picked });
+          closePopover();
+          loadWeather();
+        });
+      });
     }
 
     function classifyWeather(code, isDay = 1) {
@@ -608,8 +775,8 @@
           emoji: isDay ? "☀️" : "🌙",
           iconKey: isDay ? "clear_day" : "clear_night",
           bg: isDay
-            ? "linear-gradient(180deg, #0b5aa8 0%, #093566 60%, #07192e 100%)"
-            : "linear-gradient(180deg, #072247 0%, #06152c 60%, #050b16 100%)"
+            ? "linear-gradient(180deg, #0b5aa8 0%, #093566 58%, #07192e 100%)"
+            : "linear-gradient(180deg, #072247 0%, #06152c 58%, #050b16 100%)"
         };
       }
       if (code === 1 || code === 2) {
@@ -618,8 +785,8 @@
           emoji: isDay ? "⛅" : "☁️",
           iconKey: "partly_cloudy",
           bg: isDay
-            ? "linear-gradient(180deg, #094987 0%, #08294e 60%, #071424 100%)"
-            : "linear-gradient(180deg, #072042 0%, #061428 60%, #050b14 100%)"
+            ? "linear-gradient(180deg, #094987 0%, #08294e 58%, #071424 100%)"
+            : "linear-gradient(180deg, #072042 0%, #061428 58%, #050b14 100%)"
         };
       }
       if (code === 3 || code === 45 || code === 48) {
@@ -627,7 +794,7 @@
           text: code === 3 ? "Pochmurno" : "Mgła",
           emoji: code === 3 ? "☁️" : "🌫️",
           iconKey: "cloudy",
-          bg: "linear-gradient(180deg, #0a3560 0%, #08203a 60%, #06101c 100%)"
+          bg: "linear-gradient(180deg, #0a3560 0%, #08203a 58%, #06101c 100%)"
         };
       }
       if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
@@ -635,7 +802,7 @@
           text: "Opady deszczu",
           emoji: "🌧️",
           iconKey: "rain",
-          bg: "linear-gradient(180deg, #073b72 0%, #082342 58%, #071220 100%)"
+          bg: "linear-gradient(180deg, #073b72 0%, #082342 56%, #071220 100%)"
         };
       }
       if ([71, 73, 75, 77, 85, 86].includes(code)) {
@@ -643,7 +810,7 @@
           text: "Opady śniegu",
           emoji: "❄️",
           iconKey: "snow",
-          bg: "linear-gradient(180deg, #0c4b86 0%, #092b4f 60%, #071628 100%)"
+          bg: "linear-gradient(180deg, #0c4b86 0%, #092b4f 58%, #071628 100%)"
         };
       }
       if ([95, 96, 99].includes(code)) {
@@ -651,14 +818,14 @@
           text: "Burza",
           emoji: "⛈️",
           iconKey: "storm",
-          bg: "linear-gradient(180deg, #082952 0%, #071832 60%, #050c19 100%)"
+          bg: "linear-gradient(180deg, #082952 0%, #071832 58%, #050c19 100%)"
         };
       }
       return {
         text: "Zmienna pogoda",
         emoji: "🌤️",
         iconKey: "partly_cloudy",
-        bg: "linear-gradient(180deg, #08417a 0%, #082444 60%, #071220 100%)"
+        bg: "linear-gradient(180deg, #08417a 0%, #082444 58%, #071220 100%)"
       };
     }
 
@@ -676,9 +843,8 @@
       const cloudPct = Math.max(0, Math.min(100, Number(cur.cloud_cover) || 50));
 
       if (info.iconKey === "rain" || info.iconKey === "storm") {
-        // Realistyczna gęstość i szybkość kropli zależna od opadu i wiatru
         const intensityFactor = precipMm > 2.5 ? 1.45 : precipMm > 0.4 ? 1.15 : 0.85;
-        const dropCount = Math.min(48, Math.round((info.iconKey === "storm" ? 34 : 24) * intensityFactor));
+        const dropCount = Math.min(46, Math.round((info.iconKey === "storm" ? 34 : 24) * intensityFactor));
         const speedScale = Math.max(0.55, 1 - windKmh / 90);
 
         for (let i = 0; i < dropCount; i++) {
@@ -703,7 +869,7 @@
       }
 
       if (info.iconKey === "snow") {
-        const flakeCount = Math.min(36, Math.round(18 + snowCm * 8));
+        const flakeCount = Math.min(34, Math.round(18 + snowCm * 8));
         for (let i = 0; i < flakeCount; i++) {
           const flake = document.createElement("span");
           flake.className = "fx-snow-particle";
@@ -742,7 +908,6 @@
         return;
       }
 
-      // Chmury / mgła zależne od zachmurzenia i wiatru
       const puffs = cloudPct > 75 ? 4 : 2;
       const driftDur = Math.max(4.5, 11 - windKmh / 6);
       for (let i = 0; i < puffs; i++) {
@@ -819,7 +984,7 @@
         const isNow = i === idx0;
         const hInfo = classifyWeather(hourly.weather_code[i], hourly.is_day[i]);
         hours.push(`
-          <div class="hour-slot">
+          <div class="hour-slot${isNow ? " is-now" : ""}">
             <span class="hour-lbl${isNow ? " now" : ""}">${isNow ? "Teraz" : hourly.time[i].slice(11, 13)}</span>
             <span class="hour-ico">${hInfo.emoji}</span>
             <span class="hour-deg">${Math.round(hourly.temperature_2m[i])}°</span>
@@ -842,7 +1007,7 @@
           const dMin = Math.round(daily.temperature_2m_min[i]);
           const dMax = Math.round(daily.temperature_2m_max[i]);
           const left = ((daily.temperature_2m_min[i] - minAll) / range) * 100;
-          const width = Math.max(12, ((daily.temperature_2m_max[i] - daily.temperature_2m_min[i]) / range) * 100);
+          const width = Math.max(14, ((daily.temperature_2m_max[i] - daily.temperature_2m_min[i]) / range) * 100);
 
           return `
             <div class="daily-item">
@@ -875,17 +1040,32 @@
       document.getElementById("footerMeta").textContent = `Zaktualizowano ${hhmm}`;
     }
 
-    // Search
+    // Search with live mini-preview
     const searchInput = document.getElementById("citySearch");
-    const dropdown = document.getElementById("searchDropdown");
+    const clearBtn = document.getElementById("clearSearchBtn");
+    const popover = document.getElementById("searchPopover");
+
+    function closePopover() {
+      popover.classList.remove("open");
+    }
+
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearBtn.classList.remove("visible");
+      closePopover();
+      searchInput.focus();
+    });
 
     searchInput.addEventListener("input", () => {
       clearTimeout(debounceTimer);
       const q = searchInput.value.trim();
+      clearBtn.classList.toggle("visible", q.length > 0);
+
       if (q.length < 2) {
-        dropdown.classList.remove("open");
+        closePopover();
         return;
       }
+
       debounceTimer = setTimeout(async () => {
         try {
           const r = await fetch(
@@ -894,25 +1074,63 @@
           const j = await r.json();
           const list = j.results || [];
           if (!list.length) {
-            dropdown.classList.remove("open");
+            popover.innerHTML = `<div class="suggestion-row"><span class="suggestion-sub">Nie znaleziono takiego miasta</span></div>`;
+            popover.classList.add("open");
             return;
           }
-          dropdown.innerHTML = list
-            .map((item, idx) => `<div class="search-option" data-i="${idx}">${item.name}${item.admin1 ? " · " + item.admin1 : ""}</div>`)
-            .join("");
-          dropdown.classList.add("open");
 
-          dropdown.querySelectorAll(".search-option").forEach((el) => {
+          const enriched = await Promise.all(
+            list.map(async (item) => {
+              try {
+                const wr = await fetch(
+                  `https://api.open-meteo.com/v1/forecast?latitude=${item.latitude}&longitude=${item.longitude}&current=temperature_2m,weather_code,is_day&timezone=auto`
+                );
+                const wj = await wr.json();
+                const c = wj.current;
+                const info = classifyWeather(c.weather_code, c.is_day);
+                return { ...item, temp: `${Math.round(c.temperature_2m)}°`, emoji: info.emoji };
+              } catch {
+                return { ...item, temp: "", emoji: "📍" };
+              }
+            })
+          );
+
+          popover.innerHTML = enriched
+            .map(
+              (item, idx) => `
+                <div class="suggestion-row" data-i="${idx}">
+                  <div>
+                    <div class="suggestion-main">${item.name}</div>
+                    <div class="suggestion-sub">${[item.admin1, item.country].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <div class="suggestion-tag">${item.emoji} ${item.temp}</div>
+                </div>
+              `
+            )
+            .join("");
+          popover.classList.add("open");
+
+          popover.querySelectorAll(".suggestion-row").forEach((el) => {
             el.addEventListener("click", () => {
-              const pick = list[Number(el.dataset.i)];
+              const pick = enriched[Number(el.dataset.i)];
+              if (!pick) return;
               saveCity({ name: pick.name, lat: pick.latitude, lon: pick.longitude });
               searchInput.value = "";
-              dropdown.classList.remove("open");
+              clearBtn.classList.remove("visible");
+              closePopover();
               loadWeather();
             });
           });
-        } catch {}
-      }, 260);
+        } catch {
+          closePopover();
+        }
+      }, 250);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".top-controls")) {
+        closePopover();
+      }
     });
 
     document.getElementById("gpsBtn").addEventListener("click", () => {
@@ -921,7 +1139,7 @@
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           const { latitude: lat, longitude: lon } = pos.coords;
-          let name = "Bieżąca lokalizacja";
+          let name = "Moja lokalizacja";
           try {
             const r = await fetch(
               `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=pl`
@@ -930,15 +1148,22 @@
             name = d.city || d.locality || name;
           } catch {}
           saveCity({ name, lat, lon });
+          closePopover();
           loadWeather();
         },
         () => {
-          document.getElementById("condText").textContent = "Brak dostępu do GPS";
+          document.getElementById("condText").textContent = "Brak zgody na GPS";
         }
       );
     });
 
-    document.getElementById("refreshBtn").addEventListener("click", loadWeather);
+    const refreshBtn = document.getElementById("refreshBtn");
+    refreshBtn.addEventListener("click", () => {
+      refreshBtn.classList.remove("spinning");
+      void refreshBtn.offsetWidth;
+      refreshBtn.classList.add("spinning");
+      loadWeather();
+    });
 
     window.addEventListener("message", (e) => {
       const msg = e.data;
@@ -949,6 +1174,7 @@
       }
     });
 
+    renderQuickChips();
     loadWeather();
   </script>
 </body>
