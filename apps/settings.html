@@ -3,73 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ustawienia</title>
+  <title>Ustawienia — ZeniOS</title>
   <style>
     :root {
       --lg-bg: #050608;
       --lg-card-rgb: 24, 26, 33;
       --lg-text: #f5f7fa;
-      --lg-muted: rgba(245, 247, 250, 0.60);
-      --bar-opacity: 0.65;
+      --lg-muted: rgba(245, 247, 250, 0.64);
+      --bar-opacity: 0.62;
       --bar-blur: 24px;
       --bar-saturate: 155%;
       --bar-specular: 0.28;
-      --accent: #64d2ff;
 
       --bg: var(--lg-bg);
       --card: rgba(var(--lg-card-rgb), var(--bar-opacity));
-      --border: rgba(255, 255, 255, calc(0.07 + var(--bar-specular) * 0.2));
-      --divider: rgba(255, 255, 255, 0.075);
+      --card-hover: rgba(var(--lg-card-rgb), min(0.95, calc(var(--bar-opacity) + 0.16)));
+      --border: rgba(255, 255, 255, calc(0.06 + var(--bar-specular) * 0.22));
+      --highlight: inset 0 1px 1px rgba(255, 255, 255, calc(var(--bar-specular) * 0.55));
+      --divider: rgba(255, 255, 255, 0.08);
       --text: var(--lg-text);
       --muted: var(--lg-muted);
+      --blue: var(--accent, #0a84ff);
       --green: #30d158;
+      --orange: #ff9f0a;
       --red: #ff453a;
+      --slate: #636366;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
     }
 
     html, body {
       width: 100%;
       height: 100%;
-      background: var(--bg);
+      background: var(--lg-bg);
       color: var(--text);
       overflow: hidden;
     }
 
-    .app {
+    .app-root {
       position: relative;
       width: 100%;
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding-top: 46px;
-      background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%);
+      background:
+        radial-gradient(120% 55% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.16)), transparent 65%),
+        var(--lg-bg);
+      padding-top: 48px;
+      padding-bottom: 38px;
     }
 
-    .header {
-      padding: 8px 18px 12px;
+    .top-header {
+      padding: 12px 20px 10px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
       min-height: 48px;
     }
 
-    .title {
-      font-size: 30px;
-      font-weight: 600;
+    .page-title {
+      font-size: 26px;
+      font-weight: 700;
       letter-spacing: -0.5px;
     }
 
-    .sub-title {
-      font-size: 18px;
-      font-weight: 600;
+    .sub-header {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--divider);
+      touch-action: none;
+      cursor: grab;
     }
 
     .back-btn {
@@ -78,45 +91,54 @@
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--card);
+      box-shadow: var(--highlight);
       color: var(--text);
-      font-size: 19px;
+      font-size: 18px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .scroll {
+    .sub-title { font-size: 17px; font-weight: 600; }
+
+    .subpage-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--lg-bg);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    .subpage-panel.sliding { transition: none !important; }
+
+    .scroll-area {
       flex: 1;
       overflow-y: auto;
-      padding: 4px 16px 84px;
+      padding: 8px 16px 86px;
     }
 
-    .scroll::-webkit-scrollbar {
-      display: none;
-    }
+    .scroll-area::-webkit-scrollbar { display: none; }
 
-    .sec-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin: 6px 4px 8px;
-    }
-
-    .card {
-      background: var(--card);
+    .group-card {
+      background:
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
+        linear-gradient(180deg, rgba(255, 255, 255, calc(var(--bar-specular) * 0.12)), transparent 50%),
+        var(--card);
       backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       border: 1px solid var(--border);
-      border-radius: 22px;
-      overflow: hidden;
+      box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.28);
+      border-radius: 24px;
       margin-bottom: 14px;
+      overflow: hidden;
     }
 
     .row {
       width: 100%;
-      min-height: 52px;
-      padding: 12px 15px;
-      background: none;
+      min-height: 54px;
+      padding: 12px 14px;
+      background: transparent;
       border: 0;
       border-bottom: 1px solid var(--divider);
       color: var(--text);
@@ -125,798 +147,1446 @@
       justify-content: space-between;
       gap: 12px;
       text-align: left;
-      font-size: 15px;
       cursor: pointer;
     }
 
-    .row:last-child {
-      border-bottom: 0;
+    .row:last-child { border-bottom: 0; }
+    .row.static { cursor: default; }
+    .row.clickable:active { background: var(--card-hover); }
+
+    .row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .icon-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
     }
 
-    .row.static {
-      cursor: default;
+    .icon-badge svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
     }
 
-    .row.btn:active {
-      background: rgba(255, 255, 255, 0.08);
-    }
+    .b-blue { background: var(--blue); }
+    .b-green { background: var(--green); }
+    .b-orange { background: var(--orange); }
+    .b-slate { background: var(--slate); }
 
-    .row-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .row-labels { display: flex; flex-direction: column; min-width: 0; }
+    .row-title { font-size: 15px; font-weight: 500; }
+    .row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .row-val {
-      font-size: 13.5px;
-      color: var(--muted);
+    .row-right {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
     }
+
+    .data-error { color: var(--red) !important; font-weight: 500; }
+    .chevron { color: var(--muted); font-size: 18px; line-height: 1; }
 
     .switch {
       position: relative;
-      width: 46px;
-      height: 28px;
+      width: 44px;
+      height: 26px;
       border-radius: 999px;
-      background: rgba(120, 120, 128, 0.35);
-      border: 0;
-      cursor: pointer;
-      transition: background 0.2s ease;
+      background: rgba(128, 138, 160, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: background-color 0.2s ease;
       flex-shrink: 0;
+      cursor: pointer;
     }
+
+    .switch.on { background: var(--blue); }
 
     .switch::after {
       content: "";
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s ease;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .switch.on {
-      background: var(--accent);
-    }
-
-    .switch.on::after {
-      transform: translateX(18px);
-    }
-
-    .slider-box {
-      padding: 14px 15px;
-      border-bottom: 1px solid var(--divider);
-    }
-
-    .slider-box:last-child {
-      border-bottom: 0;
-    }
-
-    .slider-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      margin-bottom: 8px;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
+    .switch.on::after { transform: translateX(18px); }
 
     .theme-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding: 12px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 14px;
     }
 
-    .theme-btn {
-      padding: 11px 12px;
-      border-radius: 16px;
+    .theme-pill {
+      padding: 12px;
+      border-radius: 18px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
-    .theme-btn.active {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
+    .theme-pill.active {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 32%, transparent);
     }
 
-    .wp-grid {
+    .theme-pill small { font-size: 11px; font-weight: 400; color: var(--muted); }
+
+    .about-hero-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      padding: 12px;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
-    .wp-item {
-      aspect-ratio: 9 / 16;
-      border-radius: 14px;
+    .about-hero-card {
+      border-radius: 22px;
+      padding: 15px;
       border: 1px solid var(--border);
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.04);
-      padding: 0;
+      background:
+        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.32)), transparent 65%),
+        var(--card);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.32);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 154px;
       cursor: pointer;
     }
 
-    .wp-item.selected {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+    .about-hero-card.storage {
+      background: linear-gradient(160deg, color-mix(in srgb, var(--blue) 45%, transparent), rgba(10, 92, 196, 0.24));
     }
 
-    .wp-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+    .zeni-badge-mark {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #ff7a59, #c06cff, var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
+
+    .about-card-title { font-size: 14px; font-weight: 600; margin-top: 8px; }
+    .about-card-sub { font-size: 12px; color: var(--muted); line-height: 1.3; margin-top: 4px; }
+    .about-update-link { margin-top: 10px; font-size: 12.5px; font-weight: 600; color: var(--blue); }
+    .storage-used-big { font-size: 15px; font-weight: 600; margin-top: 14px; line-height: 1.3; }
+
+    .battery-hero-banner {
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(48, 209, 88, 0.24), rgba(20, 82, 38, 0.22));
+      border: 1px solid rgba(48, 209, 88, 0.3);
+      box-shadow: var(--highlight), 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .battery-hero-main { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.2; }
+    .battery-hero-meta { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+    .battery-active-box { padding: 14px 16px; }
+    .battery-active-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+    .battery-active-sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+    .running-app-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .running-app-item:last-child { border-bottom: 0; }
+    .running-app-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .running-app-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .running-app-name { font-size: 14px; font-weight: 600; }
+    .running-app-mah { font-size: 12px; margin-top: 2px; }
+
+    .glass-slider-block { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .glass-slider-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500; }
+    .glass-slider-val { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .pill-slider {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(128, 138, 160, 0.22);
+      border: 1px solid var(--border);
+      box-shadow: var(--highlight), inset 0 1px 2px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    .pill-slider-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 100%;
+      background:
+        radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.45)), transparent 70%),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, calc(0.24 + var(--bar-specular) * 0.4)));
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .pill-slider-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--text);
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 14px 14px; }
+
+    .preset-btn {
+      padding: 10px 8px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn:active { background: rgba(255, 255, 255, 0.16); }
+
+    .wallpaper-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+
+    .wallpaper-item {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      cursor: pointer;
+      padding: 0;
+      aspect-ratio: 9 / 16;
+    }
+
+    .wallpaper-item.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent);
+    }
+
+    .wallpaper-thumb { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0e14; }
+
+    .wallpaper-missing {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--red);
+      background: rgba(255, 69, 58, 0.08);
+    }
+
+    .wallpaper-item.broken .wallpaper-thumb { display: none; }
+    .wallpaper-item.broken .wallpaper-missing { display: flex; }
+
+    .note-box { padding: 14px 16px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 
     .danger-btn {
       width: 100%;
-      padding: 13px;
+      padding: 14px;
       border-radius: 18px;
       border: 1px solid rgba(255, 69, 58, 0.35);
       background: rgba(255, 69, 58, 0.14);
       color: var(--red);
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      margin-bottom: 12px;
     }
 
-    .search-bar {
-      position: fixed;
+    .bottom-search-bar {
+      position: absolute;
       left: 16px;
       right: 16px;
-      bottom: 22px;
-      height: 42px;
+      bottom: 48px;
+      height: 44px;
       border-radius: 999px;
-      background: var(--card);
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, calc(var(--bar-specular) * 0.36)), transparent 65%),
+        var(--card);
       backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       border: 1px solid var(--border);
+      box-shadow: var(--highlight), 0 12px 28px rgba(0, 0, 0, 0.42);
       display: flex;
       align-items: center;
       padding: 0 14px;
-      gap: 8px;
+      gap: 10px;
     }
 
-    .search-bar input {
+    .bottom-search-bar input {
       flex: 1;
-      background: none;
+      background: transparent;
       border: 0;
       outline: 0;
       color: var(--text);
       font-size: 14px;
     }
 
-    .search-bar input::placeholder {
-      color: var(--muted);
-    }
+    .bottom-search-bar input::placeholder { color: var(--muted); }
 
-    .modal-bg {
-      position: fixed;
+    .modal-backdrop {
+      position: absolute;
       inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(16px);
+      z-index: 90;
+      background: rgba(4, 5, 8, 0.78);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
 
-    .modal-box {
+    .modal-card {
       width: 100%;
-      max-width: 320px;
-      border-radius: 24px;
-      background: #14161d;
+      max-width: 332px;
+      border-radius: 28px;
+      background: var(--card);
       border: 1px solid var(--border);
-      padding: 20px 16px;
-      text-align: center;
-    }
-
-    .pin-dots {
+      box-shadow: var(--highlight), 0 24px 56px rgba(0, 0, 0, 0.65);
+      padding: 22px 18px 18px;
       display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin: 14px 0;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
     }
 
-    .pin-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 1.5px solid var(--muted);
-    }
-
-    .pin-dot.on {
-      background: var(--text);
-      border-color: var(--text);
-    }
-
-    .pin-pad {
-      display: grid;
-      grid-template-columns: repeat(3, 56px);
-      gap: 10px;
-      justify-content: center;
-    }
-
-    .pin-key {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      font-size: 19px;
-      cursor: pointer;
-    }
-
-    .pin-key.empty {
-      visibility: hidden;
-    }
-
-    .pattern-grid {
-      width: 198px;
-      height: 198px;
-      margin: 14px auto;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      touch-action: none;
-    }
-
-    .p-cell {
+    .modal-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: rgba(255, 69, 58, 0.18);
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      color: var(--red);
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      margin-bottom: 14px;
     }
 
-    .p-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.28);
-      transition: transform 0.14s ease, background 0.14s ease;
-    }
+    .modal-icon svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; fill: none; }
+    .modal-title { font-size: 17px; font-weight: 600; }
+    .modal-sub { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .modal-sub.error { color: var(--red); }
+    .modal-body { width: 100%; margin-top: 16px; display: flex; flex-direction: column; align-items: center; }
 
-    .p-cell.on .p-dot {
-      background: var(--accent);
-      transform: scale(1.35);
-    }
-
-    .modal-btns {
-      display: flex;
+    .modal-actions {
+      width: 100%;
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 14px;
     }
 
-    .m-btn {
-      flex: 1;
-      height: 40px;
+    .modal-actions.single { grid-template-columns: 1fr; }
+
+    .btn-secondary, .btn-danger {
+      height: 42px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .m-btn.danger {
-      background: var(--red);
-      border-color: transparent;
+    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+    .btn-danger { background: var(--red); border-color: transparent; color: #ffffff; }
+
+    .pattern-box { position: relative; width: 234px; height: 234px; touch-action: none; }
+    .pattern-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .pattern-grid { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+    .pattern-node { display: flex; align-items: center; justify-content: center; }
+
+    .pattern-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: rgba(140, 150, 170, 0.45);
+      transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
     }
 
-    .hidden {
-      display: none !important;
+    .pattern-node.active .pattern-dot {
+      background: var(--blue);
+      transform: scale(1.45);
+      box-shadow: 0 0 0 7px color-mix(in srgb, var(--blue) 22%, transparent);
     }
+
+    .pattern-node.error .pattern-dot {
+      background: var(--red);
+      box-shadow: 0 0 0 7px rgba(255, 69, 58, 0.22);
+    }
+
+    .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 16px; }
+    .pin-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--muted); }
+    .pin-dot.filled { background: var(--text); border-color: var(--text); }
+    .pin-keypad { display: grid; grid-template-columns: repeat(3, 60px); gap: 10px; justify-content: center; }
+
+    .pin-key {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .pin-key:active { background: rgba(255, 255, 255, 0.2); }
+    .pin-key.empty { visibility: hidden; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="app-root">
     <!-- Widok główny -->
-    <div id="mainPanel" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <h1 class="title">Ustawienia</h1>
-      </div>
+    <div id="mainView" style="display:flex;flex-direction:column;height:100%;">
+      <div class="top-header"><h1 class="page-title">Ustawienia</h1></div>
 
-      <div class="scroll" id="mainScroll">
-        <div class="sec-label">Wygląd i ekran</div>
-        <div class="card">
-          <button type="button" class="row btn" data-open="appearance">
-            <span>Motyw i szkło</span>
-            <span class="row-val"><span id="vTheme">Ciemny</span> ›</span>
-          </button>
-          <button type="button" class="row btn" data-open="wallpaper">
-            <span>Tapety</span>
-            <span class="row-val"><span id="vWp">Domyślna</span> ›</span>
-          </button>
-          <button type="button" class="row btn" data-open="display">
-            <span>Jasność i animacje</span>
-            <span class="row-val"><span id="vBright">100%</span> ›</span>
-          </button>
-        </div>
-
-        <div class="sec-label">System i bezpieczeństwo</div>
-        <div class="card">
-          <button type="button" class="row btn" data-open="security">
-            <span>Hasło i bezpieczeństwo</span>
-            <span class="row-val"><span id="vSec">Brak</span> ›</span>
-          </button>
-          <button type="button" class="row btn" data-open="time">
-            <span>Czas i blokada</span>
-            <span class="row-val"><span id="v24h">24h</span> ›</span>
-          </button>
-          <div class="row static">
-            <div>
-              <div>Tryb skupienia</div>
-              <div class="row-sub">Oznaczenie na ekranie blokady</div>
+      <div class="scroll-area" id="mainScroll">
+        <div class="group-card">
+          <button type="button" class="row clickable" data-open="wifi">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"></path></svg></span>
+              <span class="row-title">Wi-Fi</span>
             </div>
-            <button type="button" class="switch" id="swFocus"></button>
+            <div class="row-right"><span id="valWifi">—</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="bluetooth">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg></span>
+              <span class="row-title">Bluetooth</span>
+            </div>
+            <div class="row-right"><span id="valBluetooth">Wył.</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="network">
+            <div class="row-left">
+              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="9"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg></span>
+              <span class="row-title">Sieć i połączenia</span>
+            </div>
+            <div class="row-right"><span id="valNetwork">—</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="battery">
+            <div class="row-left">
+              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg></span>
+              <span class="row-title">Bateria</span>
+            </div>
+            <div class="row-right"><span id="valBattery" class="data-error">Nie udało się odczytać danych</span><span class="chevron">›</span></div>
+          </button>
+        </div>
+
+        <div class="group-card">
+          <button type="button" class="row clickable" data-open="display">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></span>
+              <span class="row-title">Ekran i jasność</span>
+            </div>
+            <div class="row-right"><span id="valBrightness">100%</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="glassbars">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg></span>
+              <span class="row-title">Motyw i Liquid Glass</span>
+            </div>
+            <div class="row-right"><span id="valThemeShort">Ciemny</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="wallpaper">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span>
+              <span class="row-title">Tapety</span>
+            </div>
+            <div class="row-right"><span id="valWallpaper">Domyślna</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="security">
+            <div class="row-left">
+              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+              <span class="row-title">Hasło i bezpieczeństwo</span>
+            </div>
+            <div class="row-right"><span id="valSecurity">Brak</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="time">
+            <div class="row-left">
+              <span class="icon-badge b-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg></span>
+              <span class="row-title">Czas i blokada</span>
+            </div>
+            <div class="row-right"><span id="valFormat24">24h</span><span class="chevron">›</span></div>
+          </button>
+
+          <div class="row static">
+            <div class="row-left">
+              <span class="icon-badge b-orange"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></span>
+              <div class="row-labels">
+                <span class="row-title">Tryb skupienia</span>
+                <span class="row-desc">Oznaczenie na ekranie blokady</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swFocus" role="switch" aria-checked="false"></button>
           </div>
-          <button type="button" class="row btn" data-open="system">
-            <span>Stan urządzenia i system</span>
-            <span class="row-val"><span id="vNet">Online</span> ›</span>
+
+          <button type="button" class="row clickable" data-open="about">
+            <div class="row-left">
+              <span class="icon-badge b-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+              <span class="row-title">O telefonie</span>
+            </div>
+            <div class="row-right"><span id="valAboutShort" class="data-error">Nie udało się odczytać danych</span><span class="chevron">›</span></div>
           </button>
         </div>
       </div>
 
-      <div class="search-bar">
-        <span style="color:var(--muted);">🔍</span>
-        <input type="text" id="searchBox" placeholder="Szukaj ustawienia..." autocomplete="off" />
+      <div class="bottom-search-bar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Szukaj" autocomplete="off" />
       </div>
     </div>
 
-    <!-- Podstrona: Motyw i szkło -->
-    <div id="page-appearance" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Motyw i szkło</span>
+    <!-- Wi-Fi -->
+    <div id="page-wifi" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Wi-Fi</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><div class="row-labels"><span class="row-title">Stan sieci w przeglądarce</span><span class="row-desc" id="wifiBrowserStatus">—</span></div></div>
+          <div class="row static">
+            <div class="row-labels"><span class="row-title">Przełącznik w ZeniOS</span><span class="row-desc">Przeglądarka nie steruje fizycznym modułem Wi-Fi w urządzeniu</span></div>
+            <button type="button" class="switch" id="swVirtualWifi" role="switch" aria-checked="true"></button>
+          </div>
+        </div>
       </div>
-      <div class="scroll">
-        <div class="card">
+    </div>
+
+    <!-- Bluetooth -->
+    <div id="page-bluetooth" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Bluetooth</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static">
+            <div class="row-labels"><span class="row-title">Przełącznik w ZeniOS</span><span class="row-desc">Przeglądarka nie steruje fizycznym modułem Bluetooth urządzenia</span></div>
+            <button type="button" class="switch" id="swVirtualBt" role="switch" aria-checked="false"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sieć -->
+    <div id="page-network" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Sieć i połączenia</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Połączenie z siecią</span><span class="row-right" id="netOnlineText">—</span></div>
+          <div class="row static"><span class="row-title">Typ połączenia</span><span class="row-right" id="netTypeText">Brak danych API</span></div>
+          <div class="row static"><span class="row-title">Szacowana przepustowość</span><span class="row-right" id="netDownlinkText">Brak danych API</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bateria -->
+    <div id="page-battery" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Bateria</span></div>
+      <div class="scroll-area">
+        <div class="battery-hero-banner">
+          <div id="batteryRemainDisplay" class="battery-hero-main data-error">Nie udało się odczytać danych</div>
+          <div class="battery-hero-meta" id="batteryLevelMeta">Poziom naładowania: <span class="data-error">Nie udało się odczytać danych</span></div>
+        </div>
+        <div class="group-card battery-active-box">
+          <div class="battery-active-head">
+            <span id="batteryActiveTitle">Aktywny · 0 sek</span>
+            <span id="batteryActiveState" style="font-size:12px;color:var(--green);">Aktywny</span>
+          </div>
+          <div class="battery-active-sub">Rzeczywisty czas aktywności widocznego okna w tej sesji.</div>
+        </div>
+        <div class="group-card" id="batteryAppsList"></div>
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Ładowanie</span><span class="row-right data-error" id="batDetailCharging">Nie udało się odczytać danych</span></div>
+          <div class="note-box" id="batApiNote">Sprawdzanie Battery Status API...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ekran i jasność -->
+    <div id="page-display" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Ekran i jasność</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="glass-slider-block">
+            <div class="glass-slider-head"><span>Jasność ekranu</span><span class="glass-slider-val" id="brightnessLabel">100%</span></div>
+            <div class="pill-slider" id="sliderBrightness" data-min="25" data-max="100">
+              <div class="pill-slider-fill" id="fillBrightness"></div>
+              <svg class="pill-slider-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+            </div>
+          </div>
+        </div>
+        <div class="group-card">
+          <div class="row static">
+            <div class="row-labels"><span class="row-title">Animacje interfejsu</span><span class="row-desc">Płynne przejścia okien i kart</span></div>
+            <button type="button" class="switch" id="swAnimations" role="switch" aria-checked="true"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Motyw i Liquid Glass -->
+    <div id="page-glassbars" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Motyw i Liquid Glass</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="note-box" style="padding-bottom:4px;">Motyw systemowy (zmienia się w całym systemie)</div>
           <div class="theme-grid">
-            <button type="button" class="theme-btn" data-theme="dark" data-accent="#64d2ff">Ciemny</button>
-            <button type="button" class="theme-btn" data-theme="glass" data-accent="#5ac8fa">Liquid Glass</button>
-            <button type="button" class="theme-btn" data-theme="amoled" data-accent="#30d158">AMOLED</button>
-            <button type="button" class="theme-btn" data-theme="light" data-accent="#007aff">Jasny</button>
+            <button type="button" class="theme-pill" data-theme-choice="dark" data-accent-choice="#0a84ff"><span>Ciemny</span><small>Głęboka czerń i błękit</small></button>
+            <button type="button" class="theme-pill" data-theme-choice="glass" data-accent-choice="#5ac8fa"><span>Liquid Glass</span><small>Fioletowo-błękitne szkło</small></button>
+            <button type="button" class="theme-pill" data-theme-choice="amoled" data-accent-choice="#30d158"><span>AMOLED</span><small>Czysta czerń i zieleń</small></button>
+            <button type="button" class="theme-pill" data-theme-choice="light" data-accent-choice="#007aff"><span>Jasny</span><small>Jasne szkło systemowe</small></button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="slider-box">
-            <div class="slider-top"><span>Przezroczystość</span><span id="lOp">65%</span></div>
-            <input type="range" id="rOp" min="15" max="92" value="65" />
+        <div class="group-card">
+          <div class="glass-slider-block">
+            <div class="glass-slider-head"><span>Przezroczystość szkła</span><span class="glass-slider-val" id="barOpacityLabel">62%</span></div>
+            <div class="pill-slider" id="sliderBarOpacity" data-min="15" data-max="92"><div class="pill-slider-fill" id="fillBarOpacity"></div></div>
           </div>
-          <div class="slider-box">
-            <div class="slider-top"><span>Rozmycie</span><span id="lBlur">24px</span></div>
-            <input type="range" id="rBlur" min="0" max="48" value="24" />
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head"><span>Rozmycie szkła</span><span class="glass-slider-val" id="barBlurLabel">24px</span></div>
+            <div class="pill-slider" id="sliderBarBlur" data-min="0" data-max="48"><div class="pill-slider-fill" id="fillBarBlur"></div></div>
           </div>
-          <div class="slider-box">
-            <div class="slider-top"><span>Nasycenie</span><span id="lSat">155%</span></div>
-            <input type="range" id="rSat" min="100" max="220" value="155" />
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head"><span>Nasycenie kolorów szkła</span><span class="glass-slider-val" id="barSaturateLabel">155%</span></div>
+            <div class="pill-slider" id="sliderBarSaturate" data-min="100" data-max="220"><div class="pill-slider-fill" id="fillBarSaturate"></div></div>
           </div>
-          <div class="slider-box">
-            <div class="slider-top"><span>Połysk krawędzi</span><span id="lSpec">28%</span></div>
-            <input type="range" id="rSpec" min="0" max="100" value="28" />
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head"><span>Miękki połysk krawędzi</span><span class="glass-slider-val" id="barSpecularLabel">28%</span></div>
+            <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100"><div class="pill-slider-fill" id="fillBarSpecular"></div></div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Podstrona: Tapety -->
-    <div id="page-wallpaper" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Tapety</span>
-      </div>
-      <div class="scroll">
-        <div class="card">
-          <div class="wp-grid" id="wpGrid"></div>
-        </div>
-        <button type="button" class="danger-btn" id="clearWpBtn">Usuń tapetę</button>
-      </div>
-    </div>
-
-    <!-- Podstrona: Jasność i animacje -->
-    <div id="page-display" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Jasność i animacje</span>
-      </div>
-      <div class="scroll">
-        <div class="card">
-          <div class="slider-box">
-            <div class="slider-top"><span>Jasność ekranu</span><span id="lBright">100%</span></div>
-            <input type="range" id="rBright" min="25" max="100" value="100" />
-          </div>
-          <div class="row static">
-            <span>Animacje interfejsu</span>
-            <button type="button" class="switch" id="swAnim"></button>
+        <div class="group-card">
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-preset="clear">Miękkie szkło</button>
+            <button type="button" class="preset-btn" data-preset="frosted">Mocny blur</button>
+            <button type="button" class="preset-btn" data-preset="matte">Głęboki mat</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Podstrona: Hasło i bezpieczeństwo -->
-    <div id="page-security" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Hasło i bezpieczeństwo</span>
+    <!-- Tapety -->
+    <div id="page-wallpaper" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Tapety</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="wallpaper-grid" id="wallpaperGrid"></div>
+          <div class="note-box">Ładuje pliki z folderu WallPapers/ (Tapeta1.png – Tapeta6.png).</div>
+        </div>
+        <button type="button" class="danger-btn" id="btnClearWallpaper">Usuń tapetę (tło systemowe)</button>
       </div>
-      <div class="scroll">
-        <div class="card">
-          <div class="row static">
-            <span>Aktywna blokada</span>
-            <span class="row-val" id="secStatus">Brak</span>
-          </div>
-          <button type="button" class="row btn" id="setPatternBtn">
-            <span>Ustaw lub zmień wzór</span>
-            <span class="row-val">›</span>
+    </div>
+
+    <!-- Hasło i bezpieczeństwo -->
+    <div id="page-security" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Hasło i bezpieczeństwo</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Aktywna blokada</span><span class="row-right" id="secCurrentType">Brak</span></div>
+          <button type="button" class="row clickable" id="btnSetPattern">
+            <div class="row-left"><div class="row-labels"><span class="row-title">Ustaw lub zmień wzór</span><span class="row-desc">Przeciągnięcie po punktach</span></div></div>
+            <span class="chevron">›</span>
           </button>
-          <button type="button" class="row btn" id="setPinBtn">
-            <span>Ustaw lub zmień PIN</span>
-            <span class="row-val">›</span>
+          <button type="button" class="row clickable" id="btnSetPin">
+            <div class="row-left"><div class="row-labels"><span class="row-title">Ustaw lub zmień PIN</span><span class="row-desc">4-cyfrowy kod odblokowania</span></div></div>
+            <span class="chevron">›</span>
           </button>
         </div>
-        <button type="button" class="danger-btn hidden" id="disableSecBtn">Wyłącz blokadę</button>
+        <button type="button" class="danger-btn hidden" id="btnDisableSecurity">Wyłącz blokadę ekranu</button>
       </div>
     </div>
 
-    <!-- Podstrona: Czas i blokada -->
-    <div id="page-time" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Czas i blokada</span>
-      </div>
-      <div class="scroll">
-        <div class="card">
-          <div class="row static">
-            <span>Format 24-godzinny</span>
-            <button type="button" class="switch" id="sw24h"></button>
-          </div>
-          <div class="row static">
-            <span>Ekran blokady przy starcie</span>
-            <button type="button" class="switch" id="swLockStart"></button>
-          </div>
+    <!-- Czas i blokada -->
+    <div id="page-time" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Czas i blokada</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Format 24-godzinny</span><button type="button" class="switch" id="swHour24" role="switch" aria-checked="true"></button></div>
+          <div class="row static"><span class="row-title">Ekran blokady przy starcie</span><button type="button" class="switch" id="swLockOnStart" role="switch" aria-checked="true"></button></div>
         </div>
       </div>
     </div>
 
-    <!-- Podstrona: Stan urządzenia i system -->
-    <div id="page-system" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div class="header">
-        <button type="button" class="back-btn" data-back>‹</button>
-        <span class="sub-title">Stan urządzenia i system</span>
-      </div>
-      <div class="scroll">
-        <div class="card">
-          <div class="row static"><span>Sieć</span><span class="row-val" id="sysNet">—</span></div>
-          <div class="row static"><span>Bateria</span><span class="row-val" id="sysBat">—</span></div>
-          <div class="row static"><span>Aktywny czas</span><span class="row-val" id="sysActive">0 sek</span></div>
-          <div class="row static"><span>Platforma</span><span class="row-val" id="sysPlat">—</span></div>
+    <!-- O telefonie -->
+    <div id="page-about" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">O telefonie</span></div>
+      <div class="scroll-area">
+        <div class="about-hero-grid">
+          <div class="about-hero-card" data-open="params">
+            <div class="zeni-badge-mark">ZENI</div>
+            <div>
+              <div class="about-card-title">System i wersja</div>
+              <div class="about-card-sub data-error" id="aboutHeroSystem">Nie udało się odczytać danych</div>
+              <div class="about-update-link">Parametry ›</div>
+            </div>
+          </div>
+          <div class="about-hero-card storage" data-open="params">
+            <div>
+              <div class="about-card-title">Pamięć wewnętrzna</div>
+              <div class="about-card-sub">Stan pamięci</div>
+              <div class="storage-used-big data-error" id="aboutHeroStorage">Nie udało się odczytać danych</div>
+            </div>
+          </div>
         </div>
-        <button type="button" class="danger-btn" id="resetAllBtn">Przywróć ustawienia fabryczne</button>
+
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Wersja systemu</span><span class="row-right data-error" id="aboutOsVersion">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Wersja Android</span><span class="row-right data-error" id="aboutAndroidVersion">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Aktualizacja zabezpieczeń</span><span class="row-right data-error" id="aboutSecurityPatch">Nie udało się odczytać danych</span></div>
+          <button type="button" class="row clickable" data-open="params"><span class="row-title">Wszystkie parametry</span><span class="chevron">›</span></button>
+        </div>
+
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Kopia i przywracanie</span><span class="row-right data-error">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Ważne informacje bezpieczeństwa</span><span class="row-right data-error">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Certyfikat</span><span class="row-right data-error">Nie udało się odczytać danych</span></div>
+        </div>
+
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Otwarte procesy</span><span class="row-right" id="aboutProcCount">Brak</span></div>
+          <div class="row static"><span class="row-title">Platforma</span><span class="row-right" id="aboutPlatform">—</span></div>
+        </div>
+
+        <div class="group-card">
+          <div class="note-box">Przeglądarka nie udostępnia danych sprzętowych ani systemowych urządzenia — brakujące parametry są oznaczane jako nieodczytane.</div>
+        </div>
+
+        <button type="button" class="danger-btn" id="btnResetSettings">Przywróć ustawienia fabryczne</button>
+      </div>
+    </div>
+
+    <!-- Wszystkie parametry -->
+    <div id="page-params" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back-to="about">‹</button><span class="sub-title">Wszystkie parametry</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">System</span><span class="row-right data-error" id="paramSystem">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Procesor</span><span class="row-right data-error" id="paramCpu">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Pamięć RAM</span><span class="row-right data-error" id="paramRam">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Pamięć wewnętrzna</span><span class="row-right data-error" id="paramStorage">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Ekran</span><span class="row-right data-error" id="paramScreen">Nie udało się odczytać danych</span></div>
+          <div class="row static"><span class="row-title">Czas przejść</span><span class="row-right">350 ms</span></div>
+        </div>
       </div>
     </div>
 
     <!-- Modal -->
-    <div class="modal-bg hidden" id="modalBg">
-      <div class="modal-box">
-        <div id="mTitle" style="font-size:17px;font-weight:600;">Potwierdzenie</div>
-        <div id="mSub" style="font-size:13px;color:var(--muted);margin-top:6px;"></div>
-        <div id="mBody"></div>
-        <div class="modal-btns" id="mBtns"></div>
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+      <div class="modal-card" id="modalCard">
+        <div class="modal-icon" id="modalIcon">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </div>
+        <div class="modal-title" id="modalTitle">Potwierdzenie</div>
+        <div class="modal-sub" id="modalSub"></div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-actions" id="modalActions"></div>
       </div>
     </div>
   </div>
 
   <script>
-    const WALLPAPERS = [
-      "../WallPapers/Tapeta1.png",
-      "../WallPapers/Tapeta2.png",
-      "../WallPapers/Tapeta3.png",
-      "../WallPapers/Tapeta4.png",
-      "../WallPapers/Tapeta5.png",
-      "../WallPapers/Tapeta6.png"
-    ];
-    const THEME_NAMES = { dark: "Ciemny", glass: "Liquid Glass", amoled: "AMOLED", light: "Jasny" };
+    const WALLPAPERS = [1, 2, 3, 4, 5, 6].map((n) => `../WallPapers/Tapeta${n}.png`);
+    const THEME_LABELS = { dark: "Ciemny", glass: "Liquid Glass", amoled: "AMOLED", light: "Jasny" };
+    const ERROR_TEXT = "Nie udało się odczytać danych";
 
-    let snap = { settings: { barGlassOpacity: 65, barGlassBlur: 24, barGlassSaturate: 155, barGlassSpecular: 28, brightness: 100, securityType: "none", hour24: true, animations: true, lockOnStart: true, focusMode: false } };
     let currentPage = null;
-    let activeMs = 0;
-    let segStart = !document.hidden ? performance.now() : null;
+    let latestSnapshot = null;
+    let activeAccumulatedMs = 0;
+    let activeSegmentStart = !document.hidden ? performance.now() : null;
 
-    const mainPanel = document.getElementById("mainPanel");
-    const subpages = Object.fromEntries(
-      ["appearance", "wallpaper", "display", "security", "time", "system"].map((k) => [k, document.getElementById("page-" + k)])
+    function formatDurationPl(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h > 0 ? `${h} godz. ${m} min` : m > 0 ? `${m} min ${s} sek` : `${s} sek`;
+    }
+
+    function updateRealActiveDisplay() {
+      const nowActive = !document.hidden;
+      if (nowActive && activeSegmentStart === null) activeSegmentStart = performance.now();
+      else if (!nowActive && activeSegmentStart !== null) {
+        activeAccumulatedMs += performance.now() - activeSegmentStart;
+        activeSegmentStart = null;
+      }
+      const totalMs = activeSegmentStart !== null ? activeAccumulatedMs + (performance.now() - activeSegmentStart) : activeAccumulatedMs;
+      const titleEl = document.getElementById("batteryActiveTitle");
+      const stateEl = document.getElementById("batteryActiveState");
+      if (titleEl && stateEl) {
+        titleEl.textContent = `Aktywny · ${formatDurationPl(totalMs)}`;
+        stateEl.textContent = activeSegmentStart !== null ? "Aktywny teraz" : "Wstrzymany";
+        stateEl.style.color = activeSegmentStart !== null ? "var(--green)" : "var(--muted)";
+      }
+    }
+
+    document.addEventListener("visibilitychange", updateRealActiveDisplay);
+    window.addEventListener("focus", updateRealActiveDisplay);
+    window.addEventListener("blur", updateRealActiveDisplay);
+    setInterval(updateRealActiveDisplay, 1000);
+
+    function setFieldStatus(el, value) {
+      if (!el) return;
+      const ok = typeof value === "string" && value.trim().length > 0;
+      el.textContent = ok ? value.trim() : ERROR_TEXT;
+      el.classList.toggle("data-error", !ok);
+    }
+
+    function renderAboutSection(snap) {
+      const d = snap?.deviceInfo || snap?.systemInfo || {};
+      const sysVer = d.osVersion || d.system;
+      [
+        ["valAboutShort", sysVer], ["aboutHeroSystem", sysVer], ["aboutHeroStorage", d.storage],
+        ["aboutOsVersion", d.osVersion], ["aboutAndroidVersion", d.androidVersion], ["aboutSecurityPatch", d.securityPatch],
+        ["paramSystem", d.system || d.osVersion], ["paramCpu", d.cpu], ["paramRam", d.ram],
+        ["paramStorage", d.storage], ["paramScreen", d.screen]
+      ].forEach(([id, v]) => setFieldStatus(document.getElementById(id), v));
+
+      const apps = Array.isArray(snap?.runningApps) ? snap.runningApps : [];
+      document.getElementById("aboutProcCount").textContent = apps.length
+        ? apps.map((a) => (typeof a === "string" ? a : (a.name || a.id))).join(", ")
+        : "Brak";
+      document.getElementById("aboutPlatform").textContent = navigator.platform || ERROR_TEXT;
+    }
+
+    function renderRunningAppsBatteryList(runningApps) {
+      const listEl = document.getElementById("batteryAppsList");
+      if (!listEl) return;
+      const apps = Array.isArray(runningApps) && runningApps.length > 0 ? runningApps : [{ id: "settings", name: "Ustawienia" }];
+      listEl.innerHTML = apps.map((app) => {
+        const name = typeof app === "string" ? app : (app.name || app.id || "Ustawienia");
+        const ico = name.toLowerCase().includes("ustaw") ? "⚙️" : "📱";
+        return `<div class="running-app-item"><div class="running-app-left"><div class="running-app-icon">${ico}</div><div><div class="running-app-name">${name}</div><div class="running-app-mah data-error">${ERROR_TEXT}</div></div></div><span class="data-error" style="font-size:12px;">${ERROR_TEXT}</span></div>`;
+      }).join("");
+    }
+
+    const mainView = document.getElementById("mainView");
+    const pages = Object.fromEntries(
+      ["wifi", "bluetooth", "network", "battery", "display", "glassbars", "wallpaper", "security", "time", "about", "params"]
+        .map((k) => [k, document.getElementById("page-" + k)])
     );
 
-    function openPage(name) {
-      if (!subpages[name]) return;
-      currentPage = name;
-      mainPanel.classList.add("hidden");
-      Object.values(subpages).forEach((el) => el.classList.add("hidden"));
-      subpages[name].classList.remove("hidden");
-    }
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalCard = document.getElementById("modalCard");
+    const modalIcon = document.getElementById("modalIcon");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+    const modalBody = document.getElementById("modalBody");
+    const modalActions = document.getElementById("modalActions");
 
-    function goBack() {
-      if (!document.getElementById("modalBg").classList.contains("hidden")) {
-        closeModal();
-        return;
-      }
-      currentPage = null;
-      Object.values(subpages).forEach((el) => el.classList.add("hidden"));
-      mainPanel.classList.remove("hidden");
-    }
-
-    document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openPage(b.dataset.open)));
-    document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", goBack));
-
-    function applyTheme(doc, s) {
-      const root = doc?.documentElement;
-      if (!root || !s) return;
-      const t = s.theme || "dark";
-      root.setAttribute("data-theme", t);
-      root.style.setProperty("--bar-opacity", String((s.barGlassOpacity ?? 65) / 100));
-      root.style.setProperty("--bar-blur", `${s.barGlassBlur ?? 24}px`);
-      root.style.setProperty("--bar-saturate", `${s.barGlassSaturate ?? 155}%`);
-      root.style.setProperty("--bar-specular", String((s.barGlassSpecular ?? 28) / 100));
-      if (s.accent) root.style.setProperty("--accent", s.accent);
-      if (t === "light") {
-        root.style.setProperty("--lg-bg", "#eef1f6");
-        root.style.setProperty("--lg-card-rgb", "255, 255, 255");
-        root.style.setProperty("--lg-text", "#111318");
-        root.style.setProperty("--lg-muted", "rgba(17, 19, 24, 0.62)");
-      } else {
-        root.style.setProperty("--lg-bg", "#050608");
-        root.style.setProperty("--lg-card-rgb", "24, 26, 33");
-        root.style.setProperty("--lg-text", "#f5f7fa");
-        root.style.setProperty("--lg-muted", "rgba(245, 247, 250, 0.60)");
-      }
-    }
-
-    function patch(p) {
-      let next = { ...(snap.settings || {}), ...p };
-      const bridge = window.LiquidThemeBridge || window.parent?.LiquidThemeBridge;
-      if (bridge?.applySettings) {
-        const res = bridge.applySettings(next, { broadcast: true });
-        if (res && typeof res === "object") next = { ...next, ...res };
-      } else {
-        try { localStorage.setItem("glassos_settings_v1", JSON.stringify(next)); } catch {}
-      }
-      snap = { ...snap, settings: next };
-      applyTheme(document, next);
-      try { if (window.parent?.document) applyTheme(window.parent.document, next); } catch {}
-      render();
-      const msg = { source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: p, settings: next };
-      try { window.parent?.postMessage(msg, "*"); } catch {}
-    }
-
-    function setSw(el, on) {
-      el.classList.toggle("on", Boolean(on));
-    }
-
-    function renderWallpapers(cur) {
-      const grid = document.getElementById("wpGrid");
-      grid.innerHTML = "";
-      const norm = (x) => (typeof x === "string" ? x.replace(/^(\.\.\/)+/, "") : "");
-      WALLPAPERS.forEach((src) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "wp-item" + (norm(cur) && norm(cur) === norm(src) ? " selected" : "");
-        btn.innerHTML = `<img src="${src}" alt="" loading="lazy" />`;
-        btn.addEventListener("click", () => patch({ wallpaper: src }));
-        grid.appendChild(btn);
-      });
-    }
-
-    function render() {
-      const s = snap.settings || {};
-      const net = snap.network || { online: navigator.onLine };
-      const bat = snap.battery;
-
-      applyTheme(document, s);
-      const t = s.theme || "dark";
-      document.getElementById("vTheme").textContent = THEME_NAMES[t] || t;
-      document.querySelectorAll("[data-theme]").forEach((b) => b.classList.toggle("active", b.dataset.theme === t));
-
-      document.getElementById("vWp").textContent = s.wallpaper ? "Wybrano" : "Domyślna";
-      renderWallpapers(s.wallpaper);
-
-      const br = s.brightness ?? 100;
-      document.getElementById("vBright").textContent = `${br}%`;
-      document.getElementById("lBright").textContent = `${br}%`;
-      document.getElementById("rBright").value = br;
-
-      const op = s.barGlassOpacity ?? 65;
-      const bl = s.barGlassBlur ?? 24;
-      const sa = s.barGlassSaturate ?? 155;
-      const sp = s.barGlassSpecular ?? 28;
-      document.getElementById("lOp").textContent = `${op}%`; document.getElementById("rOp").value = op;
-      document.getElementById("lBlur").textContent = `${bl}px`; document.getElementById("rBlur").value = bl;
-      document.getElementById("lSat").textContent = `${sa}%`; document.getElementById("rSat").value = sa;
-      document.getElementById("lSpec").textContent = `${sp}%`; document.getElementById("rSpec").value = sp;
-
-      const secMap = { none: "Brak", pattern: "Wzór", pin: "PIN" };
-      const secTxt = secMap[s.securityType] || "Brak";
-      document.getElementById("vSec").textContent = secTxt;
-      document.getElementById("secStatus").textContent = secTxt;
-      document.getElementById("disableSecBtn").classList.toggle("hidden", s.securityType === "none");
-
-      const is24 = s.hour24 !== false;
-      document.getElementById("v24h").textContent = is24 ? "24h" : "12h";
-
-      const onlineTxt = net.online ? "Online" : "Offline";
-      document.getElementById("vNet").textContent = onlineTxt;
-      document.getElementById("sysNet").textContent = onlineTxt;
-      document.getElementById("sysBat").textContent = bat?.supported && typeof bat.level === "number" ? `${bat.level}%` : "Brak danych";
-      document.getElementById("sysPlat").textContent = navigator.platform || "—";
-
-      setSw(document.getElementById("swFocus"), s.focusMode);
-      setSw(document.getElementById("swAnim"), s.animations !== false);
-      setSw(document.getElementById("sw24h"), is24);
-      setSw(document.getElementById("swLockStart"), s.lockOnStart !== false);
-    }
-
-    // Modal & Security
-    const modalBg = document.getElementById("modalBg");
     function closeModal() {
-      modalBg.classList.add("hidden");
-      document.getElementById("mBody").innerHTML = "";
-      document.getElementById("mBtns").innerHTML = "";
+      modalCard.style.transform = "";
+      modalCard.style.opacity = "";
+      modalBackdrop.classList.add("hidden");
+      modalBody.innerHTML = "";
+      modalActions.innerHTML = "";
+      modalSub.classList.remove("error");
     }
 
-    function openPinPad(title, sub, onDone) {
-      let buf = "";
-      document.getElementById("mTitle").textContent = title;
-      document.getElementById("mSub").textContent = sub;
-      const body = document.getElementById("mBody");
-      body.innerHTML = `<div class="pin-dots">${[0,1,2,3].map(() => `<div class="pin-dot"></div>`).join("")}</div><div class="pin-pad"></div>`;
-      const dots = body.querySelectorAll(".pin-dot");
-      const pad = body.querySelector(".pin-pad");
+    function resetSettingsView(targetTab = "main") {
+      closeModal();
+      const searchEl = document.getElementById("searchInput");
+      if (searchEl) {
+        searchEl.value = "";
+        document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.remove("hidden"));
+      }
+      Object.values(pages).forEach((panel) => {
+        if (!panel) return;
+        panel.classList.add("hidden");
+        panel.classList.remove("sliding");
+        panel.style.transform = "";
+        panel.style.opacity = "";
+        panel.dataset.parentPage = "";
+        panel.querySelectorAll(".scroll-area").forEach((area) => { area.scrollTop = 0; });
+      });
+      const mainScroll = document.getElementById("mainScroll");
+      if (mainScroll) mainScroll.scrollTop = 0;
+
+      if (targetTab && pages[targetTab]) {
+        currentPage = targetTab;
+        mainView.classList.add("hidden");
+        pages[targetTab].classList.remove("hidden");
+      } else {
+        currentPage = null;
+        mainView.classList.remove("hidden");
+      }
+    }
+
+    function attachDownDrag(el, shouldIgnore, onDismiss) {
+      let startY = 0, deltaY = 0, dragging = false;
+      el.addEventListener("pointerdown", (e) => {
+        if (shouldIgnore(e)) return;
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        dragging = true; startY = e.clientY; deltaY = 0;
+        el.classList?.add("sliding");
+        el.style.transition = "none";
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        deltaY = Math.max(0, e.clientY - startY);
+        el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+        el.style.opacity = String(Math.max(0.25, 1 - deltaY / 230));
+      });
+      const finish = () => {
+        if (!dragging) return;
+        dragging = false;
+        el.classList?.remove("sliding");
+        el.style.transition = "";
+        const dismissed = deltaY > 75;
+        el.style.transform = "";
+        el.style.opacity = "";
+        deltaY = 0;
+        if (dismissed) onDismiss();
+      };
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
+    }
+
+    attachDownDrag(modalCard, (e) => Boolean(e.target.closest("button, .pattern-box, .pin-keypad")), closeModal);
+
+    class PatternPad {
+      constructor(container, { onComplete } = {}) {
+        this.container = container;
+        this.onComplete = onComplete;
+        this.nodes = [];
+        this.selected = [];
+        this.dragging = false;
+        this.pointerPos = null;
+        this.build();
+      }
+
+      build() {
+        this.container.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "pattern-box";
+        this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        this.svg.setAttribute("class", "pattern-svg");
+        this.svg.setAttribute("viewBox", "0 0 234 234");
+        const grid = document.createElement("div");
+        grid.className = "pattern-grid";
+        for (let i = 0; i < 9; i++) {
+          const node = document.createElement("div");
+          node.className = "pattern-node";
+          node.innerHTML = `<div class="pattern-dot"></div>`;
+          grid.appendChild(node);
+          this.nodes.push(node);
+        }
+        box.append(this.svg, grid);
+        this.container.appendChild(box);
+        this.box = box;
+
+        box.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          box.setPointerCapture(e.pointerId);
+          this.clearState();
+          this.dragging = true;
+          this.handlePointer(e);
+        });
+        box.addEventListener("pointermove", (e) => { if (this.dragging) this.handlePointer(e); });
+        const finish = () => {
+          if (!this.dragging) return;
+          this.dragging = false;
+          this.pointerPos = null;
+          this.drawLines();
+          if (this.selected.length > 0 && this.onComplete) this.onComplete(this.selected.join("-"), this.selected.length);
+        };
+        box.addEventListener("pointerup", finish);
+        box.addEventListener("pointercancel", finish);
+      }
+
+      getNodeCenter(idx) { return { x: 39 + (idx % 3) * 78, y: 39 + Math.floor(idx / 3) * 78 }; }
+
+      getIntermediateNode(a, b) {
+        const r1 = Math.floor(a / 3), c1 = a % 3, r2 = Math.floor(b / 3), c2 = b % 3;
+        if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) {
+          const mid = ((r1 + r2) / 2) * 3 + (c1 + c2) / 2;
+          if (mid !== a && mid !== b) return mid;
+        }
+        return null;
+      }
+
+      activateNode(idx) {
+        if (this.selected.includes(idx)) return;
+        if (this.selected.length > 0) {
+          const mid = this.getIntermediateNode(this.selected[this.selected.length - 1], idx);
+          if (mid !== null && !this.selected.includes(mid)) { this.selected.push(mid); this.nodes[mid].classList.add("active"); }
+        }
+        this.selected.push(idx);
+        this.nodes[idx].classList.add("active");
+      }
+
+      handlePointer(e) {
+        const rect = this.box.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 234;
+        const y = ((e.clientY - rect.top) / rect.height) * 234;
+        this.pointerPos = { x, y };
+        for (let i = 0; i < 9; i++) {
+          const c = this.getNodeCenter(i);
+          if (Math.hypot(x - c.x, y - c.y) <= 25) this.activateNode(i);
+        }
+        this.drawLines();
+      }
+
+      drawLines(isError = false) {
+        this.svg.innerHTML = "";
+        if (!this.selected.length) return;
+        const strokeColor = isError ? "#ff453a" : "var(--blue, #0a84ff)";
+        const pts = this.selected.map((i) => this.getNodeCenter(i));
+        if (this.dragging && this.pointerPos) pts.push(this.pointerPos);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", String(pts[i].x)); line.setAttribute("y1", String(pts[i].y));
+          line.setAttribute("x2", String(pts[i + 1].x)); line.setAttribute("y2", String(pts[i + 1].y));
+          line.setAttribute("stroke", strokeColor); line.setAttribute("stroke-width", "4.5"); line.setAttribute("stroke-linecap", "round");
+          this.svg.appendChild(line);
+        }
+      }
+
+      showError() {
+        this.nodes.forEach((n) => { if (n.classList.contains("active")) n.classList.add("error"); });
+        this.drawLines(true);
+        setTimeout(() => this.clearState(), 500);
+      }
+
+      clearState() {
+        this.selected = []; this.pointerPos = null; this.svg.innerHTML = "";
+        this.nodes.forEach((n) => n.classList.remove("active", "error"));
+      }
+    }
+
+    function renderModalPinPad(container, onFourDigits) {
+      let buffer = "";
+      const dotsWrap = document.createElement("div"); dotsWrap.className = "pin-dots";
+      const dots = Array.from({ length: 4 }, () => { const d = document.createElement("div"); d.className = "pin-dot"; dotsWrap.appendChild(d); return d; });
+      const keypad = document.createElement("div"); keypad.className = "pin-keypad";
+      const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < buffer.length));
       ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach((k) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = k === "" ? "pin-key empty" : "pin-key";
-        b.textContent = k;
-        b.addEventListener("click", () => {
-          if (k === "⌫") buf = buf.slice(0, -1);
-          else if (buf.length < 4) buf += k;
-          dots.forEach((d, i) => d.classList.toggle("on", i < buf.length));
-          if (buf.length === 4) {
-            const ok = onDone(buf);
-            if (!ok) setTimeout(() => { buf = ""; dots.forEach((d) => d.classList.remove("on")); }, 220);
+        const btn = document.createElement("button"); btn.type = "button";
+        btn.className = k === "" ? "pin-key empty" : "pin-key"; btn.textContent = k;
+        btn.addEventListener("click", () => {
+          if (k === "⌫") { buffer = buffer.slice(0, -1); updateDots(); return; }
+          if (buffer.length >= 4) return;
+          buffer += k; updateDots();
+          if (buffer.length === 4 && !onFourDigits(buffer)) {
+            setTimeout(() => { buffer = ""; updateDots(); }, 240);
           }
         });
-        pad.appendChild(b);
+        keypad.appendChild(btn);
       });
-      document.getElementById("mBtns").innerHTML = `<button type="button" class="m-btn" id="mCancel">Anuluj</button>`;
-      document.getElementById("mCancel").onclick = closeModal;
-      modalBg.classList.remove("hidden");
+      container.append(dotsWrap, keypad);
     }
 
-    function openPatternPad(title, sub, onDone) {
-      let seq = [], down = false;
-      document.getElementById("mTitle").textContent = title;
-      document.getElementById("mSub").textContent = sub;
-      const body = document.getElementById("mBody");
-      body.innerHTML = `<div class="pattern-grid">${Array.from({ length: 9 }, (_, i) => `<div class="p-cell" data-i="${i}"><div class="p-dot"></div></div>`).join("")}</div>`;
-      const grid = body.querySelector(".pattern-grid");
-      const cells = grid.querySelectorAll(".p-cell");
-      const pick = (el) => {
-        if (!el) return;
-        const i = Number(el.dataset.i);
-        if (!seq.includes(i)) { seq.push(i); el.classList.add("on"); }
-      };
-      grid.addEventListener("pointerdown", (e) => { down = true; seq = []; cells.forEach((c) => c.classList.remove("on")); pick(e.target.closest(".p-cell")); });
-      grid.addEventListener("pointermove", (e) => { if (down) pick(document.elementFromPoint(e.clientX, e.clientY)?.closest(".p-cell")); });
-      const end = () => { if (!down) return; down = false; if (seq.length) onDone(seq.join("-"), seq.length); };
-      window.addEventListener("pointerup", end, { once: true });
-      document.getElementById("mBtns").innerHTML = `<button type="button" class="m-btn" id="mCancel">Anuluj</button>`;
-      document.getElementById("mCancel").onclick = closeModal;
-      modalBg.classList.remove("hidden");
-    }
+    function promptVerifyCurrentSecurity(reasonText, onVerified) {
+      const s = latestSnapshot?.settings;
+      if (!s || s.securityType === "none" || !s.securitySecret) return onVerified();
+      modalIcon.classList.remove("hidden");
+      modalTitle.textContent = s.securityType === "pattern" ? "Potwierdź wzór" : "Potwierdź PIN";
+      modalSub.textContent = reasonText; modalSub.classList.remove("error"); modalBody.innerHTML = "";
+      modalActions.className = "modal-actions single";
+      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelVerify">Anuluj</button>`;
+      modalBackdrop.classList.remove("hidden");
+      document.getElementById("mCancelVerify").addEventListener("click", closeModal);
 
-    function verifyCurrent(onOk) {
-      const s = snap.settings || {};
-      if (s.securityType === "none" || !s.securitySecret) return onOk();
-      if (s.securityType === "pin") {
-        openPinPad("Potwierdź PIN", "Wpisz obecny kod", (v) => v === s.securitySecret ? (closeModal(), onOk(), true) : (document.getElementById("mSub").textContent = "Błędny PIN", false));
+      if (s.securityType === "pattern") {
+        const pad = new PatternPad(modalBody, {
+          onComplete: (seq) => seq === s.securitySecret ? (closeModal(), onVerified()) : (modalSub.textContent = "Nieprawidłowy wzór. Spróbuj ponownie.", modalSub.classList.add("error"), pad.showError())
+        });
       } else {
-        openPatternPad("Potwierdź wzór", "Narysuj obecny wzór", (seq) => seq === s.securitySecret ? (closeModal(), onOk()) : (document.getElementById("mSub").textContent = "Błędny wzór", seq = [], cellsReset()));
+        renderModalPinPad(modalBody, (entered) => entered === s.securitySecret ? (closeModal(), onVerified(), true) : (modalSub.textContent = "Nieprawidłowy PIN. Spróbuj ponownie.", modalSub.classList.add("error"), false));
       }
-      function cellsReset() { document.querySelectorAll(".p-cell").forEach((c) => c.classList.remove("on")); }
     }
 
-    document.getElementById("setPinBtn").addEventListener("click", () => verifyCurrent(() => {
-      let first = null;
-      const step = () => openPinPad(first ? "Potwierdź PIN" : "Nowy PIN", first ? "Wpisz ponownie" : "Wprowadź 4 cyfry", (d) => {
-        if (!first) { first = d; setTimeout(step, 140); return true; }
-        if (d === first) { patch({ securityType: "pin", securitySecret: d }); closeModal(); return true; }
-        first = null; document.getElementById("mSub").textContent = "Kody nie są zgodne"; return false;
+    function openPatternSetupFlow() {
+      let firstPattern = null;
+      modalIcon.classList.add("hidden"); modalTitle.textContent = "Ustaw wzór odblokowania";
+      modalSub.textContent = "Połącz co najmniej 4 punkty jednym przeciągnięciem"; modalSub.classList.remove("error");
+      modalBody.innerHTML = ""; modalActions.className = "modal-actions single";
+      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelSetup">Anuluj</button>`;
+      modalBackdrop.classList.remove("hidden");
+      document.getElementById("mCancelSetup").addEventListener("click", closeModal);
+
+      const pad = new PatternPad(modalBody, {
+        onComplete: (seq, count) => {
+          if (count < 4) { modalSub.textContent = "Połącz minimum 4 punkty"; modalSub.classList.add("error"); pad.showError(); return; }
+          if (!firstPattern) {
+            firstPattern = seq; modalTitle.textContent = "Potwierdź wzór"; modalSub.textContent = "Narysuj ten sam wzór ponownie"; modalSub.classList.remove("error");
+            setTimeout(() => pad.clearState(), 180);
+          } else if (seq === firstPattern) {
+            sendSettingPatch({ securityType: "pattern", securitySecret: seq }); closeModal();
+          } else {
+            firstPattern = null; modalTitle.textContent = "Ustaw wzór odblokowania"; modalSub.textContent = "Wzory nie są zgodne. Narysuj od nowa."; modalSub.classList.add("error"); pad.showError();
+          }
+        }
       });
-      step();
-    }));
+    }
 
-    document.getElementById("setPatternBtn").addEventListener("click", () => verifyCurrent(() => {
-      let first = null;
-      const step = () => openPatternPad(first ? "Potwierdź wzór" : "Nowy wzór", first ? "Narysuj ponownie" : "Połącz min. 4 punkty", (seq, cnt) => {
-        if (cnt < 4) { document.getElementById("mSub").textContent = "Minimum 4 punkty"; return; }
-        if (!first) { first = seq; setTimeout(step, 140); return; }
-        if (seq === first) { patch({ securityType: "pattern", securitySecret: seq }); closeModal(); }
-        else { first = null; document.getElementById("mSub").textContent = "Wzory nie są zgodne"; }
+    function openPinSetupFlow() {
+      let firstPin = null;
+      const renderStep = () => {
+        modalIcon.classList.add("hidden");
+        modalTitle.textContent = firstPin ? "Potwierdź PIN" : "Ustaw 4-cyfrowy PIN";
+        modalSub.textContent = firstPin ? "Wpisz ten sam kod ponownie" : "Wprowadź nowy kod odblokowania";
+        modalSub.classList.remove("error"); modalBody.innerHTML = "";
+        modalActions.className = "modal-actions single";
+        modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelPin">Anuluj</button>`;
+        modalBackdrop.classList.remove("hidden");
+        document.getElementById("mCancelPin").addEventListener("click", closeModal);
+        renderModalPinPad(modalBody, (digits) => {
+          if (!firstPin) { firstPin = digits; setTimeout(renderStep, 150); return true; }
+          if (digits === firstPin) { sendSettingPatch({ securityType: "pin", securitySecret: digits }); closeModal(); return true; }
+          firstPin = null;
+          setTimeout(() => { renderStep(); modalSub.textContent = "Kody PIN nie były zgodne. Spróbuj ponownie."; modalSub.classList.add("error"); }, 220);
+          return false;
+        });
+      };
+      renderStep();
+    }
+
+    function openFactoryResetConfirm() {
+      modalIcon.classList.remove("hidden"); modalTitle.textContent = "Przywrócić ustawienia fabryczne?";
+      modalSub.textContent = "Czy na pewno chcesz zresetować wszystkie ustawienia oraz hasło systemu?";
+      modalSub.classList.remove("error"); modalBody.innerHTML = "";
+      modalActions.className = "modal-actions";
+      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mResetNo">Nie</button><button type="button" class="btn-danger" id="mResetYes">Tak</button>`;
+      modalBackdrop.classList.remove("hidden");
+      document.getElementById("mResetNo").addEventListener("click", closeModal);
+      document.getElementById("mResetYes").addEventListener("click", () => {
+        closeModal();
+        promptVerifyCurrentSecurity("Podaj obecne zabezpieczenie, aby przywrócić ustawienia fabryczne", () => {
+          window.parent.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*");
+        });
       });
-      step();
-    }));
+    }
 
-    document.getElementById("disableSecBtn").addEventListener("click", () => verifyCurrent(() => patch({ securityType: "none", securitySecret: "" })));
+    function bindPillSlider(sliderEl, fillEl, onValueChange) {
+      const min = Number(sliderEl.dataset.min), max = Number(sliderEl.dataset.max);
+      let dragging = false;
+      const updateFromEvent = (e) => {
+        const rect = sliderEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        fillEl.style.width = `${ratio * 100}%`;
+        onValueChange(Math.round(min + ratio * (max - min)));
+      };
+      sliderEl.addEventListener("pointerdown", (e) => { e.preventDefault(); sliderEl.setPointerCapture(e.pointerId); dragging = true; updateFromEvent(e); });
+      sliderEl.addEventListener("pointermove", (e) => { if (dragging) updateFromEvent(e); });
+      const stop = () => { dragging = false; };
+      sliderEl.addEventListener("pointerup", stop); sliderEl.addEventListener("pointercancel", stop);
+    }
 
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      document.getElementById("mTitle").textContent = "Przywrócić ustawienia?";
-      document.getElementById("mSub").textContent = "Zresetuje to ustawienia i blokadę systemu.";
-      document.getElementById("mBody").innerHTML = "";
-      document.getElementById("mBtns").innerHTML = `<button type="button" class="m-btn" id="noR">Nie</button><button type="button" class="m-btn danger" id="yesR">Tak</button>`;
-      document.getElementById("noR").onclick = closeModal;
-      document.getElementById("yesR").onclick = () => { closeModal(); verifyCurrent(() => window.parent?.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*")); };
-      modalBg.classList.remove("hidden");
+    function setSliderVisual(val, min, max, fillEl, labelEl, suffix) {
+      fillEl.style.width = `${Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))}%`;
+      if (labelEl) labelEl.textContent = `${val}${suffix}`;
+    }
+
+    function normalizeWpPath(p) { return typeof p === "string" ? p.replace(/^(\.\.\/)+/, "") : ""; }
+
+    function renderWallpaperPicker(currentPath) {
+      const grid = document.getElementById("wallpaperGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const normCurrent = normalizeWpPath(currentPath);
+      WALLPAPERS.forEach((wpPath) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "wallpaper-item" + (normCurrent && normCurrent === normalizeWpPath(wpPath) ? " selected" : "");
+        card.innerHTML = `<img class="wallpaper-thumb" src="${wpPath}" alt="" loading="lazy" /><span class="wallpaper-missing">${ERROR_TEXT}</span>`;
+        card.querySelector("img").addEventListener("error", () => card.classList.add("broken"));
+        card.addEventListener("click", () => sendSettingPatch({ wallpaper: wpPath }));
+        grid.appendChild(card);
+      });
+    }
+
+    function openSubpage(name, fallbackParent = null) {
+      if (!pages[name]) return;
+      currentPage = name;
+      pages[name].dataset.parentPage = fallbackParent || "";
+      pages[name].classList.remove("sliding"); pages[name].style.transform = ""; pages[name].style.opacity = "";
+      mainView.classList.add("hidden");
+      Object.values(pages).forEach((el) => el.classList.add("hidden"));
+      pages[name].classList.remove("hidden");
+    }
+
+    function goBackInApp(forceTarget = null) {
+      if (!modalBackdrop.classList.contains("hidden")) { closeModal(); return; }
+      if (!currentPage) return;
+      const activePanel = pages[currentPage];
+      const target = forceTarget || activePanel?.dataset.parentPage || "";
+      activePanel?.classList.remove("sliding");
+      if (activePanel) { activePanel.style.transform = ""; activePanel.style.opacity = ""; }
+      Object.values(pages).forEach((el) => el.classList.add("hidden"));
+      if (target && pages[target]) { currentPage = target; pages[target].classList.remove("hidden"); }
+      else { currentPage = null; mainView.classList.remove("hidden"); }
+    }
+
+    Object.values(pages).forEach((panel) => {
+      const header = panel?.querySelector(".sub-header");
+      if (header) attachDownDrag(panel, (e) => Boolean(e.target.closest(".back-btn")), goBackInApp);
     });
 
-    // Events
-    document.querySelectorAll("[data-theme]").forEach((b) => b.addEventListener("click", () => patch({ theme: b.dataset.theme, accent: b.dataset.accent })));
-    document.getElementById("rOp").addEventListener("input", (e) => patch({ barGlassOpacity: Number(e.target.value) }));
-    document.getElementById("rBlur").addEventListener("input", (e) => patch({ barGlassBlur: Number(e.target.value), glassBlur: Number(e.target.value) }));
-    document.getElementById("rSat").addEventListener("input", (e) => patch({ barGlassSaturate: Number(e.target.value) }));
-    document.getElementById("rSpec").addEventListener("input", (e) => patch({ barGlassSpecular: Number(e.target.value) }));
-    document.getElementById("rBright").addEventListener("input", (e) => patch({ brightness: Number(e.target.value) }));
-    document.getElementById("clearWpBtn").addEventListener("click", () => patch({ wallpaper: null }));
-    document.getElementById("swFocus").addEventListener("click", () => patch({ focusMode: !snap.settings?.focusMode }));
-    document.getElementById("swAnim").addEventListener("click", () => patch({ animations: !(snap.settings?.animations !== false) }));
-    document.getElementById("sw24h").addEventListener("click", () => patch({ hour24: !(snap.settings?.hour24 !== false) }));
-    document.getElementById("swLockStart").addEventListener("click", () => patch({ lockOnStart: !(snap.settings?.lockOnStart !== false) }));
+    function applyThemeVarsToTarget(doc, settings) {
+      if (!doc?.documentElement) return;
+      const activeTheme = settings.theme || "dark";
+      const root = doc.documentElement;
+      root.setAttribute("data-theme", activeTheme);
+      if (doc.body) doc.body.setAttribute("data-theme", activeTheme);
+      root.style.setProperty("--bar-opacity", String((settings.barGlassOpacity ?? 62) / 100));
+      root.style.setProperty("--bar-blur", `${settings.barGlassBlur ?? 24}px`);
+      root.style.setProperty("--bar-saturate", `${settings.barGlassSaturate ?? 155}%`);
+      root.style.setProperty("--bar-specular", String((settings.barGlassSpecular ?? 28) / 100));
+      if (settings.accent) root.style.setProperty("--accent", settings.accent);
+      if (activeTheme === "light") {
+        root.style.setProperty("--lg-bg", "#eef1f6"); root.style.setProperty("--lg-card-rgb", "255, 255, 255");
+        root.style.setProperty("--lg-text", "#111318"); root.style.setProperty("--lg-muted", "rgba(17, 19, 24, 0.62)");
+      } else {
+        root.style.setProperty("--lg-bg", "#050608"); root.style.setProperty("--lg-card-rgb", "24, 26, 33");
+        root.style.setProperty("--lg-text", "#f5f7fa"); root.style.setProperty("--lg-muted", "rgba(245, 247, 250, 0.64)");
+      }
+    }
 
-    document.getElementById("searchBox").addEventListener("input", (e) => {
+    function sendSettingPatch(patch) {
+      let nextSettings = { ...(latestSnapshot?.settings || {}), ...patch };
+      const bridge = window.LiquidThemeBridge || window.parent?.LiquidThemeBridge || window.top?.LiquidThemeBridge;
+      if (bridge?.applySettings) {
+        const bridged = bridge.applySettings(nextSettings, { broadcast: true });
+        if (bridged && typeof bridged === "object") nextSettings = { ...nextSettings, ...bridged };
+      } else {
+        try { localStorage.setItem("glassos_settings_v1", JSON.stringify(nextSettings)); } catch {}
+      }
+      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
+      applyThemeVarsToTarget(document, nextSettings);
+      try { if (window.parent && window.parent !== window && window.parent.document) applyThemeVarsToTarget(window.parent.document, nextSettings); } catch {}
+      renderSnapshot(latestSnapshot);
+      const outMsg = { source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch, settings: nextSettings };
+      try { window.parent?.postMessage(outMsg, "*"); } catch {}
+      try { if (window.top && window.top !== window.parent) window.top.postMessage(outMsg, "*"); } catch {}
+    }
+
+    function setSwitchState(btn, isOn) {
+      btn.classList.toggle("on", Boolean(isOn));
+      btn.setAttribute("aria-checked", String(Boolean(isOn)));
+    }
+
+    function renderSnapshot(snap) {
+      if (!snap) return;
+      latestSnapshot = snap;
+      const settings = snap.settings || {};
+      const battery = snap.battery || {};
+      const network = snap.network || { online: Boolean(navigator.onLine) };
+      const activeTheme = settings.theme || "dark";
+
+      applyThemeVarsToTarget(document, settings);
+      document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
+      document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.classList.toggle("active", btn.dataset.themeChoice === activeTheme));
+
+      document.getElementById("valWifi").textContent = network.online ? "Połączono" : "Brak sieci";
+      document.getElementById("valBluetooth").textContent = settings.virtualBluetooth ? "Wł." : "Wył.";
+      document.getElementById("valNetwork").textContent = network.online ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online") : "Offline";
+
+      const valBatEl = document.getElementById("valBattery");
+      const remainEl = document.getElementById("batteryRemainDisplay");
+      const levelMetaEl = document.getElementById("batteryLevelMeta");
+      const chargingEl = document.getElementById("batDetailCharging");
+      const apiNoteEl = document.getElementById("batApiNote");
+      const hasRealBattery = Boolean(battery && battery.supported && typeof battery.level === "number");
+
+      if (hasRealBattery) {
+        valBatEl.textContent = `${battery.level}%`; valBatEl.classList.remove("data-error");
+        const remSec = battery.charging ? battery.chargingTime : battery.dischargingTime;
+        if (typeof remSec === "number" && Number.isFinite(remSec) && remSec > 0) {
+          remainEl.textContent = `${battery.charging ? "Ładowanie · " : "Pozostało "}${formatDurationPl(remSec * 1000)}`;
+          remainEl.classList.remove("data-error");
+        } else { remainEl.textContent = ERROR_TEXT; remainEl.classList.add("data-error"); }
+        levelMetaEl.innerHTML = `Poziom naładowania: <strong>${battery.level}%</strong>`;
+        if (typeof battery.charging === "boolean") {
+          chargingEl.textContent = battery.charging ? "Tak (ładowanie)" : "Nie"; chargingEl.classList.remove("data-error");
+        } else { chargingEl.textContent = ERROR_TEXT; chargingEl.classList.add("data-error"); }
+        apiNoteEl.textContent = "Odczyt z Battery Status API. Przeglądarka nie podaje danych dla aplikacji.";
+      } else {
+        [valBatEl, remainEl, chargingEl].forEach((el) => { el.textContent = ERROR_TEXT; el.classList.add("data-error"); });
+        levelMetaEl.innerHTML = `Poziom naładowania: <span class="data-error">${ERROR_TEXT}</span>`;
+        apiNoteEl.innerHTML = `<span class="data-error">${ERROR_TEXT}</span> — Battery Status API niedostępne w przeglądarce.`;
+      }
+
+      renderRunningAppsBatteryList(snap.runningApps || []);
+      updateRealActiveDisplay();
+
+      const brightnessVal = Number(settings.brightness ?? 100);
+      document.getElementById("valBrightness").textContent = `${brightnessVal}%`;
+      setSliderVisual(brightnessVal, 25, 100, document.getElementById("fillBrightness"), document.getElementById("brightnessLabel"), "%");
+      setSliderVisual(Number(settings.barGlassOpacity ?? 62), 15, 92, document.getElementById("fillBarOpacity"), document.getElementById("barOpacityLabel"), "%");
+      setSliderVisual(Number(settings.barGlassBlur ?? 24), 0, 48, document.getElementById("fillBarBlur"), document.getElementById("barBlurLabel"), "px");
+      setSliderVisual(Number(settings.barGlassSaturate ?? 155), 100, 220, document.getElementById("fillBarSaturate"), document.getElementById("barSaturateLabel"), "%");
+      setSliderVisual(Number(settings.barGlassSpecular ?? 28), 0, 100, document.getElementById("fillBarSpecular"), document.getElementById("barSpecularLabel"), "%");
+
+      const activeWp = WALLPAPERS.find((w) => normalizeWpPath(w) === normalizeWpPath(settings.wallpaper));
+      document.getElementById("valWallpaper").textContent = activeWp ? "Wybrano" : "Domyślna";
+      renderWallpaperPicker(settings.wallpaper);
+
+      const secMap = { none: "Brak", pattern: "Wzór", pin: "PIN" };
+      const secText = secMap[settings.securityType] || "Brak";
+      document.getElementById("valSecurity").textContent = secText;
+      document.getElementById("secCurrentType").textContent = secText;
+      document.getElementById("btnDisableSecurity").classList.toggle("hidden", settings.securityType === "none");
+
+      const is24 = settings.hour24 !== false;
+      document.getElementById("valFormat24").textContent = is24 ? "24h" : "12h";
+      document.getElementById("wifiBrowserStatus").textContent = network.online ? "Przeglądarka zgłasza dostęp do sieci (online)" : "Przeglądarka zgłasza brak połączenia (offline)";
+      document.getElementById("netOnlineText").textContent = network.online ? "Online" : "Offline";
+      document.getElementById("netTypeText").textContent = network.effectiveType || "Brak danych API";
+      document.getElementById("netDownlinkText").textContent = typeof network.downlink === "number" ? `${network.downlink} Mb/s` : "Brak danych API";
+
+      setSwitchState(document.getElementById("swFocus"), Boolean(settings.focusMode));
+      setSwitchState(document.getElementById("swVirtualWifi"), settings.virtualWifi !== false);
+      setSwitchState(document.getElementById("swVirtualBt"), Boolean(settings.virtualBluetooth));
+      setSwitchState(document.getElementById("swAnimations"), settings.animations !== false);
+      setSwitchState(document.getElementById("swHour24"), is24);
+      setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart !== false);
+      renderAboutSection(snap);
+    }
+
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => sendSettingPatch({ theme: btn.dataset.themeChoice, accent: btn.dataset.accentChoice || "#0a84ff" }));
+    });
+    document.querySelectorAll("[data-open]").forEach((btn) => {
+      btn.addEventListener("click", () => openSubpage(btn.dataset.open, btn.dataset.open === "params" && currentPage === "about" ? "about" : null));
+    });
+    document.querySelectorAll("[data-back]").forEach((btn) => btn.addEventListener("click", () => goBackInApp()));
+    document.querySelectorAll("[data-back-to]").forEach((btn) => btn.addEventListener("click", () => goBackInApp(btn.dataset.backTo)));
+
+    [
+      ["sliderBrightness", "fillBrightness", "brightnessLabel", "%", (v) => ({ brightness: v })],
+      ["sliderBarOpacity", "fillBarOpacity", "barOpacityLabel", "%", (v) => ({ barGlassOpacity: v })],
+      ["sliderBarBlur", "fillBarBlur", "barBlurLabel", "px", (v) => ({ barGlassBlur: v, glassBlur: v })],
+      ["sliderBarSaturate", "fillBarSaturate", "barSaturateLabel", "%", (v) => ({ barGlassSaturate: v })],
+      ["sliderBarSpecular", "fillBarSpecular", "barSpecularLabel", "%", (v) => ({ barGlassSpecular: v })]
+    ].forEach(([sId, fId, lId, suf, mkPatch]) => {
+      bindPillSlider(document.getElementById(sId), document.getElementById(fId), (val) => {
+        document.getElementById(lId).textContent = `${val}${suf}`;
+        sendSettingPatch(mkPatch(val));
+      });
+    });
+
+    const PRESETS = {
+      clear: { theme: "glass", accent: "#5ac8fa", barGlassOpacity: 32, barGlassBlur: 22, glassBlur: 22, barGlassSaturate: 170, barGlassSpecular: 42 },
+      frosted: { barGlassOpacity: 48, barGlassBlur: 38, glassBlur: 38, barGlassSaturate: 195, barGlassSpecular: 36 },
+      matte: { theme: "dark", accent: "#0a84ff", barGlassOpacity: 78, barGlassBlur: 18, glassBlur: 18, barGlassSaturate: 130, barGlassSpecular: 16 }
+    };
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => { if (PRESETS[btn.dataset.preset]) sendSettingPatch(PRESETS[btn.dataset.preset]); });
+    });
+
+    document.getElementById("btnClearWallpaper").addEventListener("click", () => sendSettingPatch({ wallpaper: null }));
+    document.getElementById("btnSetPattern").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie przed zmianą", openPatternSetupFlow));
+    document.getElementById("btnSetPin").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie przed zmianą", openPinSetupFlow));
+    document.getElementById("btnDisableSecurity").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź, aby wyłączyć blokadę ekranu", () => sendSettingPatch({ securityType: "none", securitySecret: "" })));
+    document.getElementById("btnResetSettings").addEventListener("click", openFactoryResetConfirm);
+
+    [
+      ["swFocus", "focusMode", false],
+      ["swVirtualWifi", "virtualWifi", true],
+      ["swVirtualBt", "virtualBluetooth", false],
+      ["swAnimations", "animations", true],
+      ["swHour24", "hour24", true],
+      ["swLockOnStart", "lockOnStart", true]
+    ].forEach(([id, key, defTrue]) => {
+      document.getElementById(id).addEventListener("click", () => {
+        const cur = defTrue ? latestSnapshot?.settings?.[key] !== false : Boolean(latestSnapshot?.settings?.[key]);
+        sendSettingPatch({ [key]: !cur });
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
       const q = e.target.value.trim().toLowerCase();
       document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.toggle("hidden", Boolean(q) && !r.textContent.toLowerCase().includes(q)));
     });
 
-    setInterval(() => {
-      if (!document.hidden && segStart === null) segStart = performance.now();
-      if (document.hidden && segStart !== null) { activeMs += performance.now() - segStart; segStart = null; }
-      const total = Math.floor((activeMs + (segStart ? performance.now() - segStart : 0)) / 1000);
-      const el = document.getElementById("sysActive");
-      if (el) el.textContent = total >= 60 ? `${Math.floor(total / 60)} min ${total % 60} sek` : `${total} sek`;
-    }, 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) resetSettingsView("main"); });
 
-    window.addEventListener("message", (e) => {
-      const d = e.data;
+    window.addEventListener("message", (event) => {
+      const d = event.data;
       if (!d || d.source !== "GLASS_OS") return;
-      if (d.type === "INIT_STATE") { goBack(); snap = d.payload || snap; render(); }
-      else if (d.type === "SETTINGS_UPDATED") { snap = { ...snap, ...(d.payload || {}) }; render(); }
-      else if (d.type === "BATTERY_UPDATED") { snap = { ...snap, battery: d.payload }; render(); }
-      else if (d.type === "NETWORK_UPDATED") { snap = { ...snap, network: d.payload }; render(); }
-      else if (d.type === "RESET_VIEW") { if (d.tab === "wallpaper") openPage("wallpaper"); else goBack(); }
-      else if (d.type === "BACK_GESTURE") { goBack(); }
+      if (d.type === "RESET_VIEW") resetSettingsView(d.tab === "wallpaper" ? "wallpaper" : "main");
+      else if (d.type === "INIT_STATE") { resetSettingsView("main"); renderSnapshot(d.payload); }
+      else if (d.type === "SETTINGS_UPDATED" || d.type === "PROCESSES_CHANGED") renderSnapshot(d.payload);
+      else if (d.type === "BATTERY_UPDATED" && latestSnapshot) renderSnapshot({ ...latestSnapshot, battery: d.payload });
+      else if (d.type === "NETWORK_UPDATED" && latestSnapshot) renderSnapshot({ ...latestSnapshot, network: d.payload });
+      else if (d.type === "BACK_GESTURE") goBackInApp();
     });
 
-    const initBridge = window.LiquidThemeBridge?.getSettings?.() || window.parent?.LiquidThemeBridge?.getSettings?.();
-    if (initBridge) snap.settings = { ...snap.settings, ...initBridge };
-    render();
-    try { window.parent?.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*"); } catch {}
+    const initialBridgeSettings = window.LiquidThemeBridge?.getSettings?.() || window.parent?.LiquidThemeBridge?.getSettings?.() || null;
+    resetSettingsView("main");
+    renderWallpaperPicker(initialBridgeSettings?.wallpaper || null);
+    renderAboutSection(null);
+    renderRunningAppsBatteryList([]);
+    updateRealActiveDisplay();
+    if (initialBridgeSettings) renderSnapshot({ settings: initialBridgeSettings });
+    window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
   </script>
 </body>
 </html>
