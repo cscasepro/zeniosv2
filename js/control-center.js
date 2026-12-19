@@ -62,6 +62,126 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
+
+  // ===== LIQUID GLASS (refrakcja krawędzi + odblask) =====
+  // Działa w main doc, w parent i w każdym iframe (aplikacje), bo ten sam
+  // styl + filtr SVG są wstrzykiwane do każdego dokumentu.
+  // Refrakcja (url() w backdrop-filter) działa w Chromium; w innych
+  // przeglądarkach zostaje blur + odblask (bez załamania).
+  const LG_FILTER_ID = "cc-lg-refract";
+  const LG_SELECTORS = [
+    ".lg-auto",
+    ".lg-glass",
+    ".cc-top-btn",
+    ".cc-top-pill",
+    ".cc-card",
+    ".cc-round",
+    ".cc-focus-pill",
+    ".cc-slider",
+    ".cc-aa-pill",
+    ".cc-conn-wide-pill",
+    ".cc-conn-sq-tile",
+    ".cc-media-modal",
+    ".cc-glass-theme .settings-card",
+    ".cc-glass-theme .settings-group",
+    ".cc-glass-theme .settings-section",
+    ".cc-glass-theme .settings-row"
+  ];
+  const LG_SKIP_CLASSES = ["cc-sheet", "cc-backdrop", "cc-exp-overlay", "lg-skip"];
+
+  function buildLiquidDisplacementMap() {
+    const svg =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" +
+      "<defs>" +
+      "<linearGradient id='l' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='rgb(255,128,128)'/><stop offset='1' stop-color='rgb(128,128,128)'/></linearGradient>" +
+      "<linearGradient id='r' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(0,128,128)'/></linearGradient>" +
+      "<linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgb(128,255,128)'/><stop offset='1' stop-color='rgb(128,128,128)'/></linearGradient>" +
+      "<linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(128,0,128)'/></linearGradient>" +
+      "</defs>" +
+      "<rect width='100' height='100' fill='rgb(128,128,128)'/>" +
+      "<rect width='14' height='100' fill='url(#l)'/>" +
+      "<rect x='86' width='14' height='100' fill='url(#r)'/>" +
+      "<rect width='100' height='14' fill='url(#t)'/>" +
+      "<rect y='86' width='100' height='14' fill='url(#b)'/>" +
+      "</svg>";
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  }
+
+  function ensureLiquidGlassSvg(doc) {
+    if (!doc || !doc.body) return;
+    if (doc.getElementById(`${LG_FILTER_ID}-svg`)) return;
+    const holder = doc.createElement("div");
+    holder.id = `${LG_FILTER_ID}-svg`;
+    holder.setAttribute("aria-hidden", "true");
+    holder.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;";
+    holder.innerHTML =
+      `<svg width="0" height="0" xmlns="http://www.w3.org/2000/svg">` +
+      `<filter id="${LG_FILTER_ID}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+      `<feImage href="${buildLiquidDisplacementMap()}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="map" scale="38" xChannelSelector="R" yChannelSelector="G"/>` +
+      `</filter></svg>`;
+    doc.body.appendChild(holder);
+  }
+
+  function tagGlassElement(win, el) {
+    if (!el || el.nodeType !== 1 || el.classList.contains("lg-auto")) return;
+    for (const c of LG_SKIP_CLASSES) if (el.classList.contains(c)) return;
+    const cs = win.getComputedStyle(el);
+    const bf = cs.backdropFilter || cs.webkitBackdropFilter;
+    if (!bf || bf === "none") return;
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return;
+    // pełnoekranowe nakładki zostawiamy bez refrakcji (drogie i brzydkie)
+    if (r.width >= win.innerWidth * 0.95 && r.height >= win.innerHeight * 0.9) return;
+    el.classList.add("lg-auto");
+  }
+
+  function scanLiquidGlass(doc) {
+    const win = doc && doc.defaultView;
+    if (!win || !doc.body) return;
+    const all = doc.body.querySelectorAll("*");
+    for (let i = 0; i < all.length; i++) tagGlassElement(win, all[i]);
+  }
+
+  function watchLiquidGlass(doc) {
+    if (!doc || !doc.body || doc.__lgWatching) return;
+    doc.__lgWatching = true;
+    let timer = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        try { scanLiquidGlass(doc); } catch {}
+      }, 400);
+    };
+    try {
+      new MutationObserver(schedule).observe(doc.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "style"]
+      });
+    } catch {}
+    schedule();
+  }
+
+  function getLiquidGlassCss() {
+    const sel = LG_SELECTORS.join(",\n      ");
+    return `
+      ${sel} {
+        -webkit-backdrop-filter: blur(14px) saturate(170%) !important;
+        backdrop-filter: blur(14px) saturate(170%) !important;
+        backdrop-filter: url(#${LG_FILTER_ID}) blur(7px) saturate(175%) brightness(1.07) !important;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.60),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.20),
+          inset 1px 0 1px rgba(255, 255, 255, 0.16),
+          inset 0 0 22px rgba(255, 255, 255, 0.08),
+          0 10px 28px rgba(0, 0, 0, 0.28) !important;
+      }
+    `;
+  }
+
   function getSharedGlassCss() {
     return `
       :root {
@@ -144,7 +264,8 @@
     }
 
     if (idSuffix !== "main") {
-      style.textContent = getSharedGlassCss();
+      const css = getSharedGlassCss();
+      if (style.textContent !== css) style.textContent = css;
       return;
     }
 
@@ -813,6 +934,9 @@
         stroke-linejoin: round;
       }
 
+      ${getLiquidGlassCss()}
+
+      .no-blur .lg-auto,
       .no-blur .cc-backdrop,
       .no-blur .cc-sheet,
       .no-blur .cc-exp-overlay,
@@ -841,6 +965,8 @@
     injectStylesIntoDocument(doc, suffix);
     doc.documentElement?.classList.add("cc-glass-theme");
     doc.body?.classList.add("cc-glass-theme");
+    ensureLiquidGlassSvg(doc);
+    watchLiquidGlass(doc);
   }
 
   function syncGlassThemeEverywhere() {
@@ -851,6 +977,16 @@
       }
     } catch {}
 
+    document.querySelectorAll("iframe").forEach((frame, idx) => {
+      try {
+        if (frame.contentDocument) {
+          applyGlassThemeToDoc(frame.contentDocument, `frame-${idx}`);
+        }
+      } catch {}
+    });
+  }
+
+  function syncGlassThemeToFrames() {
     document.querySelectorAll("iframe").forEach((frame, idx) => {
       try {
         if (frame.contentDocument) {
@@ -1503,6 +1639,10 @@
   function buildDOM() {
     readSavedState();
     injectStyles();
+    if (!window.__ccLiquidSyncTimer) {
+      // aplikacje (iframe) ładują się później — dosyłamy im styl i filtr szkła
+      window.__ccLiquidSyncTimer = setInterval(syncGlassThemeToFrames, 1500);
+    }
 
     document.querySelectorAll(".cc-hit-zone, .cc-backdrop, .cc-sheet").forEach((el) => el.remove());
 
