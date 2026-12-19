@@ -6,177 +6,711 @@
   <title>Ustawienia</title>
   <style>
     :root {
-      /* wartości startowe — nadpisywane przez ZenTheme.applyToDocument() */
-      --zen-base: #0a1020; --zen-a: rgba(43,108,255,.62); --zen-b: rgba(255,95,162,.50); --zen-c: rgba(52,224,193,.46);
-      --zen-grid: rgba(255,255,255,.075); --zen-text: #f5f7fa; --zen-muted: rgba(245,247,250,.64);
-      --zen-divider: rgba(255,255,255,.13); --zen-fallback: rgba(32,38,56,.58); --zen-border: rgba(255,255,255,.18);
-      --zen-press: rgba(255,255,255,.09); --zen-ctl: rgba(255,255,255,.16); --zen-fill: rgba(255,255,255,.34);
-      --zen-scrim: rgba(0,0,0,.42); --zen-radius: 28px; --accent: #5ac8fa;
-      --ok: #30d158; --warn: #ff9f0a; --red: #ff453a; --slate: #5c606a;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --lg-bg: #050608;
+      --lg-card-rgb: 22, 24, 30;
+      --lg-text: #f3f5f8;
+      --lg-muted: rgba(243, 245, 248, 0.60);
+      --bar-opacity: 0.68;
+      --bar-blur: 22px;
+      --bar-saturate: 150%;
+      --bar-specular: 0.22;
+
+      --bg: var(--lg-bg);
+      --card: rgba(var(--lg-card-rgb), var(--bar-opacity));
+      --card-hover: rgba(var(--lg-card-rgb), min(0.95, calc(var(--bar-opacity) + 0.14)));
+      --border: rgba(255, 255, 255, calc(0.06 + var(--bar-specular) * 0.18));
+      --divider: rgba(255, 255, 255, 0.08);
+      --text: var(--lg-text);
+      --muted: var(--lg-muted);
+      --blue: var(--accent, #0a84ff);
+      --green: #30d158;
+      --orange: #ff9f0a;
+      --red: #ff453a;
+      --slate: #5c606a;
     }
 
     *, *::before, *::after {
-      box-sizing: border-box; margin: 0; padding: 0;
-      user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     }
-    html, body { width: 100%; height: 100%; background: var(--zen-base); color: var(--zen-text); overflow: hidden; }
-    .hidden { display: none !important; }
-    .is-off, .is-empty { display: none !important; }
 
-    /* ROOT renderera: przewijany kontener. Szklane karty są jego BEZPOŚREDNIMI dziećmi. */
-    #glassRoot {
-      position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto;
-      padding: 112px 22px 140px; scrollbar-width: none; overscroll-behavior: contain;
-    }
-    #glassRoot::-webkit-scrollbar { display: none; }
-
-    /* Tło sceny — osobny element (biblioteka próbkuje tło z rodzeństwa szkła) */
-    #bg {
-      position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
-      background:
-        radial-gradient(60% 42% at 14% 10%, var(--zen-a), transparent 70%),
-        radial-gradient(55% 40% at 92% 42%, var(--zen-b), transparent 70%),
-        radial-gradient(62% 46% at 28% 94%, var(--zen-c), transparent 70%),
-        repeating-linear-gradient(0deg, var(--zen-grid) 0 1px, transparent 1px 26px),
-        repeating-linear-gradient(90deg, var(--zen-grid) 0 1px, transparent 1px 26px),
-        var(--zen-base);
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--lg-bg);
+      color: var(--text);
+      overflow: hidden;
     }
 
-    /* Powierzchnie szklane. Bez WebGL (klasa zen-gl nieobecna) — awaryjny wygląd CSS. */
-    .glass { position: relative; color: var(--zen-text); }
-    html:not(.zen-gl) .glass {
-      background: var(--zen-fallback); border: 1px solid var(--zen-border);
-      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+    .app-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--lg-bg);
+      padding-top: 46px;
+      padding-bottom: 34px;
     }
 
-    .card { z-index: 1; margin: 0 0 16px; border-radius: var(--zen-radius); animation: cardIn .32s var(--ease) both; }
-    html.no-anim .card { animation: none; }
-    @keyframes cardIn { from { transform: translateY(10px) scale(.985); } to { transform: none; } }
+    .top-header {
+      padding: 10px 18px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+    }
 
-    #hdr, #searchBar { position: fixed; z-index: 5; left: 14px; right: 14px; border-radius: 999px; display: flex; align-items: center; }
-    #hdr { top: 46px; height: 52px; padding: 0 8px; gap: 8px; }
-    #searchBar { bottom: 42px; height: 46px; padding: 0 16px; gap: 8px; }
-    #hdrTitle { font-size: 17px; font-weight: 700; letter-spacing: -.2px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #hdr.main #hdrTitle { font-size: 21px; }
+    .page-title {
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .sub-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--divider);
+      background: var(--lg-bg);
+      touch-action: none;
+      cursor: grab;
+    }
+
     .back-btn {
-      width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--zen-ctl); color: var(--zen-text);
-      font-size: 22px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    #searchInput { flex: 1; background: transparent; border: 0; outline: 0; color: var(--zen-text); font-size: 15px; }
-    #searchInput::placeholder { color: var(--zen-muted); }
 
-    .card-title { padding: 14px 16px 4px; font-size: 12px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--zen-muted); }
+    .sub-title { font-size: 16px; font-weight: 600; }
+
+    .subpage-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--lg-bg);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+    }
+
+    .subpage-panel.sliding { transition: none !important; }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 14px 82px;
+    }
+
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin: 6px 4px 6px;
+    }
+
+    .group-card {
+      background: var(--card);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
 
     .row {
-      width: 100%; min-height: 52px; padding: 11px 16px; background: transparent; border: 0;
-      border-bottom: 1px solid var(--zen-divider); color: var(--zen-text);
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer;
+      width: 100%;
+      min-height: 50px;
+      padding: 11px 14px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
     }
-    .row:first-child { border-top-left-radius: var(--zen-radius); border-top-right-radius: var(--zen-radius); }
-    .row:last-child { border-bottom: 0; border-bottom-left-radius: var(--zen-radius); border-bottom-right-radius: var(--zen-radius); }
-    .row.static { cursor: default; }
-    .row.clickable:active { background: var(--zen-press); }
-    .row.danger { color: var(--red); font-weight: 600; justify-content: center; }
-    .row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .row-labels { display: flex; flex-direction: column; min-width: 0; }
-    .row-title { font-size: 15px; font-weight: 500; }
-    .row-desc { font-size: 12px; color: var(--zen-muted); margin-top: 2px; line-height: 1.35; }
-    .row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 13px; color: var(--zen-muted); text-align: right; }
-    .chev { font-size: 18px; line-height: 1; }
-    .badge { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
-    .badge svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
-    .b-blue { background: var(--accent); } .b-green { background: var(--ok); } .b-orange { background: var(--warn); } .b-slate { background: var(--slate); }
 
-    .switch { position: relative; width: 46px; height: 28px; border-radius: 999px; background: var(--zen-ctl); border: 0; flex-shrink: 0; cursor: pointer; transition: background-color .2s ease; }
-    .switch.on { background: var(--accent); }
-    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .2s var(--ease); }
+    .row:last-child { border-bottom: 0; }
+    .row.static { cursor: default; }
+    .row.clickable:active { background: var(--card-hover); }
+
+    .row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+    .icon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+    }
+
+    .icon-badge svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+    }
+
+    .b-blue { background: var(--blue); }
+    .b-green { background: var(--green); }
+    .b-orange { background: var(--orange); }
+    .b-slate { background: var(--slate); }
+
+    .row-labels { display: flex; flex-direction: column; min-width: 0; }
+    .row-title { font-size: 14.5px; font-weight: 500; }
+    .row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .chevron { color: var(--muted); font-size: 17px; line-height: 1; }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(128, 138, 160, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch.on { background: var(--blue); }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     .switch.on::after { transform: translateX(18px); }
 
-    .note-box { padding: 12px 16px 14px; font-size: 12px; line-height: 1.45; color: var(--zen-muted); }
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 12px;
+    }
 
-    /* Motywy */
-    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 8px 14px 14px; }
-    .theme-tile { border: 2px solid transparent; border-radius: 18px; background: var(--zen-press); color: var(--zen-text); padding: 8px; display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; }
-    .theme-tile.active { border-color: var(--accent); }
-    .theme-tile .sw { height: 54px; border-radius: 12px; margin-bottom: 6px; border: 1px solid var(--zen-divider); }
-    .theme-tile .tt { font-size: 14px; font-weight: 600; padding: 0 2px; }
-    .theme-tile small { font-size: 11px; color: var(--zen-muted); padding: 0 2px 2px; }
+    .theme-pill {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
 
-    /* Suwaki */
-    .sl-block { padding: 12px 16px 14px; border-bottom: 1px solid var(--zen-divider); display: flex; flex-direction: column; gap: 9px; }
-    .sl-block:last-child { border-bottom: 0; }
-    .sl-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 500; }
-    .sl-val { font-size: 12.5px; color: var(--zen-muted); font-variant-numeric: tabular-nums; }
-    .pslider { position: relative; height: 34px; border-radius: 999px; background: var(--zen-ctl); overflow: hidden; touch-action: none; cursor: ew-resize; }
-    .pfill { position: absolute; inset: 0 auto 0 0; width: 50%; background: var(--zen-fill); border-radius: 999px; pointer-events: none; }
-    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 16px 14px; }
-    .seg button { padding: 10px 8px; border-radius: 12px; border: 2px solid transparent; background: var(--zen-press); color: var(--zen-text); font-size: 12.5px; font-weight: 600; cursor: pointer; }
-    .seg button.active { border-color: var(--accent); }
+    .theme-pill.active {
+      border-color: var(--blue);
+      background: rgba(255, 255, 255, 0.09);
+    }
 
-    /* Tapety */
-    .wallpaper-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
-    .wallpaper-item { position: relative; border-radius: 12px; border: 2px solid transparent; background: var(--zen-press); overflow: hidden; cursor: pointer; padding: 0; aspect-ratio: 9 / 16; }
-    .wallpaper-item.selected { border-color: var(--accent); }
-    .wallpaper-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .theme-pill small { font-size: 11px; font-weight: 400; color: var(--muted); }
+
+    .glass-slider-block { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .glass-slider-head { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 500; }
+    .glass-slider-val { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .pill-slider {
+      position: relative;
+      width: 100%;
+      height: 38px;
+      border-radius: 999px;
+      background: rgba(128, 138, 160, 0.20);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    .pill-slider-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px 12px 12px;
+    }
+
+    .preset-btn {
+      padding: 9px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn:active { background: rgba(255, 255, 255, 0.12); }
+
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .wallpaper-item {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      cursor: pointer;
+      padding: 0;
+      aspect-ratio: 9 / 16;
+    }
+
+    .wallpaper-item.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent);
+    }
+
+    .wallpaper-thumb { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0e14; }
     .wallpaper-item.broken { display: none; }
 
-    /* Modal: backdrop (nieszklany) + powierzchnia szklana (pusta) + warstwa treści (nieszklana) */
-    #modalBackdrop { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 30; background: var(--zen-scrim); }
-    #modalSurface { position: fixed; z-index: 31; }
-    #modalLayer { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 32; display: flex; align-items: center; justify-content: center; padding: 20px; pointer-events: none; }
-    .modal-card { pointer-events: auto; width: 100%; max-width: 326px; padding: 22px 16px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--zen-text); }
-    .modal-icon { width: 44px; height: 44px; border-radius: 14px; background: rgba(255,69,58,.18); color: var(--red); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-    .modal-icon svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 2; fill: none; }
-    .modal-title { font-size: 17px; font-weight: 600; }
-    .modal-sub { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--zen-muted); }
+    .note-box { padding: 12px 14px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+    .danger-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      background: rgba(255, 69, 58, 0.12);
+      color: var(--red);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .bottom-search-bar {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: var(--card);
+      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 8px;
+    }
+
+    .bottom-search-bar input {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .bottom-search-bar input::placeholder { color: var(--muted); }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 5, 8, 0.78);
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 326px;
+      border-radius: 24px;
+      background: #14161d;
+      border: 1px solid var(--border);
+      padding: 20px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .modal-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: rgba(255, 69, 58, 0.16);
+      border: 1px solid rgba(255, 69, 58, 0.32);
+      color: var(--red);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-icon svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-sub { margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
     .modal-sub.error { color: var(--red); }
     .modal-body { width: 100%; margin-top: 14px; display: flex; flex-direction: column; align-items: center; }
-    .modal-actions { width: 100%; margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .modal-actions {
+      width: 100%;
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
     .modal-actions.single { grid-template-columns: 1fr; }
-    .btn-secondary, .btn-danger { height: 42px; border-radius: 14px; border: 0; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .btn-secondary { background: var(--zen-ctl); color: var(--zen-text); }
-    .btn-danger { background: var(--red); color: #fff; }
+
+    .btn-secondary, .btn-danger {
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary { background: rgba(255, 255, 255, 0.07); color: var(--text); }
+    .btn-danger { background: var(--red); border-color: transparent; color: #ffffff; }
 
     .pattern-box { position: relative; width: 222px; height: 222px; touch-action: none; }
     .pattern-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .pattern-grid { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
     .pattern-node { display: flex; align-items: center; justify-content: center; }
-    .pattern-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--zen-muted); transition: transform .14s ease, background-color .14s ease; }
-    .pattern-node.active .pattern-dot { background: var(--accent); transform: scale(1.4); }
+
+    .pattern-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(140, 150, 170, 0.45);
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+
+    .pattern-node.active .pattern-dot {
+      background: var(--blue);
+      transform: scale(1.4);
+    }
+
     .pattern-node.error .pattern-dot { background: var(--red); }
+
     .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
-    .pin-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--zen-muted); }
-    .pin-dot.filled { background: var(--zen-text); border-color: var(--zen-text); }
+    .pin-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--muted); }
+    .pin-dot.filled { background: var(--text); border-color: var(--text); }
     .pin-keypad { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; justify-content: center; }
-    .pin-key { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--zen-ctl); color: var(--zen-text); font-size: 19px; cursor: pointer; }
-    .pin-key:active { background: var(--zen-press); }
+
+    .pin-key {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-size: 19px;
+      cursor: pointer;
+    }
+
+    .pin-key:active { background: rgba(255, 255, 255, 0.18); }
     .pin-key.empty { visibility: hidden; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div id="glassRoot">
-    <!-- Tło sceny (nieszklane dziecko root) -->
-    <div id="bg"></div>
+  <div class="app-root">
+    <!-- Widok główny -->
+    <div id="mainView" style="display:flex;flex-direction:column;height:100%;">
+      <div class="top-header"><h1 class="page-title">Ustawienia</h1></div>
 
-    <!-- Karty ustawień są wstawiane tutaj przez JS jako bezpośrednie dzieci #glassRoot -->
+      <div class="scroll-area" id="mainScroll">
+        <div class="group-card">
+          <button type="button" class="row clickable" data-open="network">
+            <div class="row-left">
+              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="9"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg></span>
+              <span class="row-title">Sieć i połączenia</span>
+            </div>
+            <div class="row-right"><span id="valNetwork">—</span><span class="chevron">›</span></div>
+          </button>
 
-    <header id="hdr" class="glass main" data-glass="bar">
-      <button type="button" class="back-btn hidden" id="backBtn" data-back aria-label="Wstecz">‹</button>
-      <h1 id="hdrTitle">Ustawienia</h1>
-    </header>
+          <button type="button" class="row clickable" data-open="battery">
+            <div class="row-left">
+              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg></span>
+              <span class="row-title">Bateria i aktywność</span>
+            </div>
+            <div class="row-right"><span id="valBattery">—</span><span class="chevron">›</span></div>
+          </button>
+        </div>
 
-    <div id="searchBar" class="glass" data-glass="bar">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--zen-muted)"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <input type="text" id="searchInput" placeholder="Szukaj" autocomplete="off" />
+        <div class="group-card">
+          <button type="button" class="row clickable" data-open="glassbars">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg></span>
+              <span class="row-title">Motyw i szkło</span>
+            </div>
+            <div class="row-right"><span id="valThemeShort">Ciemny</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="wallpaper">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span>
+              <span class="row-title">Tapeta</span>
+            </div>
+            <div class="row-right"><span id="valWallpaper">Domyślna</span><span class="chevron">›</span></div>
+          </button>
+
+          <div class="row static">
+            <div class="row-left">
+              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></span>
+              <div class="row-labels">
+                <span class="row-title">Animacje interfejsu</span>
+                <span class="row-desc">Przejścia okien i elementów</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swAnimations" role="switch" aria-checked="true"></button>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <button type="button" class="row clickable" data-open="security">
+            <div class="row-left">
+              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+              <span class="row-title">Hasła i bezpieczeństwo</span>
+            </div>
+            <div class="row-right"><span id="valSecurity">Brak</span><span class="chevron">›</span></div>
+          </button>
+
+          <button type="button" class="row clickable" data-open="time">
+            <div class="row-left">
+              <span class="icon-badge b-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg></span>
+              <span class="row-title">Czas i blokada</span>
+            </div>
+            <div class="row-right"><span id="valFormat24">24h</span><span class="chevron">›</span></div>
+          </button>
+
+          <div class="row static">
+            <div class="row-left">
+              <span class="icon-badge b-orange"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></span>
+              <div class="row-labels">
+                <span class="row-title">Tryb skupienia</span>
+                <span class="row-desc">Oznaczenie na ekranie blokady</span>
+              </div>
+            </div>
+            <button type="button" class="switch" id="swFocus" role="switch" aria-checked="false"></button>
+          </div>
+
+          <button type="button" class="row clickable" data-open="about">
+            <div class="row-left">
+              <span class="icon-badge b-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
+              <span class="row-title">System i reset</span>
+            </div>
+            <div class="row-right"><span id="valAboutShort">—</span><span class="chevron">›</span></div>
+          </button>
+        </div>
+      </div>
+
+      <div class="bottom-search-bar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Szukaj" autocomplete="off" />
+      </div>
     </div>
 
-    <div id="modalBackdrop" class="hidden"></div>
-    <div id="modalSurface" class="glass hidden" data-glass="modal"></div>
-    <div id="modalLayer" class="hidden">
+    <!-- Sieć -->
+    <div id="page-network" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Sieć i połączenia</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Stan połączenia</span><span class="row-right" id="netOnlineText">—</span></div>
+          <div class="row static"><span class="row-title">Typ połączenia</span><span class="row-right" id="netTypeText">—</span></div>
+          <div class="row static"><span class="row-title">Szacowana prędkość</span><span class="row-right" id="netDownlinkText">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bateria i aktywność -->
+    <div id="page-battery" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Bateria i aktywność</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Poziom baterii</span><span class="row-right" id="batLevelText">—</span></div>
+          <div class="row static"><span class="row-title">Ładowanie</span><span class="row-right" id="batChargingText">—</span></div>
+          <div class="row static"><span class="row-title">Szacowany czas</span><span class="row-right" id="batRemainText">—</span></div>
+        </div>
+
+        <div class="section-label">Sesja</div>
+        <div class="group-card">
+          <div class="row static">
+            <span class="row-title" id="batteryActiveTitle">Aktywny · 0 sek</span>
+            <span class="row-right" id="batteryActiveState">Aktywny teraz</span>
+          </div>
+          <div class="note-box">Czas widoczności karty w bieżącej sesji.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Motyw i szkło -->
+    <div id="page-glassbars" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Motyw i szkło</span></div>
+      <div class="scroll-area">
+        <div class="section-label">Motyw</div>
+        <div class="group-card">
+          <div class="theme-grid">
+            <button type="button" class="theme-pill" data-theme-choice="dark" data-accent-choice="#0a84ff"><span>Ciemny</span><small>Klasyczny ciemny</small></button>
+            <button type="button" class="theme-pill" data-theme-choice="glass" data-accent-choice="#5ac8fa"><span>Liquid Glass</span><small>Przezroczyste szkło</small></button>
+            <button type="button" class="theme-pill" data-theme-choice="amoled" data-accent-choice="#30d158"><span>AMOLED</span><small>Czarne tło</small></button>
+            <button type="button" class="theme-pill" data-theme-choice="light" data-accent-choice="#007aff"><span>Jasny</span><small>Jasne tło</small></button>
+          </div>
+        </div>
+
+        <div class="section-label">Szkło</div>
+        <div class="group-card">
+          <div class="glass-slider-block">
+            <div class="glass-slider-head"><span>Przezroczystość</span><span class="glass-slider-val" id="barOpacityLabel">68%</span></div>
+            <div class="pill-slider" id="sliderBarOpacity" data-min="15" data-max="92"><div class="pill-slider-fill" id="fillBarOpacity"></div></div>
+          </div>
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head"><span>Rozmycie</span><span class="glass-slider-val" id="barBlurLabel">22px</span></div>
+            <div class="pill-slider" id="sliderBarBlur" data-min="0" data-max="48"><div class="pill-slider-fill" id="fillBarBlur"></div></div>
+          </div>
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head"><span>Nasycenie</span><span class="glass-slider-val" id="barSaturateLabel">150%</span></div>
+            <div class="pill-slider" id="sliderBarSaturate" data-min="100" data-max="220"><div class="pill-slider-fill" id="fillBarSaturate"></div></div>
+          </div>
+          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
+            <div class="glass-slider-head"><span>Połysk krawędzi</span><span class="glass-slider-val" id="barSpecularLabel">22%</span></div>
+            <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100"><div class="pill-slider-fill" id="fillBarSpecular"></div></div>
+          </div>
+        </div>
+
+        <div class="group-card">
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-preset="clear">Lekkie szkło</button>
+            <button type="button" class="preset-btn" data-preset="frosted">Mocne rozmycie</button>
+            <button type="button" class="preset-btn" data-preset="matte">Ciemny mat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tapeta -->
+    <div id="page-wallpaper" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Tapeta</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="wallpaper-grid" id="wallpaperGrid"></div>
+        </div>
+        <button type="button" class="danger-btn" id="btnClearWallpaper">Przywróć tło domyślne</button>
+      </div>
+    </div>
+
+    <!-- Hasła i bezpieczeństwo -->
+    <div id="page-security" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Hasła i bezpieczeństwo</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Blokada ekranu</span><span class="row-right" id="secCurrentType">Brak</span></div>
+          <button type="button" class="row clickable" id="btnSetPattern">
+            <div class="row-left"><div class="row-labels"><span class="row-title">Wzór</span><span class="row-desc">Łączenie punktów na siatce</span></div></div>
+            <span class="chevron">›</span>
+          </button>
+          <button type="button" class="row clickable" id="btnSetPin">
+            <div class="row-left"><div class="row-labels"><span class="row-title">Kod PIN</span><span class="row-desc">4 cyfry</span></div></div>
+            <span class="chevron">›</span>
+          </button>
+        </div>
+        <button type="button" class="danger-btn hidden" id="btnDisableSecurity">Wyłącz blokadę</button>
+      </div>
+    </div>
+
+    <!-- Czas i blokada -->
+    <div id="page-time" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Czas i blokada</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Format 24-godzinny</span><button type="button" class="switch" id="swHour24" role="switch" aria-checked="true"></button></div>
+          <div class="row static"><span class="row-title">Ekran blokady przy uruchomieniu</span><button type="button" class="switch" id="swLockOnStart" role="switch" aria-checked="true"></button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System i reset -->
+    <div id="page-about" class="subpage-panel hidden">
+      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">System i reset</span></div>
+      <div class="scroll-area">
+        <div class="group-card">
+          <div class="row static"><span class="row-title">Platforma</span><span class="row-right" id="aboutPlatform">—</span></div>
+          <div class="row static"><span class="row-title">Uruchomione procesy</span><span class="row-right" id="aboutProcCount">Brak</span></div>
+        </div>
+        <button type="button" class="danger-btn" id="btnResetSettings">Przywróć ustawienia fabryczne</button>
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
       <div class="modal-card" id="modalCard">
-        <div class="modal-icon" id="modalIcon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>
+        <div class="modal-icon" id="modalIcon">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </div>
         <div class="modal-title" id="modalTitle">Potwierdzenie</div>
         <div class="modal-sub" id="modalSub"></div>
         <div class="modal-body" id="modalBody"></div>
@@ -185,424 +719,266 @@
     </div>
   </div>
 
-  <script src="../js/liquid-glass.js"></script>
-  <script src="../js/theme-manager.js"></script>
-  <script src="../js/zen-glass.js"></script>
   <script>
-  (function () {
-    'use strict';
-    const T = window.ZenTheme;
-    const $ = (id) => document.getElementById(id);
-    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
     const WALLPAPERS = [1, 2, 3, 4, 5, 6].map((n) => `../WallPapers/Tapeta${n}.png`);
-    const NO_DATA = 'Brak danych';
-    const TITLES = {
-      main: 'Ustawienia', appearance: 'Wygląd i personalizacja', glass: 'Liquid Glass — zaawansowane', wallpaper: 'Tapeta',
-      network: 'Sieć i połączenia', battery: 'Bateria i aktywność', security: 'Hasła i bezpieczeństwo', time: 'Czas i blokada', about: 'System i reset'
-    };
-    const PARENT_PAGE = { glass: 'appearance' };
-    const GROUP_TITLES = { effect: 'Efekt szkła', material: 'Materiał', geometry: 'Geometria', shadow: 'Cienie' };
+    const THEME_LABELS = { dark: "Ciemny", glass: "Liquid Glass", amoled: "AMOLED", light: "Jasny" };
+    const NO_DATA = "Brak danych";
 
-    const root = $('glassRoot');
-    let view = 'main';
+    let currentPage = null;
     let latestSnapshot = null;
     let activeAccumulatedMs = 0;
     let activeSegmentStart = !document.hidden ? performance.now() : null;
-    let didInitialPush = false;
 
-    /* ---------------------------------------------------------------- */
-    /* Budowa UI — każda karta to bezpośrednie dziecko #glassRoot       */
-    /* ---------------------------------------------------------------- */
-    const ICON = {
-      net: '<svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="9"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>',
-      bat: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg>',
-      drop: '<svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>',
-      cube: '<svg viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"></path><polyline points="3.3 7 12 12 20.7 7"></polyline><line x1="12" y1="22" x2="12" y2="12"></line></svg>',
-      img: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>',
-      play: '<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>',
-      lock: '<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
-      clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg>',
-      moon: '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>',
-      info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
-    };
-    const rowOpen = (page, icon, color, title, valId, val) =>
-      `<button type="button" class="row clickable" data-open="${page}"><span class="row-left"><span class="badge b-${color}">${icon}</span><span class="row-title">${title}</span></span><span class="row-right"><span id="${valId}">${val || '—'}</span><span class="chev">›</span></span></button>`;
-    const rowSwitch = (icon, color, title, desc, id) =>
-      `<div class="row static"><span class="row-left"><span class="badge b-${color}">${icon}</span><span class="row-labels"><span class="row-title">${title}</span><span class="row-desc">${desc}</span></span></span><button type="button" class="switch" id="${id}" role="switch" aria-checked="false"></button></div>`;
-    const rowInfo = (title, valId, val) =>
-      `<div class="row static"><span class="row-title">${title}</span><span class="row-right" id="${valId}">${val || '—'}</span></div>`;
-    const rowAction = (id, title, desc) =>
-      `<button type="button" class="row clickable" id="${id}"><span class="row-labels"><span class="row-title">${title}</span><span class="row-desc">${desc}</span></span><span class="chev">›</span></button>`;
-
-    const cards = [];
-    function addCard(page, html, title) {
-      const el = document.createElement('section');
-      el.className = 'card glass';
-      el.dataset.page = page;
-      el.setAttribute('data-glass', 'card');
-      el.innerHTML = (title ? `<div class="card-title">${title}</div>` : '') + html;
-      root.insertBefore(el, $('hdr'));
-      cards.push(el);
-      return el;
-    }
-
-    function sliderHTML(m) {
-      return `<div class="sl-block"><div class="sl-head"><span>${m.label}</span><span class="sl-val" id="slv-${m.key}"></span></div><div class="pslider" id="sl-${m.key}" data-key="${m.key}"><div class="pfill"></div></div></div>`;
-    }
-
-    function buildUI() {
-      // --- strona główna ---
-      addCard('main', rowOpen('network', ICON.net, 'green', 'Sieć i połączenia', 'valNetwork') + rowOpen('battery', ICON.bat, 'green', 'Bateria i aktywność', 'valBattery'));
-      addCard('main',
-        rowOpen('appearance', ICON.drop, 'blue', 'Wygląd i personalizacja', 'valAppearance') +
-        rowOpen('glass', ICON.cube, 'blue', 'Liquid Glass — zaawansowane', 'valEngineShort') +
-        rowOpen('wallpaper', ICON.img, 'blue', 'Tapeta', 'valWallpaper', 'Domyślna') +
-        rowSwitch(ICON.play, 'blue', 'Animacje interfejsu', 'Przejścia okien i elementów', 'swAnimations'));
-      addCard('main',
-        rowOpen('security', ICON.lock, 'green', 'Hasła i bezpieczeństwo', 'valSecurity', 'Brak') +
-        rowOpen('time', ICON.clock, 'slate', 'Czas i blokada', 'valFormat24', '24h') +
-        rowSwitch(ICON.moon, 'orange', 'Tryb skupienia', 'Oznaczenie na ekranie blokady', 'swFocus') +
-        rowOpen('about', ICON.info, 'slate', 'System i reset', 'valAboutShort'));
-
-      // --- Wygląd i personalizacja ---
-      addCard('appearance',
-        `<div class="theme-grid">${T.THEME_ORDER.map((id) => {
-          const t = T.THEMES[id];
-          return `<button type="button" class="theme-tile" data-theme-choice="${id}"><span class="sw" style="background:${t.swatch}"></span><span class="tt">${t.label}</span><small>${t.desc}</small></button>`;
-        }).join('')}</div>`, 'Motyw');
-      addCard('appearance',
-        rowInfo('Renderer', 'engineState', '—') + rowInfo('Klatki na sekundę', 'valFps', '—') +
-        rowOpen('glass', ICON.cube, 'blue', 'Zaawansowane parametry szkła', 'valAdvHint', '') +
-        `<div class="note-box" id="engineNote"></div>`, 'Silnik renderowania');
-
-      // --- Liquid Glass — zaawansowane ---
-      ['effect', 'material', 'geometry', 'shadow'].forEach((g) => {
-        let html = T.PARAMS.filter((m) => m.group === g).map(sliderHTML).join('');
-        if (g === 'geometry') {
-          html += `<div class="seg" id="bevelSeg"><button type="button" data-bevel="0">Dwustronnie wypukłe</button><button type="button" data-bevel="1">Kopuła</button></div>`;
-        }
-        addCard('glass', html, GROUP_TITLES[g]);
-      });
-      addCard('glass', `<button type="button" class="row clickable danger" id="btnResetGlass">Przywróć domyślne ustawienia motywu</button>`);
-
-      // --- Tapeta ---
-      addCard('wallpaper', '<div class="wallpaper-grid" id="wallpaperGrid"></div>');
-      addCard('wallpaper', `<button type="button" class="row clickable danger" id="btnClearWallpaper">Przywróć tło domyślne</button>`);
-
-      // --- Sieć ---
-      addCard('network', rowInfo('Stan połączenia', 'netOnlineText') + rowInfo('Typ połączenia', 'netTypeText') + rowInfo('Szacowana prędkość', 'netDownlinkText'));
-
-      // --- Bateria ---
-      addCard('battery', rowInfo('Poziom baterii', 'batLevelText') + rowInfo('Ładowanie', 'batChargingText') + rowInfo('Szacowany czas', 'batRemainText'));
-      addCard('battery',
-        `<div class="row static"><span class="row-title" id="batteryActiveTitle">Aktywny · 0 sek</span><span class="row-right" id="batteryActiveState">Aktywny teraz</span></div><div class="note-box">Czas widoczności karty w bieżącej sesji.</div>`, 'Sesja');
-
-      // --- Bezpieczeństwo ---
-      addCard('security',
-        rowInfo('Blokada ekranu', 'secCurrentType', 'Brak') +
-        rowAction('btnSetPattern', 'Wzór', 'Łączenie punktów na siatce') +
-        rowAction('btnSetPin', 'Kod PIN', '4 cyfry'));
-      addCard('security', `<button type="button" class="row clickable danger" id="btnDisableSecurity">Wyłącz blokadę</button>`).id = 'cardDisableSecurity';
-
-      // --- Czas ---
-      addCard('time',
-        `<div class="row static"><span class="row-title">Format 24-godzinny</span><button type="button" class="switch" id="swHour24" role="switch" aria-checked="true"></button></div>` +
-        `<div class="row static"><span class="row-title">Ekran blokady przy uruchomieniu</span><button type="button" class="switch" id="swLockOnStart" role="switch" aria-checked="true"></button></div>`);
-
-      // --- System ---
-      addCard('about', rowInfo('Platforma', 'aboutPlatform') + rowInfo('Uruchomione procesy', 'aboutProcCount', 'Brak'));
-      addCard('about', `<button type="button" class="row clickable danger" id="btnResetSettings">Przywróć ustawienia fabryczne</button>`);
-    }
-
-    /* ---------------------------------------------------------------- */
-    /* Nawigacja                                                        */
-    /* ---------------------------------------------------------------- */
-    function setView(name) {
-      if (!TITLES[name]) { name = 'main'; }
-      view = name;
-      document.documentElement.dataset.view = name;
-      cards.forEach((c) => c.classList.toggle('is-off', c.dataset.page !== name));
-      $('backBtn').classList.toggle('hidden', name === 'main');
-      $('hdr').classList.toggle('main', name === 'main');
-      $('searchBar').classList.toggle('is-off', name !== 'main');
-      $('hdrTitle').textContent = TITLES[name];
-      root.scrollTop = 0;
-    }
-
-    function modalOpen() { return !$('modalLayer').classList.contains('hidden'); }
-
-    function goBackInApp() {
-      if (modalOpen()) { closeModal(); return; }
-      if (view === 'main') { return; }
-      setView(PARENT_PAGE[view] || 'main');
-    }
-
-    function resetSettingsView(targetTab) {
-      closeModal();
-      const s = $('searchInput');
-      s.value = '';
-      applySearch('');
-      setView(targetTab && TITLES[targetTab] ? targetTab : 'main');
-    }
-
-    function applySearch(q) {
-      cards.filter((c) => c.dataset.page === 'main').forEach((card) => {
-        let visible = 0;
-        card.querySelectorAll('.row').forEach((r) => {
-          const hide = Boolean(q) && !r.textContent.toLowerCase().includes(q);
-          r.classList.toggle('is-off', hide);
-          if (!hide) { visible++; }
-        });
-        card.classList.toggle('is-empty', visible === 0);
-      });
-    }
-
-    // przeciągnięcie nagłówka w dół = wstecz (jak w poprzedniej wersji)
-    (function bindHeaderDrag() {
-      const hdr = $('hdr');
-      let startY = 0, dragging = false;
-      hdr.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) { return; } dragging = true; startY = e.clientY; });
-      window.addEventListener('pointerup', (e) => { if (dragging && e.clientY - startY > 60) { goBackInApp(); } dragging = false; });
-      window.addEventListener('pointercancel', () => { dragging = false; });
-    })();
-
-    /* ---------------------------------------------------------------- */
-    /* Motyw i parametry szkła                                          */
-    /* ---------------------------------------------------------------- */
-    const PBK = {};
-    T.PARAMS.forEach((m) => { PBK[m.key] = m; });
-
-    function syncThemeUI(st) {
-      document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('active', b.dataset.themeChoice === st.theme));
-      T.PARAMS.forEach((m) => {
-        const v = st.params[m.key];
-        const sl = $('sl-' + m.key);
-        if (!sl) { return; }
-        sl.firstElementChild.style.width = `${clamp(((v - m.min) / (m.max - m.min)) * 100, 0, 100)}%`;
-        $('slv-' + m.key).textContent = T.formatValue(m, v);
-      });
-      document.querySelectorAll('[data-bevel]').forEach((b) => b.classList.toggle('active', Number(b.dataset.bevel) === st.params.bevelMode));
-      $('valAppearance').textContent = T.THEMES[st.theme].label;
-    }
-
-    function bindThemeUI() {
-      document.querySelectorAll('[data-theme-choice]').forEach((b) => b.addEventListener('click', () => T.setTheme(b.dataset.themeChoice)));
-      document.querySelectorAll('[data-bevel]').forEach((b) => b.addEventListener('click', () => T.setParam(T.BEVEL_KEY, Number(b.dataset.bevel))));
-      $('btnResetGlass').addEventListener('click', () => T.resetParams());
-
-      document.querySelectorAll('.pslider').forEach((sl) => {
-        const m = PBK[sl.dataset.key];
-        let dragging = false, pending = null, raf = 0;
-        const flush = () => { raf = 0; if (pending !== null) { T.setParam(m.key, pending); pending = null; } };
-        const upd = (e) => {
-          const r = sl.getBoundingClientRect();
-          pending = m.min + clamp((e.clientX - r.left) / r.width, 0, 1) * (m.max - m.min);
-          if (!raf) { raf = requestAnimationFrame(flush); }
-        };
-        sl.addEventListener('pointerdown', (e) => { e.preventDefault(); sl.setPointerCapture(e.pointerId); dragging = true; upd(e); });
-        sl.addEventListener('pointermove', (e) => { if (dragging) { upd(e); } });
-        const stop = () => { dragging = false; };
-        sl.addEventListener('pointerup', stop);
-        sl.addEventListener('pointercancel', stop);
-      });
-    }
-
-    // --- synchronizacja z systemem (kompatybilna z dotychczasowym protokołem SETTINGS_APP / GLASS_OS) ---
-    let pushTimer = 0;
-    function liquidPatch() {
-      const st = T.getState();
-      return { theme: st.theme, accent: T.THEMES[st.theme].accent, liquidGlass: { theme: st.theme, params: st.params, rev: st.rev } };
-    }
-    function schedulePush(delay) {
-      clearTimeout(pushTimer);
-      pushTimer = setTimeout(() => sendSettingPatch(liquidPatch()), delay);
-    }
-    function applyLegacyParentVars(st) {
-      // dokument główny nadal używa zmiennych --lg-*; utrzymujemy je zgodne z motywem
-      try {
-        const doc = window.parent && window.parent !== window ? window.parent.document : null;
-        if (!doc) { return; }
-        const L = T.THEMES[st.theme].legacy, r = doc.documentElement;
-        r.setAttribute('data-theme', st.theme);
-        r.style.setProperty('--lg-bg', L.bg); r.style.setProperty('--lg-card-rgb', L.cardRgb);
-        r.style.setProperty('--lg-text', L.text); r.style.setProperty('--lg-muted', L.muted);
-        r.style.setProperty('--accent', T.THEMES[st.theme].accent);
-      } catch (e) { /* inny origin — pomijamy */ }
-    }
-    T.subscribe((st, meta) => {
-      syncThemeUI(st);
-      applyLegacyParentVars(st);
-      if (!meta.silent) { schedulePush(meta.change === 'theme' ? 0 : 160); }
-    });
-
-    function syncRemoteTheme(settings) {
-      const lg = settings && settings.liquidGlass;
-      if (lg && lg.theme && T.THEMES[lg.theme]) { T.adopt({ theme: lg.theme, params: lg.params, rev: lg.rev }, {}); }
-    }
-
-    function sendSettingPatch(patch) {
-      let nextSettings = { ...(latestSnapshot?.settings || {}), ...patch };
-      const bridge = window.LiquidThemeBridge || window.parent?.LiquidThemeBridge || window.top?.LiquidThemeBridge;
-      if (bridge?.applySettings) {
-        const bridged = bridge.applySettings(nextSettings, { broadcast: true });
-        if (bridged && typeof bridged === 'object') { nextSettings = { ...nextSettings, ...bridged }; }
-      } else {
-        try { localStorage.setItem('glassos_settings_v1', JSON.stringify(nextSettings)); } catch {}
-      }
-      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
-      renderSnapshot(latestSnapshot);
-      const outMsg = { source: 'SETTINGS_APP', type: 'UPDATE_SETTINGS', payload: patch, settings: nextSettings };
-      try { window.parent?.postMessage(outMsg, '*'); } catch {}
-      try { if (window.top && window.top !== window.parent) { window.top.postMessage(outMsg, '*'); } } catch {}
-    }
-
-    /* ---------------------------------------------------------------- */
-    /* Stan silnika                                                     */
-    /* ---------------------------------------------------------------- */
-    function onEngineMode(mode) {
-      const label = mode === 'webgl' ? 'WebGL — Liquid Glass' : mode === 'fallback' ? 'Awaryjny CSS (bez załamania)' : mode === 'pending' ? 'Uruchamianie…' : 'Wstrzymany';
-      $('engineState').textContent = label;
-      $('valEngineShort').textContent = mode === 'webgl' ? 'WebGL' : mode === 'fallback' ? 'CSS' : '…';
-      $('engineNote').textContent = mode === 'fallback'
-        ? 'WebGL jest niedostępny lub renderer się nie uruchomił. Widoczny jest tylko zastępczy wygląd CSS — to NIE jest prawdziwy Liquid Glass (brak załamania, aberracji i refleksów).'
-        : mode === 'webgl'
-          ? 'Powierzchnie są renderowane shaderem GLSL: załamanie światła, aberracja chromatyczna, Fresnel, refleksy i bevel.'
-          : '';
-    }
-    setInterval(() => { if (view === 'appearance' && window.ZenGlass) { const f = window.ZenGlass.getFps(); $('valFps').textContent = f ? String(f) : '—'; } }, 500);
-
-    /* ---------------------------------------------------------------- */
-    /* Czas aktywności, system, bateria, sieć                           */
-    /* ---------------------------------------------------------------- */
     function formatDurationPl(ms) {
       const sec = Math.max(0, Math.floor(ms / 1000));
-      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
       return h > 0 ? `${h} godz. ${m} min` : m > 0 ? `${m} min ${s} sek` : `${s} sek`;
     }
+
     function updateRealActiveDisplay() {
       const nowActive = !document.hidden;
-      if (nowActive && activeSegmentStart === null) { activeSegmentStart = performance.now(); }
-      else if (!nowActive && activeSegmentStart !== null) { activeAccumulatedMs += performance.now() - activeSegmentStart; activeSegmentStart = null; }
-      if (view !== 'battery') { return; } // nie mutuj ukrytego DOM (zbędne przechwytywanie treści szkła)
+      if (nowActive && activeSegmentStart === null) activeSegmentStart = performance.now();
+      else if (!nowActive && activeSegmentStart !== null) {
+        activeAccumulatedMs += performance.now() - activeSegmentStart;
+        activeSegmentStart = null;
+      }
       const totalMs = activeSegmentStart !== null ? activeAccumulatedMs + (performance.now() - activeSegmentStart) : activeAccumulatedMs;
-      $('batteryActiveTitle').textContent = `Aktywny · ${formatDurationPl(totalMs)}`;
-      const st = $('batteryActiveState');
-      st.textContent = activeSegmentStart !== null ? 'Aktywny teraz' : 'Wstrzymany';
-      st.style.color = activeSegmentStart !== null ? 'var(--ok)' : 'var(--zen-muted)';
+      const titleEl = document.getElementById("batteryActiveTitle");
+      const stateEl = document.getElementById("batteryActiveState");
+      if (titleEl && stateEl) {
+        titleEl.textContent = `Aktywny · ${formatDurationPl(totalMs)}`;
+        stateEl.textContent = activeSegmentStart !== null ? "Aktywny teraz" : "Wstrzymany";
+        stateEl.style.color = activeSegmentStart !== null ? "var(--green)" : "var(--muted)";
+      }
     }
-    document.addEventListener('visibilitychange', updateRealActiveDisplay);
-    window.addEventListener('focus', updateRealActiveDisplay);
-    window.addEventListener('blur', updateRealActiveDisplay);
+
+    document.addEventListener("visibilitychange", updateRealActiveDisplay);
+    window.addEventListener("focus", updateRealActiveDisplay);
+    window.addEventListener("blur", updateRealActiveDisplay);
     setInterval(updateRealActiveDisplay, 1000);
 
     function renderSystemInfo(snap) {
       const apps = Array.isArray(snap?.runningApps) ? snap.runningApps : [];
-      $('aboutProcCount').textContent = apps.length ? apps.map((a) => (typeof a === 'string' ? a : (a.name || a.id))).join(', ') : 'Brak';
-      $('aboutPlatform').textContent = navigator.platform || NO_DATA;
-      $('valAboutShort').textContent = navigator.platform || NO_DATA;
+      const procText = apps.length
+        ? apps.map((a) => (typeof a === "string" ? a : (a.name || a.id))).join(", ")
+        : "Brak";
+      document.getElementById("aboutProcCount").textContent = procText;
+      document.getElementById("aboutPlatform").textContent = navigator.platform || NO_DATA;
+      document.getElementById("valAboutShort").textContent = navigator.platform || NO_DATA;
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Modal (backdrop + powierzchnia szklana + warstwa treści)         */
-    /* ---------------------------------------------------------------- */
-    const modalCard = $('modalCard'), modalIcon = $('modalIcon'), modalTitle = $('modalTitle'), modalSub = $('modalSub'), modalBody = $('modalBody'), modalActions = $('modalActions');
-    function syncSurface() {
-      const r = modalCard.getBoundingClientRect();
-      const s = $('modalSurface').style;
-      s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px';
-    }
-    if (window.ResizeObserver) { new ResizeObserver(() => { if (modalOpen()) { syncSurface(); } }).observe(modalCard); }
-    function showModal() {
-      ['modalBackdrop', 'modalSurface', 'modalLayer'].forEach((id) => $(id).classList.remove('hidden'));
-      syncSurface();
-      requestAnimationFrame(syncSurface);
-    }
+    const mainView = document.getElementById("mainView");
+    const pages = Object.fromEntries(
+      ["network", "battery", "glassbars", "wallpaper", "security", "time", "about"]
+        .map((k) => [k, document.getElementById("page-" + k)])
+    );
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalCard = document.getElementById("modalCard");
+    const modalIcon = document.getElementById("modalIcon");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+    const modalBody = document.getElementById("modalBody");
+    const modalActions = document.getElementById("modalActions");
+
     function closeModal() {
-      ['modalBackdrop', 'modalSurface', 'modalLayer'].forEach((id) => $(id).classList.add('hidden'));
-      modalBody.innerHTML = ''; modalActions.innerHTML = ''; modalSub.classList.remove('error');
+      modalCard.style.transform = "";
+      modalCard.style.opacity = "";
+      modalBackdrop.classList.add("hidden");
+      modalBody.innerHTML = "";
+      modalActions.innerHTML = "";
+      modalSub.classList.remove("error");
     }
-    $('modalBackdrop').addEventListener('click', closeModal);
+
+    function resetSettingsView(targetTab = "main") {
+      closeModal();
+      const searchEl = document.getElementById("searchInput");
+      if (searchEl) {
+        searchEl.value = "";
+        document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.remove("hidden"));
+      }
+      Object.values(pages).forEach((panel) => {
+        if (!panel) return;
+        panel.classList.add("hidden");
+        panel.classList.remove("sliding");
+        panel.style.transform = "";
+        panel.style.opacity = "";
+        panel.querySelectorAll(".scroll-area").forEach((area) => { area.scrollTop = 0; });
+      });
+      const mainScroll = document.getElementById("mainScroll");
+      if (mainScroll) mainScroll.scrollTop = 0;
+
+      if (targetTab && pages[targetTab]) {
+        currentPage = targetTab;
+        mainView.classList.add("hidden");
+        pages[targetTab].classList.remove("hidden");
+      } else {
+        currentPage = null;
+        mainView.classList.remove("hidden");
+      }
+    }
+
+    function attachDownDrag(el, shouldIgnore, onDismiss) {
+      let startY = 0, deltaY = 0, dragging = false;
+      el.addEventListener("pointerdown", (e) => {
+        if (shouldIgnore(e)) return;
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        dragging = true; startY = e.clientY; deltaY = 0;
+        el.classList?.add("sliding");
+        el.style.transition = "none";
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        deltaY = Math.max(0, e.clientY - startY);
+        el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+        el.style.opacity = String(Math.max(0.25, 1 - deltaY / 230));
+      });
+      const finish = () => {
+        if (!dragging) return;
+        dragging = false;
+        el.classList?.remove("sliding");
+        el.style.transition = "";
+        const dismissed = deltaY > 75;
+        el.style.transform = "";
+        el.style.opacity = "";
+        deltaY = 0;
+        if (dismissed) onDismiss();
+      };
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
+    }
+
+    attachDownDrag(modalCard, (e) => Boolean(e.target.closest("button, .pattern-box, .pin-keypad")), closeModal);
 
     class PatternPad {
       constructor(container, { onComplete } = {}) {
-        this.container = container; this.onComplete = onComplete;
-        this.nodes = []; this.selected = []; this.dragging = false; this.pointerPos = null;
+        this.container = container;
+        this.onComplete = onComplete;
+        this.nodes = [];
+        this.selected = [];
+        this.dragging = false;
+        this.pointerPos = null;
         this.build();
       }
+
       build() {
-        this.container.innerHTML = '';
-        const box = document.createElement('div'); box.className = 'pattern-box';
-        this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        this.svg.setAttribute('class', 'pattern-svg'); this.svg.setAttribute('viewBox', '0 0 222 222');
-        const grid = document.createElement('div'); grid.className = 'pattern-grid';
+        this.container.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "pattern-box";
+        this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        this.svg.setAttribute("class", "pattern-svg");
+        this.svg.setAttribute("viewBox", "0 0 222 222");
+        const grid = document.createElement("div");
+        grid.className = "pattern-grid";
         for (let i = 0; i < 9; i++) {
-          const node = document.createElement('div'); node.className = 'pattern-node';
-          node.innerHTML = '<div class="pattern-dot"></div>';
-          grid.appendChild(node); this.nodes.push(node);
+          const node = document.createElement("div");
+          node.className = "pattern-node";
+          node.innerHTML = `<div class="pattern-dot"></div>`;
+          grid.appendChild(node);
+          this.nodes.push(node);
         }
-        box.append(this.svg, grid); this.container.appendChild(box); this.box = box;
-        box.addEventListener('pointerdown', (e) => { e.preventDefault(); box.setPointerCapture(e.pointerId); this.clearState(); this.dragging = true; this.handlePointer(e); });
-        box.addEventListener('pointermove', (e) => { if (this.dragging) { this.handlePointer(e); } });
+        box.append(this.svg, grid);
+        this.container.appendChild(box);
+        this.box = box;
+
+        box.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          box.setPointerCapture(e.pointerId);
+          this.clearState();
+          this.dragging = true;
+          this.handlePointer(e);
+        });
+        box.addEventListener("pointermove", (e) => { if (this.dragging) this.handlePointer(e); });
         const finish = () => {
-          if (!this.dragging) { return; }
-          this.dragging = false; this.pointerPos = null; this.drawLines();
-          if (this.selected.length > 0 && this.onComplete) { this.onComplete(this.selected.join('-'), this.selected.length); }
+          if (!this.dragging) return;
+          this.dragging = false;
+          this.pointerPos = null;
+          this.drawLines();
+          if (this.selected.length > 0 && this.onComplete) this.onComplete(this.selected.join("-"), this.selected.length);
         };
-        box.addEventListener('pointerup', finish); box.addEventListener('pointercancel', finish);
+        box.addEventListener("pointerup", finish);
+        box.addEventListener("pointercancel", finish);
       }
-      getNodeCenter(i) { return { x: 37 + (i % 3) * 74, y: 37 + Math.floor(i / 3) * 74 }; }
+
+      getNodeCenter(idx) { return { x: 37 + (idx % 3) * 74, y: 37 + Math.floor(idx / 3) * 74 }; }
+
       getIntermediateNode(a, b) {
         const r1 = Math.floor(a / 3), c1 = a % 3, r2 = Math.floor(b / 3), c2 = b % 3;
-        if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) { const mid = ((r1 + r2) / 2) * 3 + (c1 + c2) / 2; if (mid !== a && mid !== b) { return mid; } }
+        if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) {
+          const mid = ((r1 + r2) / 2) * 3 + (c1 + c2) / 2;
+          if (mid !== a && mid !== b) return mid;
+        }
         return null;
       }
+
       activateNode(idx) {
-        if (this.selected.includes(idx)) { return; }
+        if (this.selected.includes(idx)) return;
         if (this.selected.length > 0) {
           const mid = this.getIntermediateNode(this.selected[this.selected.length - 1], idx);
-          if (mid !== null && !this.selected.includes(mid)) { this.selected.push(mid); this.nodes[mid].classList.add('active'); }
+          if (mid !== null && !this.selected.includes(mid)) { this.selected.push(mid); this.nodes[mid].classList.add("active"); }
         }
-        this.selected.push(idx); this.nodes[idx].classList.add('active');
+        this.selected.push(idx);
+        this.nodes[idx].classList.add("active");
       }
+
       handlePointer(e) {
         const rect = this.box.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * 222, y = ((e.clientY - rect.top) / rect.height) * 222;
+        const x = ((e.clientX - rect.left) / rect.width) * 222;
+        const y = ((e.clientY - rect.top) / rect.height) * 222;
         this.pointerPos = { x, y };
-        for (let i = 0; i < 9; i++) { const c = this.getNodeCenter(i); if (Math.hypot(x - c.x, y - c.y) <= 24) { this.activateNode(i); } }
+        for (let i = 0; i < 9; i++) {
+          const c = this.getNodeCenter(i);
+          if (Math.hypot(x - c.x, y - c.y) <= 24) this.activateNode(i);
+        }
         this.drawLines();
       }
-      drawLines(isError) {
-        this.svg.innerHTML = '';
-        if (!this.selected.length) { return; }
+
+      drawLines(isError = false) {
+        this.svg.innerHTML = "";
+        if (!this.selected.length) return;
+        const strokeColor = isError ? "#ff453a" : "var(--blue, #0a84ff)";
         const pts = this.selected.map((i) => this.getNodeCenter(i));
-        if (this.dragging && this.pointerPos) { pts.push(this.pointerPos); }
+        if (this.dragging && this.pointerPos) pts.push(this.pointerPos);
         for (let i = 0; i < pts.length - 1; i++) {
-          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          line.setAttribute('x1', pts[i].x); line.setAttribute('y1', pts[i].y); line.setAttribute('x2', pts[i + 1].x); line.setAttribute('y2', pts[i + 1].y);
-          line.setAttribute('stroke-width', '4'); line.setAttribute('stroke-linecap', 'round');
-          line.style.stroke = isError ? '#ff453a' : 'var(--accent)';
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", String(pts[i].x)); line.setAttribute("y1", String(pts[i].y));
+          line.setAttribute("x2", String(pts[i + 1].x)); line.setAttribute("y2", String(pts[i + 1].y));
+          line.setAttribute("stroke", strokeColor); line.setAttribute("stroke-width", "4"); line.setAttribute("stroke-linecap", "round");
           this.svg.appendChild(line);
         }
       }
-      showError() { this.nodes.forEach((n) => { if (n.classList.contains('active')) { n.classList.add('error'); } }); this.drawLines(true); setTimeout(() => this.clearState(), 450); }
-      clearState() { this.selected = []; this.pointerPos = null; this.svg.innerHTML = ''; this.nodes.forEach((n) => n.classList.remove('active', 'error')); }
+
+      showError() {
+        this.nodes.forEach((n) => { if (n.classList.contains("active")) n.classList.add("error"); });
+        this.drawLines(true);
+        setTimeout(() => this.clearState(), 450);
+      }
+
+      clearState() {
+        this.selected = []; this.pointerPos = null; this.svg.innerHTML = "";
+        this.nodes.forEach((n) => n.classList.remove("active", "error"));
+      }
     }
 
     function renderModalPinPad(container, onFourDigits) {
-      let buffer = '';
-      const dotsWrap = document.createElement('div'); dotsWrap.className = 'pin-dots';
-      const dots = Array.from({ length: 4 }, () => { const d = document.createElement('div'); d.className = 'pin-dot'; dotsWrap.appendChild(d); return d; });
-      const keypad = document.createElement('div'); keypad.className = 'pin-keypad';
-      const updateDots = () => dots.forEach((d, i) => d.classList.toggle('filled', i < buffer.length));
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach((k) => {
-        const btn = document.createElement('button'); btn.type = 'button';
-        btn.className = k === '' ? 'pin-key empty' : 'pin-key'; btn.textContent = k;
-        btn.addEventListener('click', () => {
-          if (k === '⌫') { buffer = buffer.slice(0, -1); updateDots(); return; }
-          if (buffer.length >= 4) { return; }
+      let buffer = "";
+      const dotsWrap = document.createElement("div"); dotsWrap.className = "pin-dots";
+      const dots = Array.from({ length: 4 }, () => { const d = document.createElement("div"); d.className = "pin-dot"; dotsWrap.appendChild(d); return d; });
+      const keypad = document.createElement("div"); keypad.className = "pin-keypad";
+      const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < buffer.length));
+      ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach((k) => {
+        const btn = document.createElement("button"); btn.type = "button";
+        btn.className = k === "" ? "pin-key empty" : "pin-key"; btn.textContent = k;
+        btn.addEventListener("click", () => {
+          if (k === "⌫") { buffer = buffer.slice(0, -1); updateDots(); return; }
+          if (buffer.length >= 4) return;
           buffer += k; updateDots();
-          if (buffer.length === 4 && !onFourDigits(buffer)) { setTimeout(() => { buffer = ''; updateDots(); }, 220); }
+          if (buffer.length === 4 && !onFourDigits(buffer)) {
+            setTimeout(() => { buffer = ""; updateDots(); }, 220);
+          }
         });
         keypad.appendChild(btn);
       });
@@ -611,211 +987,318 @@
 
     function promptVerifyCurrentSecurity(reasonText, onVerified) {
       const s = latestSnapshot?.settings;
-      if (!s || s.securityType === 'none' || !s.securitySecret) { return onVerified(); }
-      modalIcon.classList.remove('hidden');
-      modalTitle.textContent = s.securityType === 'pattern' ? 'Potwierdź wzór' : 'Potwierdź PIN';
-      modalSub.textContent = reasonText; modalSub.classList.remove('error'); modalBody.innerHTML = '';
-      modalActions.className = 'modal-actions single';
-      modalActions.innerHTML = '<button type="button" class="btn-secondary" id="mCancelVerify">Anuluj</button>';
-      showModal();
-      $('mCancelVerify').addEventListener('click', closeModal);
-      if (s.securityType === 'pattern') {
+      if (!s || s.securityType === "none" || !s.securitySecret) return onVerified();
+      modalIcon.classList.remove("hidden");
+      modalTitle.textContent = s.securityType === "pattern" ? "Potwierdź wzór" : "Potwierdź PIN";
+      modalSub.textContent = reasonText; modalSub.classList.remove("error"); modalBody.innerHTML = "";
+      modalActions.className = "modal-actions single";
+      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelVerify">Anuluj</button>`;
+      modalBackdrop.classList.remove("hidden");
+      document.getElementById("mCancelVerify").addEventListener("click", closeModal);
+
+      if (s.securityType === "pattern") {
         const pad = new PatternPad(modalBody, {
-          onComplete: (seq) => {
-            if (seq === s.securitySecret) { closeModal(); onVerified(); }
-            else { modalSub.textContent = 'Nieprawidłowy wzór.'; modalSub.classList.add('error'); pad.showError(); }
-          }
+          onComplete: (seq) => seq === s.securitySecret ? (closeModal(), onVerified()) : (modalSub.textContent = "Nieprawidłowy wzór.", modalSub.classList.add("error"), pad.showError())
         });
       } else {
-        renderModalPinPad(modalBody, (entered) => {
-          if (entered === s.securitySecret) { closeModal(); onVerified(); return true; }
-          modalSub.textContent = 'Nieprawidłowy PIN.'; modalSub.classList.add('error'); return false;
-        });
+        renderModalPinPad(modalBody, (entered) => entered === s.securitySecret ? (closeModal(), onVerified(), true) : (modalSub.textContent = "Nieprawidłowy PIN.", modalSub.classList.add("error"), false));
       }
-      syncSurface();
     }
 
     function openPatternSetupFlow() {
-      let first = null;
-      modalIcon.classList.add('hidden'); modalTitle.textContent = 'Ustaw wzór';
-      modalSub.textContent = 'Połącz co najmniej 4 punkty'; modalSub.classList.remove('error'); modalBody.innerHTML = '';
-      modalActions.className = 'modal-actions single';
-      modalActions.innerHTML = '<button type="button" class="btn-secondary" id="mCancelSetup">Anuluj</button>';
-      showModal();
-      $('mCancelSetup').addEventListener('click', closeModal);
+      let firstPattern = null;
+      modalIcon.classList.add("hidden"); modalTitle.textContent = "Ustaw wzór";
+      modalSub.textContent = "Połącz co najmniej 4 punkty"; modalSub.classList.remove("error");
+      modalBody.innerHTML = ""; modalActions.className = "modal-actions single";
+      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelSetup">Anuluj</button>`;
+      modalBackdrop.classList.remove("hidden");
+      document.getElementById("mCancelSetup").addEventListener("click", closeModal);
+
       const pad = new PatternPad(modalBody, {
         onComplete: (seq, count) => {
-          if (count < 4) { modalSub.textContent = 'Połącz minimum 4 punkty'; modalSub.classList.add('error'); pad.showError(); return; }
-          if (!first) { first = seq; modalTitle.textContent = 'Potwierdź wzór'; modalSub.textContent = 'Narysuj ten sam wzór ponownie'; modalSub.classList.remove('error'); setTimeout(() => pad.clearState(), 160); }
-          else if (seq === first) { sendSettingPatch({ securityType: 'pattern', securitySecret: seq }); closeModal(); }
-          else { first = null; modalTitle.textContent = 'Ustaw wzór'; modalSub.textContent = 'Wzory nie są zgodne.'; modalSub.classList.add('error'); pad.showError(); }
+          if (count < 4) { modalSub.textContent = "Połącz minimum 4 punkty"; modalSub.classList.add("error"); pad.showError(); return; }
+          if (!firstPattern) {
+            firstPattern = seq; modalTitle.textContent = "Potwierdź wzór"; modalSub.textContent = "Narysuj ten sam wzór ponownie"; modalSub.classList.remove("error");
+            setTimeout(() => pad.clearState(), 160);
+          } else if (seq === firstPattern) {
+            sendSettingPatch({ securityType: "pattern", securitySecret: seq }); closeModal();
+          } else {
+            firstPattern = null; modalTitle.textContent = "Ustaw wzór"; modalSub.textContent = "Wzory nie są zgodne."; modalSub.classList.add("error"); pad.showError();
+          }
         }
       });
-      syncSurface();
     }
 
     function openPinSetupFlow() {
       let firstPin = null;
       const renderStep = () => {
-        modalIcon.classList.add('hidden');
-        modalTitle.textContent = firstPin ? 'Potwierdź PIN' : 'Ustaw PIN';
-        modalSub.textContent = firstPin ? 'Wpisz ten sam PIN ponownie' : 'Wpisz 4 cyfry';
-        modalSub.classList.remove('error'); modalBody.innerHTML = '';
-        modalActions.className = 'modal-actions single';
-        modalActions.innerHTML = '<button type="button" class="btn-secondary" id="mCancelPin">Anuluj</button>';
-        showModal();
-        $('mCancelPin').addEventListener('click', closeModal);
+        modalIcon.classList.add("hidden");
+        modalTitle.textContent = firstPin ? "Potwierdź PIN" : "Ustaw PIN";
+        modalSub.textContent = firstPin ? "Wpisz ten sam PIN ponownie" : "Wpisz 4 cyfry";
+        modalSub.classList.remove("error"); modalBody.innerHTML = "";
+        modalActions.className = "modal-actions single";
+        modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelPin">Anuluj</button>`;
+        modalBackdrop.classList.remove("hidden");
+        document.getElementById("mCancelPin").addEventListener("click", closeModal);
         renderModalPinPad(modalBody, (digits) => {
           if (!firstPin) { firstPin = digits; setTimeout(renderStep, 140); return true; }
-          if (digits === firstPin) { sendSettingPatch({ securityType: 'pin', securitySecret: digits }); closeModal(); return true; }
+          if (digits === firstPin) { sendSettingPatch({ securityType: "pin", securitySecret: digits }); closeModal(); return true; }
           firstPin = null;
-          setTimeout(() => { renderStep(); modalSub.textContent = 'Kody PIN nie są zgodne.'; modalSub.classList.add('error'); }, 200);
+          setTimeout(() => { renderStep(); modalSub.textContent = "Kody PIN nie są zgodne."; modalSub.classList.add("error"); }, 200);
           return false;
         });
-        syncSurface();
       };
       renderStep();
     }
 
     function openFactoryResetConfirm() {
-      modalIcon.classList.remove('hidden'); modalTitle.textContent = 'Przywrócić ustawienia fabryczne?';
-      modalSub.textContent = 'Wszystkie ustawienia oraz blokada ekranu zostaną zresetowane.'; modalSub.classList.remove('error'); modalBody.innerHTML = '';
-      modalActions.className = 'modal-actions';
-      modalActions.innerHTML = '<button type="button" class="btn-secondary" id="mResetNo">Anuluj</button><button type="button" class="btn-danger" id="mResetYes">Resetuj</button>';
-      showModal();
-      $('mResetNo').addEventListener('click', closeModal);
-      $('mResetYes').addEventListener('click', () => {
+      modalIcon.classList.remove("hidden"); modalTitle.textContent = "Przywrócić ustawienia fabryczne?";
+      modalSub.textContent = "Wszystkie ustawienia oraz blokada ekranu zostaną zresetowane.";
+      modalSub.classList.remove("error"); modalBody.innerHTML = "";
+      modalActions.className = "modal-actions";
+      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mResetNo">Anuluj</button><button type="button" class="btn-danger" id="mResetYes">Resetuj</button>`;
+      modalBackdrop.classList.remove("hidden");
+      document.getElementById("mResetNo").addEventListener("click", closeModal);
+      document.getElementById("mResetYes").addEventListener("click", () => {
         closeModal();
-        promptVerifyCurrentSecurity('Potwierdź blokadę, aby zresetować ustawienia', () => {
-          T.setTheme('glass', { silent: true }); // domyślny motyw ZenOS
-          window.parent.postMessage({ source: 'SETTINGS_APP', type: 'RESET_SETTINGS' }, '*');
+        promptVerifyCurrentSecurity("Potwierdź blokadę, aby zresetować ustawienia", () => {
+          window.parent.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*");
         });
       });
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Tapeta                                                           */
-    /* ---------------------------------------------------------------- */
-    const normalizeWpPath = (p) => (typeof p === 'string' ? p.replace(/^(\.\.\/)+/, '') : '');
+    function bindPillSlider(sliderEl, fillEl, onValueChange) {
+      const min = Number(sliderEl.dataset.min), max = Number(sliderEl.dataset.max);
+      let dragging = false;
+      const updateFromEvent = (e) => {
+        const rect = sliderEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        fillEl.style.width = `${ratio * 100}%`;
+        onValueChange(Math.round(min + ratio * (max - min)));
+      };
+      sliderEl.addEventListener("pointerdown", (e) => { e.preventDefault(); sliderEl.setPointerCapture(e.pointerId); dragging = true; updateFromEvent(e); });
+      sliderEl.addEventListener("pointermove", (e) => { if (dragging) updateFromEvent(e); });
+      const stop = () => { dragging = false; };
+      sliderEl.addEventListener("pointerup", stop); sliderEl.addEventListener("pointercancel", stop);
+    }
+
+    function setSliderVisual(val, min, max, fillEl, labelEl, suffix) {
+      fillEl.style.width = `${Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))}%`;
+      if (labelEl) labelEl.textContent = `${val}${suffix}`;
+    }
+
+    function normalizeWpPath(p) { return typeof p === "string" ? p.replace(/^(\.\.\/)+/, "") : ""; }
+
     function renderWallpaperPicker(currentPath) {
-      const grid = $('wallpaperGrid');
-      grid.innerHTML = '';
+      const grid = document.getElementById("wallpaperGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
       const normCurrent = normalizeWpPath(currentPath);
       WALLPAPERS.forEach((wpPath) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'wallpaper-item' + (normCurrent && normCurrent === normalizeWpPath(wpPath) ? ' selected' : '');
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "wallpaper-item" + (normCurrent && normCurrent === normalizeWpPath(wpPath) ? " selected" : "");
         card.innerHTML = `<img class="wallpaper-thumb" src="${wpPath}" alt="" loading="lazy" />`;
-        card.querySelector('img').addEventListener('error', () => card.classList.add('broken'));
-        card.addEventListener('click', () => sendSettingPatch({ wallpaper: wpPath }));
+        card.querySelector("img").addEventListener("error", () => card.classList.add("broken"));
+        card.addEventListener("click", () => sendSettingPatch({ wallpaper: wpPath }));
         grid.appendChild(card);
       });
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Render stanu z systemu                                           */
-    /* ---------------------------------------------------------------- */
-    function setSwitchState(btn, on) { btn.classList.toggle('on', Boolean(on)); btn.setAttribute('aria-checked', String(Boolean(on))); }
-    const setText = (id, v) => { const el = $(id); if (el.textContent !== v) { el.textContent = v; } };
+    function openSubpage(name) {
+      if (!pages[name]) return;
+      currentPage = name;
+      mainView.classList.add("hidden");
+      Object.values(pages).forEach((el) => el.classList.add("hidden"));
+      pages[name].classList.remove("hidden");
+    }
+
+    function goBackInApp() {
+      if (!modalBackdrop.classList.contains("hidden")) { closeModal(); return; }
+      if (!currentPage) return;
+      currentPage = null;
+      Object.values(pages).forEach((el) => el.classList.add("hidden"));
+      mainView.classList.remove("hidden");
+    }
+
+    Object.values(pages).forEach((panel) => {
+      const header = panel?.querySelector(".sub-header");
+      if (header) attachDownDrag(panel, (e) => Boolean(e.target.closest(".back-btn")), goBackInApp);
+    });
+
+    function applyThemeVarsToTarget(doc, settings) {
+      if (!doc?.documentElement) return;
+      const activeTheme = settings.theme || "dark";
+      const root = doc.documentElement;
+      root.setAttribute("data-theme", activeTheme);
+      if (doc.body) doc.body.setAttribute("data-theme", activeTheme);
+      root.style.setProperty("--bar-opacity", String((settings.barGlassOpacity ?? 68) / 100));
+      root.style.setProperty("--bar-blur", `${settings.barGlassBlur ?? 22}px`);
+      root.style.setProperty("--bar-saturate", `${settings.barGlassSaturate ?? 150}%`);
+      root.style.setProperty("--bar-specular", String((settings.barGlassSpecular ?? 22) / 100));
+      if (settings.accent) root.style.setProperty("--accent", settings.accent);
+      if (activeTheme === "light") {
+        root.style.setProperty("--lg-bg", "#eef1f6"); root.style.setProperty("--lg-card-rgb", "255, 255, 255");
+        root.style.setProperty("--lg-text", "#111318"); root.style.setProperty("--lg-muted", "rgba(17, 19, 24, 0.62)");
+      } else {
+        root.style.setProperty("--lg-bg", "#050608"); root.style.setProperty("--lg-card-rgb", "22, 24, 30");
+        root.style.setProperty("--lg-text", "#f3f5f8"); root.style.setProperty("--lg-muted", "rgba(243, 245, 248, 0.60)");
+      }
+    }
+
+    function sendSettingPatch(patch) {
+      let nextSettings = { ...(latestSnapshot?.settings || {}), ...patch };
+      const bridge = window.LiquidThemeBridge || window.parent?.LiquidThemeBridge || window.top?.LiquidThemeBridge;
+      if (bridge?.applySettings) {
+        const bridged = bridge.applySettings(nextSettings, { broadcast: true });
+        if (bridged && typeof bridged === "object") nextSettings = { ...nextSettings, ...bridged };
+      } else {
+        try { localStorage.setItem("glassos_settings_v1", JSON.stringify(nextSettings)); } catch {}
+      }
+      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
+      applyThemeVarsToTarget(document, nextSettings);
+      try { if (window.parent && window.parent !== window && window.parent.document) applyThemeVarsToTarget(window.parent.document, nextSettings); } catch {}
+      renderSnapshot(latestSnapshot);
+      const outMsg = { source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch, settings: nextSettings };
+      try { window.parent?.postMessage(outMsg, "*"); } catch {}
+      try { if (window.top && window.top !== window.parent) window.top.postMessage(outMsg, "*"); } catch {}
+    }
+
+    function setSwitchState(btn, isOn) {
+      btn.classList.toggle("on", Boolean(isOn));
+      btn.setAttribute("aria-checked", String(Boolean(isOn)));
+    }
 
     function renderSnapshot(snap) {
-      if (!snap) { return; }
+      if (!snap) return;
       latestSnapshot = snap;
       const settings = snap.settings || {};
       const battery = snap.battery || {};
       const network = snap.network || { online: Boolean(navigator.onLine) };
+      const activeTheme = settings.theme || "dark";
 
-      syncRemoteTheme(settings);
-      document.documentElement.classList.toggle('no-anim', settings.animations === false);
+      applyThemeVarsToTarget(document, settings);
+      document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
+      document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.classList.toggle("active", btn.dataset.themeChoice === activeTheme));
 
-      setText('valNetwork', network.online ? (network.effectiveType ? network.effectiveType.toUpperCase() : 'Online') : 'Offline');
-      const hasRealBattery = Boolean(battery && battery.supported && typeof battery.level === 'number');
-      setText('valBattery', hasRealBattery ? `${battery.level}%` : NO_DATA);
-      setText('batLevelText', hasRealBattery ? `${battery.level}%` : NO_DATA);
-      setText('batChargingText', typeof battery.charging === 'boolean' ? (battery.charging ? 'Tak' : 'Nie') : NO_DATA);
+      document.getElementById("valNetwork").textContent = network.online
+        ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online")
+        : "Offline";
+
+      const hasRealBattery = Boolean(battery && battery.supported && typeof battery.level === "number");
+      document.getElementById("valBattery").textContent = hasRealBattery ? `${battery.level}%` : NO_DATA;
+      document.getElementById("batLevelText").textContent = hasRealBattery ? `${battery.level}%` : NO_DATA;
+      document.getElementById("batChargingText").textContent = typeof battery.charging === "boolean"
+        ? (battery.charging ? "Tak" : "Nie")
+        : NO_DATA;
+
       const remSec = battery.charging ? battery.chargingTime : battery.dischargingTime;
-      setText('batRemainText', (typeof remSec === 'number' && Number.isFinite(remSec) && remSec > 0) ? formatDurationPl(remSec * 1000) : NO_DATA);
+      document.getElementById("batRemainText").textContent = (typeof remSec === "number" && Number.isFinite(remSec) && remSec > 0)
+        ? formatDurationPl(remSec * 1000)
+        : NO_DATA;
+
       updateRealActiveDisplay();
 
-      const activeWp = WALLPAPERS.find((w) => normalizeWpPath(w) === normalizeWpPath(settings.wallpaper));
-      setText('valWallpaper', activeWp ? 'Wybrano' : 'Domyślna');
-      if (normalizeWpPath(settings.wallpaper) !== renderSnapshot._wp) { renderSnapshot._wp = normalizeWpPath(settings.wallpaper); renderWallpaperPicker(settings.wallpaper); }
+      setSliderVisual(Number(settings.barGlassOpacity ?? 68), 15, 92, document.getElementById("fillBarOpacity"), document.getElementById("barOpacityLabel"), "%");
+      setSliderVisual(Number(settings.barGlassBlur ?? 22), 0, 48, document.getElementById("fillBarBlur"), document.getElementById("barBlurLabel"), "px");
+      setSliderVisual(Number(settings.barGlassSaturate ?? 150), 100, 220, document.getElementById("fillBarSaturate"), document.getElementById("barSaturateLabel"), "%");
+      setSliderVisual(Number(settings.barGlassSpecular ?? 22), 0, 100, document.getElementById("fillBarSpecular"), document.getElementById("barSpecularLabel"), "%");
 
-      const secText = ({ none: 'Brak', pattern: 'Wzór', pin: 'PIN' })[settings.securityType] || 'Brak';
-      setText('valSecurity', secText); setText('secCurrentType', secText);
-      $('cardDisableSecurity').classList.toggle('is-empty', settings.securityType === 'none' || !settings.securityType);
+      const activeWp = WALLPAPERS.find((w) => normalizeWpPath(w) === normalizeWpPath(settings.wallpaper));
+      document.getElementById("valWallpaper").textContent = activeWp ? "Wybrano" : "Domyślna";
+      renderWallpaperPicker(settings.wallpaper);
+
+      const secMap = { none: "Brak", pattern: "Wzór", pin: "PIN" };
+      const secText = secMap[settings.securityType] || "Brak";
+      document.getElementById("valSecurity").textContent = secText;
+      document.getElementById("secCurrentType").textContent = secText;
+      document.getElementById("btnDisableSecurity").classList.toggle("hidden", settings.securityType === "none");
 
       const is24 = settings.hour24 !== false;
-      setText('valFormat24', is24 ? '24h' : '12h');
-      setText('netOnlineText', network.online ? 'Online' : 'Offline');
-      setText('netTypeText', network.effectiveType || NO_DATA);
-      setText('netDownlinkText', typeof network.downlink === 'number' ? `${network.downlink} Mb/s` : NO_DATA);
+      document.getElementById("valFormat24").textContent = is24 ? "24h" : "12h";
+      document.getElementById("netOnlineText").textContent = network.online ? "Online" : "Offline";
+      document.getElementById("netTypeText").textContent = network.effectiveType || NO_DATA;
+      document.getElementById("netDownlinkText").textContent = typeof network.downlink === "number" ? `${network.downlink} Mb/s` : NO_DATA;
 
-      setSwitchState($('swFocus'), Boolean(settings.focusMode));
-      setSwitchState($('swAnimations'), settings.animations !== false);
-      setSwitchState($('swHour24'), is24);
-      setSwitchState($('swLockOnStart'), settings.lockOnStart !== false);
+      setSwitchState(document.getElementById("swFocus"), Boolean(settings.focusMode));
+      setSwitchState(document.getElementById("swAnimations"), settings.animations !== false);
+      setSwitchState(document.getElementById("swHour24"), is24);
+      setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart !== false);
       renderSystemInfo(snap);
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Zdarzenia                                                        */
-    /* ---------------------------------------------------------------- */
-    function bindEvents() {
-      document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.open)));
-      document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', goBackInApp));
-      $('btnClearWallpaper').addEventListener('click', () => sendSettingPatch({ wallpaper: null }));
-      $('btnSetPattern').addEventListener('click', () => promptVerifyCurrentSecurity('Potwierdź obecne zabezpieczenie', openPatternSetupFlow));
-      $('btnSetPin').addEventListener('click', () => promptVerifyCurrentSecurity('Potwierdź obecne zabezpieczenie', openPinSetupFlow));
-      $('btnDisableSecurity').addEventListener('click', () => promptVerifyCurrentSecurity('Potwierdź, aby wyłączyć blokadę', () => sendSettingPatch({ securityType: 'none', securitySecret: '' })));
-      $('btnResetSettings').addEventListener('click', openFactoryResetConfirm);
-      [['swFocus', 'focusMode', false], ['swAnimations', 'animations', true], ['swHour24', 'hour24', true], ['swLockOnStart', 'lockOnStart', true]].forEach(([id, key, defTrue]) => {
-        $(id).addEventListener('click', () => {
-          const cur = defTrue ? latestSnapshot?.settings?.[key] !== false : Boolean(latestSnapshot?.settings?.[key]);
-          sendSettingPatch({ [key]: !cur });
-        });
-      });
-      $('searchInput').addEventListener('input', (e) => applySearch(e.target.value.trim().toLowerCase()));
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) { resetSettingsView('main'); } });
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => sendSettingPatch({ theme: btn.dataset.themeChoice, accent: btn.dataset.accentChoice || "#0a84ff" }));
+    });
+    document.querySelectorAll("[data-open]").forEach((btn) => {
+      btn.addEventListener("click", () => openSubpage(btn.dataset.open));
+    });
+    document.querySelectorAll("[data-back]").forEach((btn) => btn.addEventListener("click", goBackInApp));
 
-      window.addEventListener('message', (event) => {
-        const d = event.data;
-        if (!d || d.source !== 'GLASS_OS') { return; }
-        if (d.type === 'RESET_VIEW') { resetSettingsView(d.tab === 'wallpaper' ? 'wallpaper' : 'main'); }
-        else if (d.type === 'INIT_STATE') {
-          resetSettingsView('main'); renderSnapshot(d.payload);
-          if (!didInitialPush) { didInitialPush = true; schedulePush(0); } // przekaż do systemu zapisany motyw (localStorage jest źródłem prawdy)
-        }
-        else if (d.type === 'SETTINGS_UPDATED' || d.type === 'PROCESSES_CHANGED') { renderSnapshot(d.payload); }
-        else if (d.type === 'BATTERY_UPDATED' && latestSnapshot) { renderSnapshot({ ...latestSnapshot, battery: d.payload }); }
-        else if (d.type === 'NETWORK_UPDATED' && latestSnapshot) { renderSnapshot({ ...latestSnapshot, network: d.payload }); }
-        else if (d.type === 'BACK_GESTURE') { goBackInApp(); }
+    [
+      ["sliderBarOpacity", "fillBarOpacity", "barOpacityLabel", "%", (v) => ({ barGlassOpacity: v })],
+      ["sliderBarBlur", "fillBarBlur", "barBlurLabel", "px", (v) => ({ barGlassBlur: v, glassBlur: v })],
+      ["sliderBarSaturate", "fillBarSaturate", "barSaturateLabel", "%", (v) => ({ barGlassSaturate: v })],
+      ["sliderBarSpecular", "fillBarSpecular", "barSpecularLabel", "%", (v) => ({ barGlassSpecular: v })]
+    ].forEach(([sId, fId, lId, suf, mkPatch]) => {
+      bindPillSlider(document.getElementById(sId), document.getElementById(fId), (val) => {
+        document.getElementById(lId).textContent = `${val}${suf}`;
+        sendSettingPatch(mkPatch(val));
       });
-    }
+    });
 
-    /* ---------------------------------------------------------------- */
-    /* Start                                                            */
-    /* ---------------------------------------------------------------- */
-    buildUI();
-    bindThemeUI();
-    bindEvents();
-    T.applyToDocument(document);
-    syncThemeUI(T.getState());
-    setView('main');
-    renderWallpaperPicker(null);
-    renderSystemInfo(null);
-    onEngineMode('pending');
+    const PRESETS = {
+      clear: { theme: "glass", accent: "#5ac8fa", barGlassOpacity: 36, barGlassBlur: 22, glassBlur: 22, barGlassSaturate: 165, barGlassSpecular: 35 },
+      frosted: { barGlassOpacity: 50, barGlassBlur: 36, glassBlur: 36, barGlassSaturate: 185, barGlassSpecular: 28 },
+      matte: { theme: "dark", accent: "#0a84ff", barGlassOpacity: 80, barGlassBlur: 16, glassBlur: 16, barGlassSaturate: 125, barGlassSpecular: 14 }
+    };
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => { if (PRESETS[btn.dataset.preset]) sendSettingPatch(PRESETS[btn.dataset.preset]); });
+    });
+
+    document.getElementById("btnClearWallpaper").addEventListener("click", () => sendSettingPatch({ wallpaper: null }));
+    document.getElementById("btnSetPattern").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie", openPatternSetupFlow));
+    document.getElementById("btnSetPin").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie", openPinSetupFlow));
+    document.getElementById("btnDisableSecurity").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź, aby wyłączyć blokadę", () => sendSettingPatch({ securityType: "none", securitySecret: "" })));
+    document.getElementById("btnResetSettings").addEventListener("click", openFactoryResetConfirm);
+
+    [
+      ["swFocus", "focusMode", false],
+      ["swAnimations", "animations", true],
+      ["swHour24", "hour24", true],
+      ["swLockOnStart", "lockOnStart", true]
+    ].forEach(([id, key, defTrue]) => {
+      document.getElementById(id).addEventListener("click", () => {
+        const cur = defTrue ? latestSnapshot?.settings?.[key] !== false : Boolean(latestSnapshot?.settings?.[key]);
+        sendSettingPatch({ [key]: !cur });
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.toggle("hidden", Boolean(q) && !r.textContent.toLowerCase().includes(q)));
+    });
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) resetSettingsView("main"); });
+
+    window.addEventListener("message", (event) => {
+      const d = event.data;
+      if (!d || d.source !== "GLASS_OS") return;
+      if (d.type === "RESET_VIEW") resetSettingsView(d.tab === "wallpaper" ? "wallpaper" : "main");
+      else if (d.type === "INIT_STATE") { resetSettingsView("main"); renderSnapshot(d.payload); }
+      else if (d.type === "SETTINGS_UPDATED" || d.type === "PROCESSES_CHANGED") renderSnapshot(d.payload);
+      else if (d.type === "BATTERY_UPDATED" && latestSnapshot) renderSnapshot({ ...latestSnapshot, battery: d.payload });
+      else if (d.type === "NETWORK_UPDATED" && latestSnapshot) renderSnapshot({ ...latestSnapshot, network: d.payload });
+      else if (d.type === "BACK_GESTURE") goBackInApp();
+    });
 
     const initialBridgeSettings = window.LiquidThemeBridge?.getSettings?.() || window.parent?.LiquidThemeBridge?.getSettings?.() || null;
-    renderSnapshot({ settings: initialBridgeSettings || {} });
-
-    if (window.ZenGlass) {
-      window.ZenGlass.mount({ root, background: [$('bg')], onMode: onEngineMode });
-    } else {
-      onEngineMode('fallback');
-    }
-    try { window.parent.postMessage({ source: 'SETTINGS_APP', type: 'REQUEST_STATE' }, '*'); } catch (e) { /* ignore */ }
-  })();
+    resetSettingsView("main");
+    renderWallpaperPicker(initialBridgeSettings?.wallpaper || null);
+    renderSystemInfo(null);
+    updateRealActiveDisplay();
+    if (initialBridgeSettings) renderSnapshot({ settings: initialBridgeSettings });
+    window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
   </script>
 </body>
 </html>
