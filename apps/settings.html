@@ -2,925 +2,947 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ustawienia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liquid Glass — Twoje 3 Presety</title>
   <style>
     :root {
-      --lg-bg: #050608;
-      --lg-card-rgb: 22, 24, 30;
-      --lg-text: #f3f5f8;
-      --lg-muted: rgba(243, 245, 248, 0.60);
-      --bar-opacity: 0.68;
-      --bar-blur: 22px;
-      --bar-saturate: 150%;
-      --bar-specular: 0.22;
-
-      --bg: var(--lg-bg);
-      --card: rgba(var(--lg-card-rgb), var(--bar-opacity));
-      --card-hover: rgba(var(--lg-card-rgb), min(0.95, calc(var(--bar-opacity) + 0.14)));
-      --border: rgba(255, 255, 255, calc(0.06 + var(--bar-specular) * 0.18));
-      --divider: rgba(255, 255, 255, 0.08);
-      --text: var(--lg-text);
-      --muted: var(--lg-muted);
-      --blue: var(--accent, #0a84ff);
-      --green: #30d158;
-      --orange: #ff9f0a;
-      --red: #ff453a;
-      --slate: #5c606a;
-    }
-
-    :root[data-theme="amoled"] {
-      --lg-bg: #000000;
-      --lg-card-rgb: 14, 16, 20;
-    }
-
-    :root[data-theme="glass"] {
-      --lg-bg: #070b12;
-      --lg-card-rgb: 36, 46, 62;
-    }
-
-    :root[data-theme="light"] {
-      --lg-bg: #eef1f6;
-      --lg-card-rgb: 255, 255, 255;
-      --lg-text: #111318;
-      --lg-muted: rgba(17, 19, 24, 0.62);
+      --bg: #0c0e14;
+      --surface: #141824;
+      --surface-2: #1a2030;
+      --text: #eef1f7;
+      --muted: #9aa4b8;
+      --accent: #6c8cff;
+      --accent-hover: #839eff;
+      --border: rgba(255, 255, 255, 0.08);
     }
 
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--lg-bg);
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      overflow: hidden;
-    }
-
-    .app-root {
-      position: relative;
-      width: 100%;
-      height: 100%;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background: var(--lg-bg);
-      padding-top: 46px;
-      padding-bottom: 34px;
-    }
-
-    .top-header { padding: 10px 18px 8px; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-    .page-title { font-size: 25px; font-weight: 700; letter-spacing: -0.4px; }
-
-    .sub-header {
-      padding: 10px 14px;
-      display: flex;
       align-items: center;
-      gap: 10px;
-      border-bottom: 1px solid var(--divider);
-      background: var(--lg-bg);
-      touch-action: none;
-      cursor: grab;
+      padding: 24px;
+      gap: 18px;
     }
 
-    .back-btn {
-      width: 32px; height: 32px; border-radius: 50%;
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    .presets-bar {
+      width: min(920px, 100%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
     }
 
-    .sub-title { font-size: 16px; font-weight: 600; }
-    .subpage-panel { display: flex; flex-direction: column; height: 100%; background: var(--lg-bg); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease; }
-    .subpage-panel.sliding { transition: none !important; }
-    .scroll-area { flex: 1; overflow-y: auto; padding: 8px 14px 82px; }
-    .scroll-area::-webkit-scrollbar { display: none; }
-    .section-label { font-size: 12px; font-weight: 500; color: var(--muted); margin: 6px 4px 6px; }
-
-    .group-card {
-      background: var(--card);
-      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+    .preset-btn {
+      font-family: inherit;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 16px;
       border: 1px solid var(--border);
-      border-radius: 18px;
-      margin-bottom: 12px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .preset-btn:hover {
+      background: var(--surface-2);
+      border-color: rgba(108, 140, 255, 0.45);
+    }
+
+    .preset-btn.active {
+      background: rgba(108, 140, 255, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .preset-btn strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .preset-btn span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stage {
+      position: relative;
+      width: min(920px, 100%);
+      height: 440px;
+      border-radius: 28px;
+      overflow: hidden;
+      cursor: none;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--border);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .scene-content {
+      position: absolute;
+      inset: 0;
+      padding: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(108, 140, 255, 0.55), transparent 46%),
+        radial-gradient(circle at 82% 76%, rgba(255, 96, 168, 0.45), transparent 48%),
+        radial-gradient(circle at 60% 18%, rgba(45, 212, 191, 0.35), transparent 42%),
+        linear-gradient(135deg, #101420 0%, #171c2c 100%);
+    }
+
+    .scene-content::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .scene-content > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a5b8ff;
+    }
+
+    h1 {
+      font-size: clamp(34px, 5.5vw, 62px);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      max-width: 14ch;
+    }
+
+    .desc {
+      font-size: 16px;
+      line-height: 1.5;
+      color: rgba(238, 241, 247, 0.82);
+      max-width: 48ch;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(4px);
+    }
+
+    .glass-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      will-change: filter, clip-path;
+    }
+
+    .code-panel {
+      width: min(920px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
       overflow: hidden;
     }
 
-    .row {
-      width: 100%; min-height: 50px; padding: 11px 14px;
-      background: transparent; border: 0; border-bottom: 1px solid var(--divider);
-      color: var(--text); display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; text-align: left; cursor: pointer;
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
     }
-    .row:last-child { border-bottom: 0; }
-    .row.static { cursor: default; }
-    .row.clickable:active { background: var(--card-hover); }
 
-    .row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-    .icon-badge { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
-    .icon-badge svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
-    .b-blue { background: var(--blue); }
-    .b-green { background: var(--green); }
-    .b-orange { background: var(--orange); }
-    .b-slate { background: var(--slate); }
-
-    .row-labels { display: flex; flex-direction: column; min-width: 0; }
-    .row-title { font-size: 14.5px; font-weight: 500; }
-    .row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-    .row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 13px; color: var(--muted); }
-    .chevron { color: var(--muted); font-size: 17px; line-height: 1; }
-
-    .switch {
-      position: relative; width: 44px; height: 26px; border-radius: 999px;
-      background: rgba(128, 138, 160, 0.34); border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: background-color 0.2s ease; flex-shrink: 0; cursor: pointer;
+    .code-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
     }
-    .switch.on { background: var(--blue); }
-    .switch::after {
-      content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
-      border-radius: 50%; background: #fff; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+    button.copy-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
     }
-    .switch.on::after { transform: translateX(18px); }
 
-    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; }
-    .theme-pill {
-      padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04); color: var(--text); font-size: 13px; font-weight: 600;
-      cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px;
+    button.copy-btn:hover {
+      background: var(--accent-hover);
     }
-    .theme-pill.active { border-color: var(--blue); background: rgba(255, 255, 255, 0.09); }
-    .theme-pill small { font-size: 11px; font-weight: 400; color: var(--muted); }
 
-    .glass-slider-block { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .glass-slider-head { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 500; }
-    .glass-slider-val { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-    .pill-slider {
-      position: relative; width: 100%; height: 38px; border-radius: 999px;
-      background: rgba(128, 138, 160, 0.20); border: 1px solid var(--border);
-      overflow: hidden; touch-action: none; cursor: ew-resize;
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d6e2ff;
+      overflow-x: auto;
     }
-    .pill-slider-fill { position: absolute; inset: 0 auto 0 0; width: 50%; background: rgba(255, 255, 255, 0.24); border-radius: 999px; pointer-events: none; }
 
-    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px 12px; }
-    .preset-btn {
-      padding: 9px 8px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer;
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
     }
-    .preset-btn.active { border-color: var(--blue); background: rgba(255, 255, 255, 0.14); font-weight: 600; }
 
-    .wallpaper-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
-    .wallpaper-item { position: relative; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); overflow: hidden; cursor: pointer; padding: 0; aspect-ratio: 9 / 16; }
-    .wallpaper-item.selected { border-color: var(--blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent); }
-    .wallpaper-thumb { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0e14; }
-    .wallpaper-item.broken { display: none; }
-
-    .note-box { padding: 12px 14px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-    .danger-btn { width: 100%; padding: 13px; border-radius: 16px; border: 1px solid rgba(255, 69, 58, 0.35); background: rgba(255, 69, 58, 0.12); color: var(--red); font-size: 14px; font-weight: 600; cursor: pointer; }
-
-    .bottom-search-bar {
-      position: absolute; left: 14px; right: 14px; bottom: 42px; height: 42px; border-radius: 999px;
-      background: var(--card); backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      border: 1px solid var(--border); display: flex; align-items: center; padding: 0 14px; gap: 8px;
+    @media (max-width: 640px) {
+      .presets-bar {
+        grid-template-columns: 1fr;
+      }
     }
-    .bottom-search-bar input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--text); font-size: 14px; }
-    .bottom-search-bar input::placeholder { color: var(--muted); }
-
-    .modal-backdrop { position: absolute; inset: 0; z-index: 90; background: rgba(4, 5, 8, 0.78); backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .modal-card { width: 100%; max-width: 326px; border-radius: 24px; background: #14161d; border: 1px solid var(--border); padding: 20px 16px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease; }
-    .modal-icon { width: 42px; height: 42px; border-radius: 13px; background: rgba(255, 69, 58, 0.16); border: 1px solid rgba(255, 69, 58, 0.32); color: var(--red); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-    .modal-icon svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; }
-    .modal-title { font-size: 16px; font-weight: 600; }
-    .modal-sub { margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
-    .modal-sub.error { color: var(--red); }
-    .modal-body { width: 100%; margin-top: 14px; display: flex; flex-direction: column; align-items: center; }
-    .modal-actions { width: 100%; margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .modal-actions.single { grid-template-columns: 1fr; }
-    .btn-secondary, .btn-danger { height: 40px; border-radius: 12px; border: 1px solid var(--border); font-size: 13.5px; font-weight: 600; cursor: pointer; }
-    .btn-secondary { background: rgba(255, 255, 255, 0.07); color: var(--text); }
-    .btn-danger { background: var(--red); border-color: transparent; color: #fff; }
-
-    .pattern-box { position: relative; width: 222px; height: 222px; touch-action: none; }
-    .pattern-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .pattern-grid { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
-    .pattern-node { display: flex; align-items: center; justify-content: center; }
-    .pattern-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(140, 150, 170, 0.45); transition: transform 0.14s ease, background-color 0.14s ease; }
-    .pattern-node.active .pattern-dot { background: var(--blue); transform: scale(1.4); }
-    .pattern-node.error .pattern-dot { background: var(--red); }
-
-    .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
-    .pin-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--muted); }
-    .pin-dot.filled { background: var(--text); border-color: var(--text); }
-    .pin-keypad { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; justify-content: center; }
-    .pin-key { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07); color: var(--text); font-size: 19px; cursor: pointer; }
-    .pin-key:active { background: rgba(255, 255, 255, 0.18); }
-    .pin-key.empty { visibility: hidden; }
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="app-root">
-    <div id="mainView" style="display:flex;flex-direction:column;height:100%;">
-      <div class="top-header"><h1 class="page-title">Ustawienia</h1></div>
 
-      <div class="scroll-area" id="mainScroll">
-        <div class="group-card">
-          <button type="button" class="row clickable" data-open="network">
-            <div class="row-left">
-              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="9"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg></span>
-              <span class="row-title">Sieć i połączenia</span>
-            </div>
-            <div class="row-right"><span id="valNetwork">—</span><span class="chevron">›</span></div>
-          </button>
-
-          <button type="button" class="row clickable" data-open="battery">
-            <div class="row-left">
-              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg></span>
-              <span class="row-title">Bateria i aktywność</span>
-            </div>
-            <div class="row-right"><span id="valBattery">—</span><span class="chevron">›</span></div>
-          </button>
-        </div>
-
-        <div class="group-card">
-          <button type="button" class="row clickable" data-open="glassbars">
-            <div class="row-left">
-              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg></span>
-              <span class="row-title">Motyw i szkło</span>
-            </div>
-            <div class="row-right"><span id="valThemeShort">Ciemny</span><span class="chevron">›</span></div>
-          </button>
-
-          <button type="button" class="row clickable" data-open="wallpaper">
-            <div class="row-left">
-              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span>
-              <span class="row-title">Tapeta</span>
-            </div>
-            <div class="row-right"><span id="valWallpaper">Domyślna</span><span class="chevron">›</span></div>
-          </button>
-
-          <div class="row static">
-            <div class="row-left">
-              <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></span>
-              <div class="row-labels">
-                <span class="row-title">Animacje interfejsu</span>
-                <span class="row-desc">Przejścia okien i elementów</span>
-              </div>
-            </div>
-            <button type="button" class="switch" id="swAnimations" role="switch" aria-checked="true"></button>
-          </div>
-        </div>
-
-        <div class="group-card">
-          <button type="button" class="row clickable" data-open="security">
-            <div class="row-left">
-              <span class="icon-badge b-green"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
-              <span class="row-title">Hasła i bezpieczeństwo</span>
-            </div>
-            <div class="row-right"><span id="valSecurity">Brak</span><span class="chevron">›</span></div>
-          </button>
-
-          <button type="button" class="row clickable" data-open="time">
-            <div class="row-left">
-              <span class="icon-badge b-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg></span>
-              <span class="row-title">Czas i blokada</span>
-            </div>
-            <div class="row-right"><span id="valFormat24">24h</span><span class="chevron">›</span></div>
-          </button>
-
-          <div class="row static">
-            <div class="row-left">
-              <span class="icon-badge b-orange"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></span>
-              <div class="row-labels">
-                <span class="row-title">Tryb skupienia</span>
-                <span class="row-desc">Oznaczenie na ekranie blokady</span>
-              </div>
-            </div>
-            <button type="button" class="switch" id="swFocus" role="switch" aria-checked="false"></button>
-          </div>
-
-          <button type="button" class="row clickable" data-open="about">
-            <div class="row-left">
-              <span class="icon-badge b-slate"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>
-              <span class="row-title">System i reset</span>
-            </div>
-            <div class="row-right"><span id="valAboutShort">—</span><span class="chevron">›</span></div>
-          </button>
-        </div>
-      </div>
-
-      <div class="bottom-search-bar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)">
-          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="searchInput" placeholder="Szukaj" autocomplete="off" />
-      </div>
-    </div>
-
-    <div id="page-network" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Sieć i połączenia</span></div>
-      <div class="scroll-area">
-        <div class="group-card">
-          <div class="row static"><span class="row-title">Stan połączenia</span><span class="row-right" id="netOnlineText">—</span></div>
-          <div class="row static"><span class="row-title">Typ połączenia</span><span class="row-right" id="netTypeText">—</span></div>
-          <div class="row static"><span class="row-title">Szacowana prędkość</span><span class="row-right" id="netDownlinkText">—</span></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="page-battery" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Bateria i aktywność</span></div>
-      <div class="scroll-area">
-        <div class="group-card">
-          <div class="row static"><span class="row-title">Poziom baterii</span><span class="row-right" id="batLevelText">—</span></div>
-          <div class="row static"><span class="row-title">Ładowanie</span><span class="row-right" id="batChargingText">—</span></div>
-          <div class="row static"><span class="row-title">Szacowany czas</span><span class="row-right" id="batRemainText">—</span></div>
-        </div>
-        <div class="section-label">Sesja</div>
-        <div class="group-card">
-          <div class="row static">
-            <span class="row-title" id="batteryActiveTitle">Aktywny · 0 sek</span>
-            <span class="row-right" id="batteryActiveState">Aktywny teraz</span>
-          </div>
-          <div class="note-box">Czas widoczności karty w bieżącej sesji.</div>
-        </div>
-      </div>
-    </div>
-
-    <div id="page-glassbars" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Motyw i szkło</span></div>
-      <div class="scroll-area">
-        <div class="section-label">Motyw</div>
-        <div class="group-card">
-          <div class="theme-grid">
-            <button type="button" class="theme-pill" data-theme-choice="dark" data-accent-choice="#0a84ff"><span>Ciemny</span><small>Klasyczny ciemny</small></button>
-            <button type="button" class="theme-pill" data-theme-choice="glass" data-accent-choice="#5ac8fa"><span>Liquid Glass</span><small>Przezroczyste szkło</small></button>
-            <button type="button" class="theme-pill" data-theme-choice="amoled" data-accent-choice="#30d158"><span>AMOLED</span><small>Czarne tło</small></button>
-            <button type="button" class="theme-pill" data-theme-choice="light" data-accent-choice="#007aff"><span>Jasny</span><small>Jasne tło</small></button>
-          </div>
-        </div>
-
-        <div class="section-label">Szkło</div>
-        <div class="group-card">
-          <div class="glass-slider-block">
-            <div class="glass-slider-head"><span>Przezroczystość</span><span class="glass-slider-val" id="barOpacityLabel">68%</span></div>
-            <div class="pill-slider" id="sliderBarOpacity" data-min="15" data-max="92"><div class="pill-slider-fill" id="fillBarOpacity"></div></div>
-          </div>
-          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
-            <div class="glass-slider-head"><span>Rozmycie</span><span class="glass-slider-val" id="barBlurLabel">22px</span></div>
-            <div class="pill-slider" id="sliderBarBlur" data-min="0" data-max="48"><div class="pill-slider-fill" id="fillBarBlur"></div></div>
-          </div>
-          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
-            <div class="glass-slider-head"><span>Nasycenie</span><span class="glass-slider-val" id="barSaturateLabel">150%</span></div>
-            <div class="pill-slider" id="sliderBarSaturate" data-min="100" data-max="220"><div class="pill-slider-fill" id="fillBarSaturate"></div></div>
-          </div>
-          <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
-            <div class="glass-slider-head"><span>Połysk krawędzi</span><span class="glass-slider-val" id="barSpecularLabel">22%</span></div>
-            <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100"><div class="pill-slider-fill" id="fillBarSpecular"></div></div>
-          </div>
-          <div class="preset-row" style="border-top:1px solid var(--divider)">
-            <button type="button" class="preset-btn" data-preset="subtle">Subtelne</button>
-            <button type="button" class="preset-btn" data-preset="frosted">Mleczne</button>
-            <button type="button" class="preset-btn" data-preset="crystal">Kryształ</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div id="page-wallpaper" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Tapeta</span></div>
-      <div class="scroll-area">
-        <div class="group-card"><div class="wallpaper-grid" id="wallpaperGrid"></div></div>
-        <button type="button" class="danger-btn" id="btnClearWallpaper">Przywróć tło domyślne</button>
-      </div>
-    </div>
-
-    <div id="page-security" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Hasła i bezpieczeństwo</span></div>
-      <div class="scroll-area">
-        <div class="group-card">
-          <div class="row static"><span class="row-title">Blokada ekranu</span><span class="row-right" id="secCurrentType">Brak</span></div>
-          <button type="button" class="row clickable" id="btnSetPattern">
-            <div class="row-left"><div class="row-labels"><span class="row-title">Wzór</span><span class="row-desc">Łączenie punktów na siatce</span></div></div>
-            <span class="chevron">›</span>
-          </button>
-          <button type="button" class="row clickable" id="btnSetPin">
-            <div class="row-left"><div class="row-labels"><span class="row-title">Kod PIN</span><span class="row-desc">4 cyfry</span></div></div>
-            <span class="chevron">›</span>
-          </button>
-        </div>
-        <button type="button" class="danger-btn hidden" id="btnDisableSecurity">Wyłącz blokadę</button>
-      </div>
-    </div>
-
-    <div id="page-time" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Czas i blokada</span></div>
-      <div class="scroll-area">
-        <div class="group-card">
-          <div class="row static"><span class="row-title">Format 24-godzinny</span><button type="button" class="switch" id="swHour24" role="switch" aria-checked="true"></button></div>
-          <div class="row static"><span class="row-title">Ekran blokady przy uruchomieniu</span><button type="button" class="switch" id="swLockOnStart" role="switch" aria-checked="true"></button></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="page-about" class="subpage-panel hidden">
-      <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">System i reset</span></div>
-      <div class="scroll-area">
-        <div class="group-card">
-          <div class="row static"><span class="row-title">Platforma</span><span class="row-right" id="aboutPlatform">—</span></div>
-          <div class="row static"><span class="row-title">Uruchomione procesy</span><span class="row-right" id="aboutProcCount">Brak</span></div>
-        </div>
-        <button type="button" class="danger-btn" id="btnResetSettings">Przywróć ustawienia fabryczne</button>
-      </div>
-    </div>
-
-    <div class="modal-backdrop hidden" id="modalBackdrop">
-      <div class="modal-card" id="modalCard">
-        <div class="modal-icon" id="modalIcon">
-          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-        </div>
-        <div class="modal-title" id="modalTitle">Potwierdzenie</div>
-        <div class="modal-sub" id="modalSub"></div>
-        <div class="modal-body" id="modalBody"></div>
-        <div class="modal-actions" id="modalActions"></div>
-      </div>
-    </div>
+  <div class="presets-bar" id="presetsBar">
+    <button class="preset-btn active" data-preset="0">
+      <strong>Wersja 1 — Subtelne szkło</strong>
+      <span>refraction: 28 • blur: 0 • specular: 0.15</span>
+    </button>
+    <button class="preset-btn" data-preset="1">
+      <strong>Wersja 2 — Mleczna soczewka</strong>
+      <span>refraction: 60 • blur: 12 • specular: 0.45</span>
+    </button>
+    <button class="preset-btn" data-preset="2">
+      <strong>Wersja 3 — Ostry kryształ</strong>
+      <span>refraction: 60 • blur: 0 • specular: 1.0</span>
+    </button>
   </div>
 
-  <script>
-    const SETTINGS_KEY = "glassos_settings_v1";
-    const LG_MODE_KEY = "zenios_lg_mode";
-    const WALLPAPERS = [1, 2, 3, 4, 5, 6].map((n) => `../WallPapers/Tapeta${n}.png`);
-    const THEME_LABELS = { dark: "Ciemny", glass: "Liquid Glass", amoled: "AMOLED", light: "Jasny" };
-    const NO_DATA = "Brak danych";
+  <div class="stage" id="stage">
+    <div class="scene-content" id="baseScene">
+      <div class="eyebrow">SVG feDisplacementMap • 3 Presety</div>
+      <div>
+        <h1>Liquid Glass na każdym silniku.</h1>
+        <p class="desc" style="margin-top: 14px;">
+          Przełączaj między swoimi trzema wersjami powyżej i przesuwaj kursor (lub palec) nad kartą, aby zobaczyć różnice w załamaniu światła i połysku.
+        </p>
+      </div>
+      <div class="pills">
+        <span class="pill">Blink / Chromium</span>
+        <span class="pill">WebKit / Safari &amp; iOS</span>
+        <span class="pill">Gecko / Firefox</span>
+        <span class="pill" id="engineBadge">Silnik: …</span>
+      </div>
+    </div>
 
-    const GLASS_PRESETS = {
-      subtle:  { barGlassOpacity: 36, barGlassBlur: 14, glassBlur: 14, barGlassSaturate: 145, barGlassSpecular: 15 },
-      frosted: { barGlassOpacity: 56, barGlassBlur: 32, glassBlur: 32, barGlassSaturate: 165, barGlassSpecular: 45 },
-      crystal: { barGlassOpacity: 44, barGlassBlur: 8,  glassBlur: 8,  barGlassSaturate: 135, barGlassSpecular: 100 }
+    <div class="scene-content glass-layer" id="glassLayer" aria-hidden="true"></div>
+  </div>
+
+  <div class="code-panel">
+    <div class="code-header">
+      <span class="code-title" id="codeTitle">Kod dla: Wersja 1</span>
+      <button class="copy-btn" id="copyBtn">Kopiuj kod</button>
+    </div>
+    <pre><code id="codeOutput"></code></pre>
+  </div>
+
+  <div class="meta">Poruszaj myszką lub dotknij sceny powyżej, aby przesuwać soczewkę.</div>
+
+  <script>
+    const NS = 'http://www.w3.org/2000/svg';
+    const XLINK = 'http://www.w3.org/1999/xlink';
+    const NEUTRAL = 128;
+    const MAP_CACHE_SIZE = 48;
+
+    const DEFAULTS = Object.freeze({
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 64,
+      radius: 32,
+      refraction: 18,
+      bezel: 0.6,
+      curvature: 4,
+      ior: 1.5,
+      invert: false,
+      chroma: 0.12,
+      blur: 0,
+      specular: 0.45,
+      specularWidth: 2,
+      lightAngle: -120,
+      mapScale: 0,
+    });
+
+    const MAP_KEYS = ['width', 'height', 'radius', 'bezel', 'curvature', 'ior', 'invert', 'specular', 'specularWidth', 'lightAngle'];
+    const engine = detectEngine();
+
+    function detectEngine() {
+      if (typeof navigator === 'undefined') return 'unknown';
+      const brands = navigator.userAgentData?.brands;
+      if (brands?.some((b) => /Chromium/.test(b.brand))) return 'blink';
+      const ua = navigator.userAgent;
+      if (/Firefox\//.test(ua)) return 'gecko';
+      if (/AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua)) return 'webkit';
+      return /Chrome\//.test(ua) ? 'blink' : 'unknown';
+    }
+
+    const profileCache = new Map();
+
+    function profileTable(curvature, ior) {
+      const key = `${curvature}|${ior}`;
+      let table = profileCache.get(key);
+      if (table) return table;
+      const N = 512;
+      table = new Float32Array(N + 1);
+      let max = 0;
+      for (let i = 0; i <= N; i++) {
+        const s = Math.min(i / N, 1 - 1e-6);
+        const a = Math.pow(1 - s, curvature);
+        const slope = Math.pow(1 - s, curvature - 1) * Math.pow(Math.max(1 - a, 1e-9), 1 / curvature - 1);
+        const theta = Math.atan(slope);
+        const refracted = Math.asin(Math.sin(theta) / ior);
+        const bend = Math.tan(theta - refracted);
+        table[i] = bend;
+        if (bend > max) max = bend;
+      }
+      for (let i = 0; i <= N; i++) table[i] /= max || 1;
+      table[N] = 0;
+      profileCache.set(key, table);
+      return table;
+    }
+
+    function renderLensMap(options = {}, scale = 1) {
+      const p = { ...DEFAULTS, ...options };
+      const w = Math.max(2, Math.round(p.width * scale));
+      const h = Math.max(2, Math.round(p.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const image = ctx.createImageData(w, h);
+      const px = image.data;
+
+      const sx = p.width / w;
+      const sy = p.height / h;
+      const hw = p.width / 2;
+      const hh = p.height / 2;
+      const r = Math.max(0, Math.min(p.radius, hw, hh));
+      const bezel = Math.max(0.5, p.bezel * Math.min(hw, hh));
+      const table = profileTable(p.curvature, p.ior);
+      const N = table.length - 1;
+      const rimWidth = Math.max(0.5, p.specularWidth);
+      const aa = Math.max(sx, sy);
+      const angle = (p.lightAngle * Math.PI) / 180;
+      const lx = Math.cos(angle);
+      const ly = Math.sin(angle);
+      const dir = p.invert ? -1 : 1;
+
+      const qw = Math.ceil(w / 2);
+      const qh = Math.ceil(h / 2);
+      for (let j = 0; j < qh; j++) {
+        const y = (j + 0.5) * sy - hh;
+        for (let i = 0; i < qw; i++) {
+          const x = (i + 0.5) * sx - hw;
+          const qx = -x - (hw - r);
+          const qy = -y - (hh - r);
+          const ox = Math.max(qx, 0);
+          const oy = Math.max(qy, 0);
+          const corner = Math.hypot(ox, oy);
+          const dist = corner + Math.min(Math.max(qx, qy), 0) - r;
+          const alpha = Math.min(1, Math.max(0, 0.5 - dist / aa));
+          if (alpha <= 0) continue;
+
+          let nx;
+          let ny;
+          if (qx > 0 && qy > 0) {
+            nx = ox / corner;
+            ny = oy / corner;
+          } else if (qx > qy) {
+            nx = 1;
+            ny = 0;
+          } else {
+            nx = 0;
+            ny = 1;
+          }
+
+          const inset = Math.max(0, -dist);
+          const s = inset / bezel;
+          const m = s >= 1 ? 0 : table[Math.min(N, Math.round(s * N))];
+          const bx = Math.round(127 * m * nx * dir);
+          const by = Math.round(127 * m * ny * dir);
+
+          const crisp = Math.max(0, 1 - inset / rimWidth);
+          const glow = Math.max(0, 1 - inset / (rimWidth * 5));
+          const rim = p.specular * (crisp * crisp + 0.3 * glow * glow);
+          const a = Math.round(alpha * 255);
+
+          const i2 = w - 1 - i;
+          const j2 = h - 1 - j;
+          write(px, (j * w + i) * 4, NEUTRAL + bx, NEUTRAL + by, rimLight(rim, -nx * lx - ny * ly), a);
+          if (i2 !== i) write(px, (j * w + i2) * 4, NEUTRAL - bx, NEUTRAL + by, rimLight(rim, nx * lx - ny * ly), a);
+          if (j2 !== j) write(px, (j2 * w + i) * 4, NEUTRAL + bx, NEUTRAL - by, rimLight(rim, -nx * lx + ny * ly), a);
+          if (i2 !== i && j2 !== j) write(px, (j2 * w + i2) * 4, NEUTRAL - bx, NEUTRAL - by, rimLight(rim, nx * lx + ny * ly), a);
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+      return { canvas, width: w, height: h, scale };
+    }
+
+    function rimLight(rim, facing) {
+      const shade = 0.12 + 0.88 * (facing > 0 ? facing : -0.4 * facing);
+      return NEUTRAL + Math.round(127 * Math.min(1, rim * shade));
+    }
+
+    function write(px, o, r, g, b, a) {
+      px[o] = r;
+      px[o + 1] = g;
+      px[o + 2] = b;
+      px[o + 3] = a;
+    }
+
+    const mapCache = new Map();
+
+    function mapKeyOf(p, scale) {
+      return MAP_KEYS.map((k) => p[k]).join('|') + '|' + scale;
+    }
+
+    function lensMap(p, scale, key) {
+      let entry = mapCache.get(key);
+      if (entry) {
+        mapCache.delete(key);
+      } else {
+        const url = renderLensMap(p, scale).canvas.toDataURL('image/png');
+        entry = { key, url, decoded: false, ready: null };
+        const img = new Image();
+        img.src = url;
+        entry.ready = img
+          .decode()
+          .catch(() => {})
+          .then(() => {
+            entry.decoded = true;
+          });
+        if (mapCache.size >= MAP_CACHE_SIZE) mapCache.delete(mapCache.keys().next().value);
+      }
+      mapCache.set(key, entry);
+      return entry;
+    }
+
+    let svgRoot = null;
+
+    function defsNode() {
+      if (svgRoot?.isConnected) return svgRoot.firstChild;
+      svgRoot = document.createElementNS(NS, 'svg');
+      svgRoot.setAttribute('aria-hidden', 'true');
+      svgRoot.setAttribute('width', '0');
+      svgRoot.setAttribute('height', '0');
+      svgRoot.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+      svgRoot.appendChild(document.createElementNS(NS, 'defs'));
+      document.body.appendChild(svgRoot);
+      return svgRoot.firstChild;
+    }
+
+    function node(name, attrs) {
+      const n = document.createElementNS(NS, name);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    }
+
+    const CHANNELS = [
+      '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
+      '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
+      '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
+    ];
+
+    function buildGraph(filter, p) {
+      filter.replaceChildren();
+      const lensRect = [];
+      const add = (name, attrs, inLens) => {
+        const n = node(name, attrs);
+        filter.appendChild(n);
+        if (inLens) lensRect.push(n);
+        return n;
+      };
+
+      add('feFlood', { 'flood-color': 'rgb(128,128,128)', 'flood-opacity': '1', result: 'neutral' }, true);
+      const image = add('feImage', { preserveAspectRatio: 'none', result: 'lensShape' }, true);
+      add('feComposite', { in: 'lensShape', in2: 'neutral', operator: 'over', result: 'map' }, true);
+      const aspect = engine === 'webkit' ? add('feColorMatrix', { in: 'map', type: 'matrix', result: 'bend' }, true) : null;
+      const bendMap = aspect ? 'bend' : 'map';
+
+      let source = 'SourceGraphic';
+      let blur = null;
+      if (p.blur > 0) {
+        blur = add('feGaussianBlur', { in: 'SourceGraphic', result: 'frosted' });
+        source = 'frosted';
+      }
+
+      const displace = [];
+      if (p.chroma > 0) {
+        CHANNELS.forEach((values, i) => {
+          displace.push(add('feDisplacementMap', { in: source, in2: bendMap, xChannelSelector: 'R', yChannelSelector: 'G' }, true));
+          add('feColorMatrix', { type: 'matrix', values, result: `ch${i}` }, true);
+        });
+        add('feComposite', { in: 'ch0', in2: 'ch1', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'rg' }, true);
+        add('feComposite', { in: 'rg', in2: 'ch2', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'refracted' }, true);
+      } else {
+        displace.push(
+          add('feDisplacementMap', { in: source, in2: bendMap, xChannelSelector: 'R', yChannelSelector: 'G', result: 'refracted' }, true),
+        );
+      }
+
+      let lit = 'refracted';
+      if (p.specular > 0) {
+        add('feColorMatrix', { in: 'map', type: 'matrix', values: `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 2 0 ${-(2 * NEUTRAL) / 255}`, result: 'rim' }, true);
+        add('feComposite', { in: 'rim', in2: 'refracted', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'lit' }, true);
+        lit = 'lit';
+      }
+
+      add('feComposite', { in: lit, in2: 'lensShape', operator: 'in', result: 'lens' }, true);
+      add('feComposite', { in: 'SourceGraphic', in2: 'lensShape', operator: 'out', result: 'outside' });
+      add('feComposite', { in: 'lens', in2: 'outside', operator: 'over' });
+      return { image, aspect, blur, displace, lensRect };
+    }
+
+    function bendScale(px, w, h) {
+      if (engine === 'webkit') {
+        const m = Math.min(w, h);
+        return { scale: (2 * px) / m, kx: m / w, ky: m / h };
+      }
+      if (engine === 'gecko') return { scale: (2 * px) / Math.sqrt((w * w + h * h) / 2), kx: 1, ky: 1 };
+      return { scale: (2 * px) / w, kx: 1, ky: 1 };
+    }
+
+    function setRect(n, x, y, w, h) {
+      n.setAttribute('x', x);
+      n.setAttribute('y', y);
+      n.setAttribute('width', w);
+      n.setAttribute('height', h);
+    }
+
+    let uid = 0;
+
+    function createGlass(target, options = {}) {
+      const base = `lg${++uid}`;
+      const mode = options.mode ?? 'content';
+      const fallback = options.fallback ?? 'blur(12px) saturate(1.6)';
+      const p = { ...DEFAULTS, ...pick(options) };
+      const flags = { fit: !!options.fit, clip: !!options.clip, sync: !!options.sync, hidden: !!options.hidden };
+      const useBackdropURL = mode === 'backdrop' && engine === 'blink';
+      const active = mode !== 'backdrop' || useBackdropURL;
+
+      if (!active) {
+        target.style.backdropFilter = fallback;
+        target.style.webkitBackdropFilter = fallback;
+      }
+
+      const filter = node('filter', {
+        filterUnits: 'objectBoundingBox',
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        primitiveUnits: 'objectBoundingBox',
+        'color-interpolation-filters': 'sRGB',
+      });
+      if (active) defsNode().appendChild(filter);
+
+      let graph = null;
+      let structure = '';
+      let wanted = '';
+      let requested = 0;
+      let shown = { key: '', seq: -1 };
+      let version = 0;
+      let frame = 0;
+      let settleTimers = [];
+      let destroyed = false;
+      let box = { width: target.offsetWidth, height: target.offsetHeight };
+
+      const observer = active
+        ? new ResizeObserver(() => {
+            box = { width: target.offsetWidth, height: target.offsetHeight };
+            schedule();
+          })
+        : null;
+      observer?.observe(target);
+
+      function settle() {
+        settleTimers.forEach(clearTimeout);
+        settleTimers = [60, 250].map((ms) => setTimeout(schedule, ms));
+      }
+
+      function show(entry, seq) {
+        if (seq <= shown.seq || !graph) return false;
+        graph.image.setAttribute('href', entry.url);
+        graph.image.setAttributeNS(XLINK, 'xlink:href', entry.url);
+        shown = { key: entry.key, seq };
+        settle();
+        return true;
+      }
+
+      function flush() {
+        frame = 0;
+        if (destroyed || !active) return;
+        if (flags.hidden) {
+          if (useBackdropURL) target.style.backdropFilter = '';
+          else target.style.filter = '';
+          if (flags.clip) target.style.clipPath = 'inset(50%)';
+          return;
+        }
+        const W = box.width;
+        const H = box.height;
+        if (W < 1 || H < 1) return;
+        if (flags.fit) {
+          p.x = 0;
+          p.y = 0;
+          p.width = W;
+          p.height = H;
+        }
+        if (p.width < 1 || p.height < 1) return;
+
+        const s = `${p.chroma > 0}|${p.blur > 0}|${p.specular > 0}`;
+        if (s !== structure) {
+          graph = buildGraph(filter, p);
+          structure = s;
+          shown = { key: '', seq: -1 };
+          wanted = '';
+        }
+
+        const dpr = window.devicePixelRatio || 1;
+        const scale = p.mapScale > 0 ? p.mapScale : Math.min(dpr, 2);
+        const snap = (v) => Math.round(v * dpr) / dpr;
+        const x = snap(p.x);
+        const y = snap(p.y);
+        const w = snap(p.width);
+        const h = snap(p.height);
+
+        const key = mapKeyOf(p, scale);
+        if (wanted !== key) {
+          wanted = key;
+          const entry = lensMap(p, scale, key);
+          const seq = ++requested;
+          if (entry.decoded) show(entry, seq);
+          else entry.ready.then(() => !destroyed && show(entry, seq) && schedule());
+        }
+        if (flags.clip) {
+          const r = Math.min(p.radius, w / 2, h / 2);
+          target.style.clipPath = `inset(${y}px ${W - x - w}px ${H - y - h}px ${x}px round ${r}px)`;
+        }
+        if (!shown.key) return;
+
+        for (const n of graph.lensRect) setRect(n, x / W, y / H, w / W, h / H);
+        const { scale: k, kx, ky } = bendScale(p.refraction, W, H);
+        const scales = graph.displace.length === 3 ? [k, k * (1 + p.chroma / 2), k * (1 + p.chroma)] : [k];
+        graph.displace.forEach((n, i) => n.setAttribute('scale', scales[i]));
+        if (graph.aspect) {
+          graph.aspect.setAttribute('values', `${kx} 0 0 0 ${(1 - kx) / 2}  0 ${ky} 0 0 ${(1 - ky) / 2}  0 0 1 0 0  0 0 0 1 0`);
+        }
+        if (graph.blur) {
+          graph.blur.setAttribute('stdDeviation', `${p.blur / W} ${p.blur / H}`);
+          const pad = Math.ceil(p.refraction * (1 + p.chroma) + 3 * p.blur);
+          setRect(graph.blur, (x - pad) / W, (y - pad) / H, (w + 2 * pad) / W, (h + 2 * pad) / H);
+        }
+
+        filter.id = `${base}-v${++version}`;
+        const ref = `url(#${filter.id})`;
+        if (useBackdropURL) target.style.backdropFilter = ref;
+        else target.style.filter = ref;
+      }
+
+      function schedule() {
+        if (flags.sync) flush();
+        else if (!frame) frame = requestAnimationFrame(flush);
+      }
+
+      schedule();
+
+      return {
+        update(next = {}) {
+          const changes = pick(next);
+          const hidden = next.hidden === undefined ? flags.hidden : !!next.hidden;
+          if (hidden === flags.hidden && Object.keys(changes).every((k) => changes[k] === p[k])) return;
+          Object.assign(p, changes);
+          flags.hidden = hidden;
+          schedule();
+        },
+        flush() {
+          if (frame) cancelAnimationFrame(frame);
+          flush();
+        },
+        get params() {
+          return { ...p };
+        },
+        get filterId() {
+          return filter.id;
+        },
+        destroy() {
+          destroyed = true;
+          if (frame) cancelAnimationFrame(frame);
+          settleTimers.forEach(clearTimeout);
+          observer?.disconnect();
+          filter.remove();
+          target.style.filter = '';
+          target.style.backdropFilter = '';
+          target.style.webkitBackdropFilter = '';
+          if (flags.clip) target.style.clipPath = '';
+        },
+      };
+    }
+
+    function pick(o) {
+      const out = {};
+      for (const k in DEFAULTS) if (o[k] !== undefined) out[k] = o[k];
+      return out;
+    }
+
+    const reducedMotion =
+      typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+    function createSpring(initial, onUpdate, { stiffness = 520, damping = 38, mass = 1 } = {}) {
+      let value = initial;
+      let velocity = 0;
+      let target = initial;
+      let frame = 0;
+      let last = 0;
+
+      function step(now) {
+        let remaining = Math.min(0.1, (now - last) / 1000 || 1 / 60);
+        last = now;
+        while (remaining > 1e-6) {
+          const dt = Math.min(1 / 120, remaining);
+          const force = -stiffness * (value - target) - damping * velocity;
+          velocity += (force / mass) * dt;
+          value += velocity * dt;
+          remaining -= dt;
+        }
+        if (Math.abs(velocity) < 0.01 && Math.abs(value - target) < 0.01) {
+          value = target;
+          velocity = 0;
+          frame = 0;
+          onUpdate(value, 0);
+          return;
+        }
+        onUpdate(value, velocity);
+        frame = requestAnimationFrame(step);
+      }
+
+      return {
+        set(next, { immediate = false } = {}) {
+          target = next;
+          if (immediate || reducedMotion.matches) {
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+            value = next;
+            velocity = 0;
+            onUpdate(value, 0);
+            return;
+          }
+          if (!frame) {
+            last = performance.now();
+            frame = requestAnimationFrame(step);
+          }
+        },
+        get value() {
+          return value;
+        },
+        get target() {
+          return target;
+        },
+        stop() {
+          if (frame) cancelAnimationFrame(frame);
+          frame = 0;
+        },
+      };
+    }
+
+    /* -------------------------------------------------------------------------- */
+    /* Twoje 3 presety                                                            */
+    /* -------------------------------------------------------------------------- */
+    const PRESETS = [
+      {
+        id: 'subtle',
+        name: 'Wersja 1 — Subtelne szkło',
+        config: {
+          width: 278,
+          height: 106,
+          radius: 64,
+          refraction: 28,
+          bezel: 0.6,
+          curvature: 4,
+          ior: 1.8,
+          invert: false,
+          chroma: 0.6,
+          blur: 0,
+          specular: 0.15,
+          specularWidth: 2.2,
+          lightAngle: -140,
+        },
+      },
+      {
+        id: 'frosted',
+        name: 'Wersja 2 — Mleczna soczewka',
+        config: {
+          width: 278,
+          height: 106,
+          radius: 64,
+          refraction: 60,
+          bezel: 1,
+          curvature: 4,
+          ior: 2.4,
+          invert: false,
+          chroma: 0.6,
+          blur: 12,
+          specular: 0.45,
+          specularWidth: 8,
+          lightAngle: -140,
+        },
+      },
+      {
+        id: 'crystal',
+        name: 'Wersja 3 — Ostry kryształ',
+        config: {
+          width: 278,
+          height: 106,
+          radius: 64,
+          refraction: 60,
+          bezel: 1,
+          curvature: 4,
+          ior: 2.4,
+          invert: false,
+          chroma: 0.6,
+          blur: 0,
+          specular: 1,
+          specularWidth: 0.5,
+          lightAngle: -150,
+        },
+      },
+    ];
+
+    const stage = document.getElementById('stage');
+    const baseScene = document.getElementById('baseScene');
+    const glassLayer = document.getElementById('glassLayer');
+    const codeOutput = document.getElementById('codeOutput');
+    const codeTitle = document.getElementById('codeTitle');
+    const copyBtn = document.getElementById('copyBtn');
+    const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+
+    document.getElementById('engineBadge').textContent = `Silnik: ${engine}`;
+    glassLayer.innerHTML = baseScene.innerHTML;
+
+    let currentConfig = PRESETS[0].config;
+    const initX = (stage.clientWidth - currentConfig.width) / 2;
+    const initY = (stage.clientHeight - currentConfig.height) / 2;
+
+    const glass = createGlass(glassLayer, {
+      mode: 'content',
+      clip: true,
+      x: initX,
+      y: initY,
+      ...currentConfig,
+    });
+
+    const springX = createSpring(initX, (v) => glass.update({ x: v }), { stiffness: 460, damping: 34 });
+    const springY = createSpring(initY, (v) => glass.update({ y: v }), { stiffness: 460, damping: 34 });
+
+    function moveTo(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      springX.set(clientX - rect.left - currentConfig.width / 2);
+      springY.set(clientY - rect.top - currentConfig.height / 2);
+    }
+
+    stage.addEventListener('pointermove', (e) => moveTo(e.clientX, e.clientY));
+    stage.addEventListener('pointerdown', (e) => moveTo(e.clientX, e.clientY));
+
+    function renderPreset(index) {
+      const safeIndex = ((index % PRESETS.length) + PRESETS.length) % PRESETS.length;
+      const preset = PRESETS[safeIndex];
+      currentConfig = preset.config;
+      glass.update(preset.config);
+      codeTitle.textContent = `Kod dla: ${preset.name}`;
+      codeOutput.textContent = `createGlass(target, {
+  width: ${preset.config.width},
+  height: ${preset.config.height},
+  radius: ${preset.config.radius},
+  refraction: ${preset.config.refraction},
+  bezel: ${preset.config.bezel},
+  curvature: ${preset.config.curvature},
+  ior: ${preset.config.ior},
+  invert: ${preset.config.invert},
+  chroma: ${preset.config.chroma},
+  blur: ${preset.config.blur},
+  specular: ${preset.config.specular},
+  specularWidth: ${preset.config.specularWidth},
+  lightAngle: ${preset.config.lightAngle},
+});`;
+      presetButtons.forEach((btn, i) => btn.classList.toggle('active', i === safeIndex));
+    }
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => renderPreset(Number(btn.dataset.preset)));
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(codeOutput.textContent);
+        const old = copyBtn.textContent;
+        copyBtn.textContent = 'Skopiowano!';
+        setTimeout(() => (copyBtn.textContent = old), 1400);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(codeOutput);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    });
+
+    window.LiquidGlassPresets = {
+      presets: PRESETS,
+      createGlass,
+      createSpring,
+      setPresetByIndex: renderPreset,
+      setPresetById(id) {
+        const idx = PRESETS.findIndex((p) => p.id === id);
+        if (idx !== -1) renderPreset(idx);
+      },
+      getCurrent: () => ({ ...currentConfig }),
     };
 
-    let currentPage = null;
-    let latestSnapshot = null;
-    let activeAccumulatedMs = 0;
-    let activeSegmentStart = !document.hidden ? performance.now() : null;
-
-    function getLgMode() {
-      try {
-        const m = localStorage.getItem(LG_MODE_KEY);
-        if (m && GLASS_PRESETS[m]) return m;
-      } catch {}
-      return "subtle";
-    }
-
-    function formatDurationPl(ms) {
-      const sec = Math.max(0, Math.floor(ms / 1000));
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = sec % 60;
-      return h > 0 ? `${h} godz. ${m} min` : m > 0 ? `${m} min ${s} sek` : `${s} sek`;
-    }
-
-    function updateRealActiveDisplay() {
-      const nowActive = !document.hidden;
-      if (nowActive && activeSegmentStart === null) activeSegmentStart = performance.now();
-      else if (!nowActive && activeSegmentStart !== null) {
-        activeAccumulatedMs += performance.now() - activeSegmentStart;
-        activeSegmentStart = null;
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'SET_GLASS_PRESET') {
+        if (typeof msg.index === 'number') renderPreset(msg.index);
+        else if (typeof msg.id === 'string') window.LiquidGlassPresets.setPresetById(msg.id);
       }
-      const totalMs = activeSegmentStart !== null ? activeAccumulatedMs + (performance.now() - activeSegmentStart) : activeAccumulatedMs;
-      const titleEl = document.getElementById("batteryActiveTitle");
-      const stateEl = document.getElementById("batteryActiveState");
-      if (titleEl && stateEl) {
-        titleEl.textContent = `Aktywny · ${formatDurationPl(totalMs)}`;
-        stateEl.textContent = activeSegmentStart !== null ? "Aktywny teraz" : "Wstrzymany";
-        stateEl.style.color = activeSegmentStart !== null ? "var(--green)" : "var(--muted)";
-      }
-    }
-
-    document.addEventListener("visibilitychange", updateRealActiveDisplay);
-    window.addEventListener("focus", updateRealActiveDisplay);
-    window.addEventListener("blur", updateRealActiveDisplay);
-    setInterval(updateRealActiveDisplay, 1000);
-
-    function renderSystemInfo(snap) {
-      const apps = Array.isArray(snap?.runningApps) ? snap.runningApps : [];
-      const procText = apps.length ? apps.map((a) => (typeof a === "string" ? a : (a.name || a.id))).join(", ") : "Brak";
-      document.getElementById("aboutProcCount").textContent = procText;
-      document.getElementById("aboutPlatform").textContent = navigator.platform || NO_DATA;
-      document.getElementById("valAboutShort").textContent = navigator.platform || NO_DATA;
-    }
-
-    const mainView = document.getElementById("mainView");
-    const pages = Object.fromEntries(["network", "battery", "glassbars", "wallpaper", "security", "time", "about"].map((k) => [k, document.getElementById("page-" + k)]));
-
-    const modalBackdrop = document.getElementById("modalBackdrop");
-    const modalCard = document.getElementById("modalCard");
-    const modalIcon = document.getElementById("modalIcon");
-    const modalTitle = document.getElementById("modalTitle");
-    const modalSub = document.getElementById("modalSub");
-    const modalBody = document.getElementById("modalBody");
-    const modalActions = document.getElementById("modalActions");
-
-    function closeModal() {
-      modalCard.style.transform = ""; modalCard.style.opacity = "";
-      modalBackdrop.classList.add("hidden"); modalBody.innerHTML = ""; modalActions.innerHTML = "";
-      modalSub.classList.remove("error");
-    }
-
-    function resetSettingsView(targetTab = "main") {
-      closeModal();
-      const searchEl = document.getElementById("searchInput");
-      if (searchEl) { searchEl.value = ""; document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.remove("hidden")); }
-      Object.values(pages).forEach((panel) => {
-        if (!panel) return;
-        panel.classList.add("hidden"); panel.classList.remove("sliding"); panel.style.transform = ""; panel.style.opacity = "";
-        panel.querySelectorAll(".scroll-area").forEach((area) => { area.scrollTop = 0; });
-      });
-      document.getElementById("mainScroll").scrollTop = 0;
-      if (targetTab && pages[targetTab]) { currentPage = targetTab; mainView.classList.add("hidden"); pages[targetTab].classList.remove("hidden"); }
-      else { currentPage = null; mainView.classList.remove("hidden"); }
-    }
-
-    function attachDownDrag(el, shouldIgnore, onDismiss) {
-      let startY = 0, deltaY = 0, dragging = false;
-      el.addEventListener("pointerdown", (e) => {
-        if (shouldIgnore(e)) return;
-        e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
-        dragging = true; startY = e.clientY; deltaY = 0;
-        el.classList?.add("sliding"); el.style.transition = "none";
-      });
-      window.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        deltaY = Math.max(0, e.clientY - startY);
-        el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-        el.style.opacity = String(Math.max(0.25, 1 - deltaY / 230));
-      });
-      const finish = () => {
-        if (!dragging) return;
-        dragging = false; el.classList?.remove("sliding"); el.style.transition = "";
-        const dismissed = deltaY > 75; el.style.transform = ""; el.style.opacity = ""; deltaY = 0;
-        if (dismissed) onDismiss();
-      };
-      window.addEventListener("pointerup", finish); window.addEventListener("pointercancel", finish);
-    }
-
-    attachDownDrag(modalCard, (e) => Boolean(e.target.closest("button, .pattern-box, .pin-keypad")), closeModal);
-
-    class PatternPad {
-      constructor(container, { onComplete } = {}) {
-        this.container = container; this.onComplete = onComplete;
-        this.nodes = []; this.selected = []; this.dragging = false; this.pointerPos = null; this.build();
-      }
-      build() {
-        this.container.innerHTML = "";
-        const box = document.createElement("div"); box.className = "pattern-box";
-        this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        this.svg.setAttribute("class", "pattern-svg"); this.svg.setAttribute("viewBox", "0 0 222 222");
-        const grid = document.createElement("div"); grid.className = "pattern-grid";
-        for (let i = 0; i < 9; i++) {
-          const node = document.createElement("div"); node.className = "pattern-node";
-          node.innerHTML = `<div class="pattern-dot"></div>`; grid.appendChild(node); this.nodes.push(node);
-        }
-        box.append(this.svg, grid); this.container.appendChild(box); this.box = box;
-        box.addEventListener("pointerdown", (e) => { e.preventDefault(); box.setPointerCapture(e.pointerId); this.clearState(); this.dragging = true; this.handlePointer(e); });
-        box.addEventListener("pointermove", (e) => { if (this.dragging) this.handlePointer(e); });
-        const finish = () => {
-          if (!this.dragging) return;
-          this.dragging = false; this.pointerPos = null; this.drawLines();
-          if (this.selected.length > 0 && this.onComplete) this.onComplete(this.selected.join("-"), this.selected.length);
-        };
-        box.addEventListener("pointerup", finish); box.addEventListener("pointercancel", finish);
-      }
-      getNodeCenter(idx) { return { x: 37 + (idx % 3) * 74, y: 37 + Math.floor(idx / 3) * 74 }; }
-      getIntermediateNode(a, b) {
-        const r1 = Math.floor(a / 3), c1 = a % 3, r2 = Math.floor(b / 3), c2 = b % 3;
-        if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) {
-          const mid = ((r1 + r2) / 2) * 3 + (c1 + c2) / 2;
-          if (mid !== a && mid !== b) return mid;
-        }
-        return null;
-      }
-      activateNode(idx) {
-        if (this.selected.includes(idx)) return;
-        if (this.selected.length > 0) {
-          const mid = this.getIntermediateNode(this.selected[this.selected.length - 1], idx);
-          if (mid !== null && !this.selected.includes(mid)) { this.selected.push(mid); this.nodes[mid].classList.add("active"); }
-        }
-        this.selected.push(idx); this.nodes[idx].classList.add("active");
-      }
-      handlePointer(e) {
-        const rect = this.box.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * 222;
-        const y = ((e.clientY - rect.top) / rect.height) * 222;
-        this.pointerPos = { x, y };
-        for (let i = 0; i < 9; i++) { const c = this.getNodeCenter(i); if (Math.hypot(x - c.x, y - c.y) <= 24) this.activateNode(i); }
-        this.drawLines();
-      }
-      drawLines(isError = false) {
-        this.svg.innerHTML = "";
-        if (!this.selected.length) return;
-        const strokeColor = isError ? "#ff453a" : "var(--blue, #0a84ff)";
-        const pts = this.selected.map((i) => this.getNodeCenter(i));
-        if (this.dragging && this.pointerPos) pts.push(this.pointerPos);
-        for (let i = 0; i < pts.length - 1; i++) {
-          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          line.setAttribute("x1", String(pts[i].x)); line.setAttribute("y1", String(pts[i].y));
-          line.setAttribute("x2", String(pts[i + 1].x)); line.setAttribute("y2", String(pts[i + 1].y));
-          line.setAttribute("stroke", strokeColor); line.setAttribute("stroke-width", "4"); line.setAttribute("stroke-linecap", "round");
-          this.svg.appendChild(line);
-        }
-      }
-      showError() { this.nodes.forEach((n) => { if (n.classList.contains("active")) n.classList.add("error"); }); this.drawLines(true); setTimeout(() => this.clearState(), 450); }
-      clearState() { this.selected = []; this.pointerPos = null; this.svg.innerHTML = ""; this.nodes.forEach((n) => n.classList.remove("active", "error")); }
-    }
-
-    function renderModalPinPad(container, onFourDigits) {
-      let buffer = "";
-      const dotsWrap = document.createElement("div"); dotsWrap.className = "pin-dots";
-      const dots = Array.from({ length: 4 }, () => { const d = document.createElement("div"); d.className = "pin-dot"; dotsWrap.appendChild(d); return d; });
-      const keypad = document.createElement("div"); keypad.className = "pin-keypad";
-      const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < buffer.length));
-      ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach((k) => {
-        const btn = document.createElement("button"); btn.type = "button"; btn.className = k === "" ? "pin-key empty" : "pin-key"; btn.textContent = k;
-        btn.addEventListener("click", () => {
-          if (k === "⌫") { buffer = buffer.slice(0, -1); updateDots(); return; }
-          if (buffer.length >= 4) return;
-          buffer += k; updateDots();
-          if (buffer.length === 4 && !onFourDigits(buffer)) setTimeout(() => { buffer = ""; updateDots(); }, 220);
-        });
-        keypad.appendChild(btn);
-      });
-      container.append(dotsWrap, keypad);
-    }
-
-    function promptVerifyCurrentSecurity(reasonText, onVerified) {
-      const s = latestSnapshot?.settings;
-      if (!s || s.securityType === "none" || !s.securitySecret) return onVerified();
-      modalIcon.classList.remove("hidden"); modalTitle.textContent = s.securityType === "pattern" ? "Potwierdź wzór" : "Potwierdź PIN";
-      modalSub.textContent = reasonText; modalSub.classList.remove("error"); modalBody.innerHTML = "";
-      modalActions.className = "modal-actions single"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelVerify">Anuluj</button>`;
-      modalBackdrop.classList.remove("hidden");
-      document.getElementById("mCancelVerify").addEventListener("click", closeModal);
-      if (s.securityType === "pattern") {
-        const pad = new PatternPad(modalBody, { onComplete: (seq) => seq === s.securitySecret ? (closeModal(), onVerified()) : (modalSub.textContent = "Nieprawidłowy wzór.", modalSub.classList.add("error"), pad.showError()) });
-      } else {
-        renderModalPinPad(modalBody, (entered) => entered === s.securitySecret ? (closeModal(), onVerified(), true) : (modalSub.textContent = "Nieprawidłowy PIN.", modalSub.classList.add("error"), false));
-      }
-    }
-
-    function openPatternSetupFlow() {
-      let firstPattern = null;
-      modalIcon.classList.add("hidden"); modalTitle.textContent = "Ustaw wzór"; modalSub.textContent = "Połącz co najmniej 4 punkty"; modalSub.classList.remove("error");
-      modalBody.innerHTML = ""; modalActions.className = "modal-actions single"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelSetup">Anuluj</button>`;
-      modalBackdrop.classList.remove("hidden");
-      document.getElementById("mCancelSetup").addEventListener("click", closeModal);
-      const pad = new PatternPad(modalBody, {
-        onComplete: (seq, count) => {
-          if (count < 4) { modalSub.textContent = "Połącz minimum 4 punkty"; modalSub.classList.add("error"); pad.showError(); return; }
-          if (!firstPattern) { firstPattern = seq; modalTitle.textContent = "Potwierdź wzór"; modalSub.textContent = "Narysuj ten sam wzór ponownie"; modalSub.classList.remove("error"); setTimeout(() => pad.clearState(), 160); }
-          else if (seq === firstPattern) { sendSettingPatch({ securityType: "pattern", securitySecret: seq }); closeModal(); }
-          else { firstPattern = null; modalTitle.textContent = "Ustaw wzór"; modalSub.textContent = "Wzory nie są zgodne."; modalSub.classList.add("error"); pad.showError(); }
-        }
-      });
-    }
-
-    function openPinSetupFlow() {
-      let firstPin = null;
-      const renderStep = () => {
-        modalIcon.classList.add("hidden"); modalTitle.textContent = firstPin ? "Potwierdź PIN" : "Ustaw PIN"; modalSub.textContent = firstPin ? "Wpisz ten sam PIN ponownie" : "Wpisz 4 cyfry"; modalSub.classList.remove("error");
-        modalBody.innerHTML = ""; modalActions.className = "modal-actions single"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelPin">Anuluj</button>`;
-        modalBackdrop.classList.remove("hidden");
-        document.getElementById("mCancelPin").addEventListener("click", closeModal);
-        renderModalPinPad(modalBody, (digits) => {
-          if (!firstPin) { firstPin = digits; setTimeout(renderStep, 140); return true; }
-          if (digits === firstPin) { sendSettingPatch({ securityType: "pin", securitySecret: digits }); closeModal(); return true; }
-          firstPin = null; setTimeout(() => { renderStep(); modalSub.textContent = "Kody PIN nie są zgodne."; modalSub.classList.add("error"); }, 200); return false;
-        });
-      };
-      renderStep();
-    }
-
-    function openFactoryResetConfirm() {
-      modalIcon.classList.remove("hidden"); modalTitle.textContent = "Przywrócić ustawienia fabryczne?"; modalSub.textContent = "Wszystkie ustawienia oraz blokada ekranu zostaną zresetowane."; modalSub.classList.remove("error");
-      modalBody.innerHTML = ""; modalActions.className = "modal-actions"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mResetNo">Anuluj</button><button type="button" class="btn-danger" id="mResetYes">Resetuj</button>`;
-      modalBackdrop.classList.remove("hidden");
-      document.getElementById("mResetNo").addEventListener("click", closeModal);
-      document.getElementById("mResetYes").addEventListener("click", () => {
-        closeModal();
-        promptVerifyCurrentSecurity("Potwierdź blokadę, aby zresetować ustawienia", () => {
-          try { localStorage.removeItem(LG_MODE_KEY); localStorage.removeItem(SETTINGS_KEY); } catch {}
-          window.parent.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*");
-        });
-      });
-    }
-
-    function bindPillSlider(sliderEl, fillEl, onValueChange) {
-      const min = Number(sliderEl.dataset.min), max = Number(sliderEl.dataset.max);
-      let dragging = false;
-      const updateFromEvent = (e) => {
-        const rect = sliderEl.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        fillEl.style.width = `${ratio * 100}%`;
-        onValueChange(Math.round(min + ratio * (max - min)));
-      };
-      sliderEl.addEventListener("pointerdown", (e) => { e.preventDefault(); sliderEl.setPointerCapture(e.pointerId); dragging = true; updateFromEvent(e); });
-      sliderEl.addEventListener("pointermove", (e) => { if (dragging) updateFromEvent(e); });
-      const stop = () => { dragging = false; };
-      sliderEl.addEventListener("pointerup", stop); sliderEl.addEventListener("pointercancel", stop);
-    }
-
-    function setSliderVisual(val, min, max, fillEl, labelEl, suffix) {
-      fillEl.style.width = `${Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))}%`;
-      if (labelEl) labelEl.textContent = `${val}${suffix}`;
-    }
-
-    function normalizeWpPath(p) { return typeof p === "string" ? p.replace(/^(\.\.\/)+/, "") : ""; }
-
-    function renderWallpaperPicker(currentPath) {
-      const grid = document.getElementById("wallpaperGrid"); if (!grid) return; grid.innerHTML = "";
-      const normCurrent = normalizeWpPath(currentPath);
-      WALLPAPERS.forEach((wpPath) => {
-        const card = document.createElement("button"); card.type = "button";
-        card.className = "wallpaper-item" + (normCurrent && normCurrent === normalizeWpPath(wpPath) ? " selected" : "");
-        card.innerHTML = `<img class="wallpaper-thumb" src="${wpPath}" alt="" loading="lazy" />`;
-        card.querySelector("img").addEventListener("error", () => card.classList.add("broken"));
-        card.addEventListener("click", () => sendSettingPatch({ wallpaper: wpPath }));
-        grid.appendChild(card);
-      });
-    }
-
-    function openSubpage(name) { if (!pages[name]) return; currentPage = name; mainView.classList.add("hidden"); Object.values(pages).forEach((el) => el.classList.add("hidden")); pages[name].classList.remove("hidden"); }
-    function goBackInApp() { if (!modalBackdrop.classList.contains("hidden")) { closeModal(); return; } if (!currentPage) return; currentPage = null; Object.values(pages).forEach((el) => el.classList.add("hidden")); mainView.classList.remove("hidden"); }
-
-    Object.values(pages).forEach((panel) => { const header = panel?.querySelector(".sub-header"); if (header) attachDownDrag(panel, (e) => Boolean(e.target.closest(".back-btn")), goBackInApp); });
-
-    function applyThemeVarsToTarget(doc, settings) {
-      if (!doc?.documentElement) return;
-      const activeTheme = settings.theme || "dark";
-      const root = doc.documentElement;
-      root.setAttribute("data-theme", activeTheme);
-      root.setAttribute("data-lg-mode", getLgMode());
-      if (doc.body) doc.body.setAttribute("data-theme", activeTheme);
-      root.style.setProperty("--bar-opacity", String((settings.barGlassOpacity ?? 68) / 100));
-      root.style.setProperty("--bar-blur", `${settings.barGlassBlur ?? 22}px`);
-      root.style.setProperty("--bar-saturate", `${settings.barGlassSaturate ?? 150}%`);
-      root.style.setProperty("--bar-specular", String((settings.barGlassSpecular ?? 22) / 100));
-      if (settings.accent) root.style.setProperty("--accent", settings.accent);
-    }
-
-    function sendSettingPatch(patch) {
-      let nextSettings = { ...(latestSnapshot?.settings || {}), ...patch };
-      const bridge = window.LiquidThemeBridge || window.parent?.LiquidThemeBridge || window.top?.LiquidThemeBridge;
-      if (bridge?.applySettings) {
-        const bridged = bridge.applySettings(nextSettings, { broadcast: true });
-        if (bridged && typeof bridged === "object") nextSettings = { ...nextSettings, ...bridged };
-      } else {
-        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings)); } catch {}
-      }
-      latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
-      applyThemeVarsToTarget(document, nextSettings);
-      try { if (window.parent && window.parent !== window && window.parent.document) applyThemeVarsToTarget(window.parent.document, nextSettings); } catch {}
-      renderSnapshot(latestSnapshot);
-      const outMsg = { source: "SETTINGS_APP", type: "UPDATE_SETTINGS", payload: patch, settings: nextSettings };
-      try { window.parent?.postMessage(outMsg, "*"); } catch {}
-      try { if (window.top && window.top !== window.parent) window.top.postMessage(outMsg, "*"); } catch {}
-    }
-
-    function applyGlassPreset(mode) {
-      const preset = GLASS_PRESETS[mode];
-      if (!preset) return;
-      try { localStorage.setItem(LG_MODE_KEY, mode); } catch {}
-      try {
-        if (window.parent && window.parent !== window && window.parent.ZeniLiquidGlass?.setMode) {
-          window.parent.ZeniLiquidGlass.setMode(mode);
-        }
-      } catch {}
-      try { window.parent?.postMessage({ source: "GLASS_OS", type: "LG_MODE_UPDATED", mode }, "*"); } catch {}
-      sendSettingPatch(preset);
-    }
-
-    function setSwitchState(btn, isOn) { btn.classList.toggle("on", Boolean(isOn)); btn.setAttribute("aria-checked", String(Boolean(isOn))); }
-
-    function renderSnapshot(snap) {
-      if (!snap) return;
-      latestSnapshot = snap;
-      const settings = snap.settings || {};
-      const battery = snap.battery || {};
-      const network = snap.network || { online: Boolean(navigator.onLine) };
-      const activeTheme = settings.theme || "dark";
-      const lgMode = getLgMode();
-
-      applyThemeVarsToTarget(document, settings);
-      document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
-      document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.classList.toggle("active", btn.dataset.themeChoice === activeTheme));
-      document.querySelectorAll("[data-preset]").forEach((btn) => btn.classList.toggle("active", btn.dataset.preset === lgMode));
-
-      document.getElementById("valNetwork").textContent = network.online ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online") : "Offline";
-      const hasRealBattery = Boolean(battery && battery.supported && typeof battery.level === "number");
-      document.getElementById("valBattery").textContent = hasRealBattery ? `${battery.level}%` : NO_DATA;
-      document.getElementById("batLevelText").textContent = hasRealBattery ? `${battery.level}%` : NO_DATA;
-      document.getElementById("batChargingText").textContent = typeof battery.charging === "boolean" ? (battery.charging ? "Tak" : "Nie") : NO_DATA;
-      const remSec = battery.charging ? battery.chargingTime : battery.dischargingTime;
-      document.getElementById("batRemainText").textContent = (typeof remSec === "number" && Number.isFinite(remSec) && remSec > 0) ? formatDurationPl(remSec * 1000) : NO_DATA;
-      updateRealActiveDisplay();
-
-      setSliderVisual(Number(settings.barGlassOpacity ?? 68), 15, 92, document.getElementById("fillBarOpacity"), document.getElementById("barOpacityLabel"), "%");
-      setSliderVisual(Number(settings.barGlassBlur ?? 22), 0, 48, document.getElementById("fillBarBlur"), document.getElementById("barBlurLabel"), "px");
-      setSliderVisual(Number(settings.barGlassSaturate ?? 150), 100, 220, document.getElementById("fillBarSaturate"), document.getElementById("barSaturateLabel"), "%");
-      setSliderVisual(Number(settings.barGlassSpecular ?? 22), 0, 100, document.getElementById("fillBarSpecular"), document.getElementById("barSpecularLabel"), "%");
-
-      const activeWp = WALLPAPERS.find((w) => normalizeWpPath(w) === normalizeWpPath(settings.wallpaper));
-      document.getElementById("valWallpaper").textContent = activeWp ? "Wybrano" : "Domyślna";
-      renderWallpaperPicker(settings.wallpaper);
-
-      const secMap = { none: "Brak", pattern: "Wzór", pin: "PIN" };
-      const secText = secMap[settings.securityType] || "Brak";
-      document.getElementById("valSecurity").textContent = secText;
-      document.getElementById("secCurrentType").textContent = secText;
-      document.getElementById("btnDisableSecurity").classList.toggle("hidden", settings.securityType === "none");
-
-      const is24 = settings.hour24 !== false;
-      document.getElementById("valFormat24").textContent = is24 ? "24h" : "12h";
-      document.getElementById("netOnlineText").textContent = network.online ? "Online" : "Offline";
-      document.getElementById("netTypeText").textContent = network.effectiveType || NO_DATA;
-      document.getElementById("netDownlinkText").textContent = typeof network.downlink === "number" ? `${network.downlink} Mb/s` : NO_DATA;
-
-      setSwitchState(document.getElementById("swFocus"), Boolean(settings.focusMode));
-      setSwitchState(document.getElementById("swAnimations"), settings.animations !== false);
-      setSwitchState(document.getElementById("swHour24"), is24);
-      setSwitchState(document.getElementById("swLockOnStart"), settings.lockOnStart !== false);
-      renderSystemInfo(snap);
-    }
-
-    document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.addEventListener("click", () => sendSettingPatch({ theme: btn.dataset.themeChoice, accent: btn.dataset.accentChoice || "#0a84ff" })));
-    document.querySelectorAll("[data-open]").forEach((btn) => btn.addEventListener("click", () => openSubpage(btn.dataset.open)));
-    document.querySelectorAll("[data-back]").forEach((btn) => btn.addEventListener("click", goBackInApp));
-
-    [
-      ["sliderBarOpacity", "fillBarOpacity", "barOpacityLabel", "%", (v) => ({ barGlassOpacity: v })],
-      ["sliderBarBlur", "fillBarBlur", "barBlurLabel", "px", (v) => ({ barGlassBlur: v, glassBlur: v })],
-      ["sliderBarSaturate", "fillBarSaturate", "barSaturateLabel", "%", (v) => ({ barGlassSaturate: v })],
-      ["sliderBarSpecular", "fillBarSpecular", "barSpecularLabel", "%", (v) => ({ barGlassSpecular: v })]
-    ].forEach(([sId, fId, lId, suf, mkPatch]) => {
-      bindPillSlider(document.getElementById(sId), document.getElementById(fId), (val) => {
-        document.getElementById(lId).textContent = `${val}${suf}`;
-        sendSettingPatch(mkPatch(val));
-      });
     });
 
-    document.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => applyGlassPreset(btn.dataset.preset)));
-
-    document.getElementById("btnClearWallpaper").addEventListener("click", () => sendSettingPatch({ wallpaper: null }));
-    document.getElementById("btnSetPattern").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie", openPatternSetupFlow));
-    document.getElementById("btnSetPin").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie", openPinSetupFlow));
-    document.getElementById("btnDisableSecurity").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź, aby wyłączyć blokadę", () => sendSettingPatch({ securityType: "none", securitySecret: "" })));
-    document.getElementById("btnResetSettings").addEventListener("click", openFactoryResetConfirm);
-
-    [
-      ["swFocus", "focusMode", false],
-      ["swAnimations", "animations", true],
-      ["swHour24", "hour24", true],
-      ["swLockOnStart", "lockOnStart", true]
-    ].forEach(([id, key, defTrue]) => {
-      document.getElementById(id).addEventListener("click", () => {
-        const cur = defTrue ? latestSnapshot?.settings?.[key] !== false : Boolean(latestSnapshot?.settings?.[key]);
-        sendSettingPatch({ [key]: !cur });
-      });
-    });
-
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.toggle("hidden", Boolean(q) && !r.textContent.toLowerCase().includes(q)));
-    });
-
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) resetSettingsView("main"); });
-
-    window.addEventListener("message", (event) => {
-      const d = event.data;
-      if (!d || d.source !== "GLASS_OS") return;
-      if (d.type === "RESET_VIEW") resetSettingsView(d.tab === "wallpaper" ? "wallpaper" : "main");
-      else if (d.type === "INIT_STATE") { resetSettingsView("main"); renderSnapshot(d.payload); }
-      else if (d.type === "SETTINGS_UPDATED" || d.type === "PROCESSES_CHANGED") renderSnapshot(d.payload);
-      else if (d.type === "BATTERY_UPDATED" && latestSnapshot) renderSnapshot({ ...latestSnapshot, battery: d.payload });
-      else if (d.type === "NETWORK_UPDATED" && latestSnapshot) renderSnapshot({ ...latestSnapshot, network: d.payload });
-      else if (d.type === "BACK_GESTURE") goBackInApp();
-    });
-
-    const initialBridgeSettings = window.LiquidThemeBridge?.getSettings?.() || window.parent?.LiquidThemeBridge?.getSettings?.() || null;
-    resetSettingsView("main");
-    renderWallpaperPicker(initialBridgeSettings?.wallpaper || null);
-    renderSystemInfo(null);
-    updateRealActiveDisplay();
-    if (initialBridgeSettings) renderSnapshot({ settings: initialBridgeSettings });
-    window.parent.postMessage({ source: "SETTINGS_APP", type: "REQUEST_STATE" }, "*");
+    renderPreset(0);
   </script>
 </body>
 </html>
