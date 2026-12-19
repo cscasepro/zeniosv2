@@ -441,8 +441,7 @@
         entry = { key, url, decoded: false, ready: null };
         const img = new Image();
         img.src = url;
-        entry.ready = img
-          .decode()
+        entry.ready = (img.decode ? img.decode() : Promise.resolve())
           .catch(() => {})
           .then(() => {
             entry.decoded = true;
@@ -785,7 +784,6 @@
     /* -------------------------------------------------------------------------- */
     const PRESETS = [
       {
-        id: 'subtle',
         name: 'Wersja 1 — Subtelne szkło',
         config: {
           width: 278,
@@ -804,7 +802,6 @@
         },
       },
       {
-        id: 'frosted',
         name: 'Wersja 2 — Mleczna soczewka',
         config: {
           width: 278,
@@ -823,7 +820,6 @@
         },
       },
       {
-        id: 'crystal',
         name: 'Wersja 3 — Ostry kryształ',
         config: {
           width: 278,
@@ -869,20 +865,29 @@
     const springX = createSpring(initX, (v) => glass.update({ x: v }), { stiffness: 460, damping: 34 });
     const springY = createSpring(initY, (v) => glass.update({ y: v }), { stiffness: 460, damping: 34 });
 
-    function moveTo(clientX, clientY) {
+    function moveTo(clientX, clientY, immediate = false) {
       const rect = stage.getBoundingClientRect();
-      springX.set(clientX - rect.left - currentConfig.width / 2);
-      springY.set(clientY - rect.top - currentConfig.height / 2);
+      springX.set(clientX - rect.left - currentConfig.width / 2, { immediate });
+      springY.set(clientY - rect.top - currentConfig.height / 2, { immediate });
     }
 
     stage.addEventListener('pointermove', (e) => moveTo(e.clientX, e.clientY));
-    stage.addEventListener('pointerdown', (e) => moveTo(e.clientX, e.clientY));
+    stage.addEventListener('pointerdown', (e) => moveTo(e.clientX, e.clientY, true));
 
     function renderPreset(index) {
-      const safeIndex = ((index % PRESETS.length) + PRESETS.length) % PRESETS.length;
-      const preset = PRESETS[safeIndex];
+      const preset = PRESETS[index];
+      if (!preset) return;
+      const centerX = springX.target + currentConfig.width / 2;
+      const centerY = springY.target + currentConfig.height / 2;
       currentConfig = preset.config;
-      glass.update(preset.config);
+      const nextX = centerX - currentConfig.width / 2;
+      const nextY = centerY - currentConfig.height / 2;
+
+      springX.set(nextX, { immediate: true });
+      springY.set(nextY, { immediate: true });
+      glass.update({ x: nextX, y: nextY, ...preset.config });
+      glass.flush();
+
       codeTitle.textContent = `Kod dla: ${preset.name}`;
       codeOutput.textContent = `createGlass(target, {
   width: ${preset.config.width},
@@ -899,7 +904,7 @@
   specularWidth: ${preset.config.specularWidth},
   lightAngle: ${preset.config.lightAngle},
 });`;
-      presetButtons.forEach((btn, i) => btn.classList.toggle('active', i === safeIndex));
+      presetButtons.forEach((btn, i) => btn.classList.toggle('active', i === index));
     }
 
     presetButtons.forEach((btn) => {
@@ -918,27 +923,6 @@
         const sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
-      }
-    });
-
-    window.LiquidGlassPresets = {
-      presets: PRESETS,
-      createGlass,
-      createSpring,
-      setPresetByIndex: renderPreset,
-      setPresetById(id) {
-        const idx = PRESETS.findIndex((p) => p.id === id);
-        if (idx !== -1) renderPreset(idx);
-      },
-      getCurrent: () => ({ ...currentConfig }),
-    };
-
-    window.addEventListener('message', (event) => {
-      const msg = event.data;
-      if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'SET_GLASS_PRESET') {
-        if (typeof msg.index === 'number') renderPreset(msg.index);
-        else if (typeof msg.id === 'string') window.LiquidGlassPresets.setPresetById(msg.id);
       }
     });
 
