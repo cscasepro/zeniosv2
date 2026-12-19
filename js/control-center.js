@@ -62,22 +62,63 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
-
-  // ===== LIQUID GLASS (port shadera z biblioteki liquidglass) =====
-  // Profil załamania (biconvex pill, ior 1.5, bevel z półokręgu) jest wzięty 1:1
-  // z FS_GLASS i zamieniony na mapę przesunięć dla feDisplacementMap. Dzięki temu
-  // działa na dowolnym elemencie, także w iframe'ach (aplikacjach).
-  // Refrakcja (url() w backdrop-filter) działa w Chromium; gdzie indziej
-  // zostaje blur + odblask. Trzy tryby jak w demie: Frost, Dark, Clear.
+  // ===== LIQUID GLASS (zoptymalizowany pod 3 wybrane presety z liquid-glass.js) =====
   const LG_MODE_KEY = "zenios_lg_mode";
   const LG_MODES = {
-    frost: { label: "Frost", blur: 8,   bright: 1.08, sat: 170, tint: "rgba(255,255,255,0.10)", rim: 0.9, refract: 0.69 },
-    dark:  { label: "Dark",  blur: 8,   bright: 0.70, sat: 150, tint: "rgba(0,0,0,0.24)",       rim: 0.6, refract: 0.69 },
-    clear: { label: "Clear", blur: 0.8, bright: 1.04, sat: 135, tint: "rgba(255,255,255,0.03)", rim: 1.0, refract: 0.90 }
+    subtle: {
+      label: "Subtelne",
+      refraction: 28,
+      bezel: 0.6,
+      curvature: 4,
+      ior: 1.8,
+      invert: false,
+      chroma: 0.6,
+      blur: 0,
+      specular: 0.15,
+      specularWidth: 2.2,
+      lightAngle: -140,
+      sat: 145,
+      bright: 1.05,
+      tint: "rgba(255,255,255,0.06)",
+      rim: 0.45
+    },
+    frosted: {
+      label: "Mleczne",
+      refraction: 60,
+      bezel: 1,
+      curvature: 4,
+      ior: 2.4,
+      invert: false,
+      chroma: 0.6,
+      blur: 12,
+      specular: 0.45,
+      specularWidth: 8,
+      lightAngle: -140,
+      sat: 165,
+      bright: 1.08,
+      tint: "rgba(255,255,255,0.12)",
+      rim: 0.75
+    },
+    crystal: {
+      label: "Kryształ",
+      refraction: 60,
+      bezel: 1,
+      curvature: 4,
+      ior: 2.4,
+      invert: false,
+      chroma: 0.6,
+      blur: 0,
+      specular: 1,
+      specularWidth: 0.5,
+      lightAngle: -150,
+      sat: 135,
+      bright: 1.04,
+      tint: "rgba(255,255,255,0.03)",
+      rim: 1.0
+    }
   };
-  const LG_MODE_ORDER = ["frost", "dark", "clear"];
-  const LG_Z_RADIUS = 40;
-  const LG_MAX_DISP = 40;
+  const LG_MODE_ORDER = ["subtle", "frosted", "crystal"];
+  const LG_NEUTRAL = 128;
   const LG_FILTER_SUPPORTED = /(Chrome|Chromium|Edg)\//.test(navigator.userAgent);
   const LG_SELECTORS = [
     ".lg-auto",
@@ -104,83 +145,127 @@
   ];
   const LG_SELECTOR_LIST = LG_SELECTORS.join(",");
   const LG_SKIP_CLASSES = ["cc-sheet", "cc-backdrop", "cc-exp-overlay", "lg-skip"];
+  const lgProfileCache = new Map();
   const lgMapCache = new Map();
-  let lgMode = "frost";
+
+  let lgMode = "subtle";
   try {
     const saved = localStorage.getItem(LG_MODE_KEY);
     if (saved && LG_MODES[saved]) lgMode = saved;
   } catch {}
 
-  function lgRRSDF(px, py, hx, hy, r) {
-    const qx = Math.abs(px) - hx + r;
-    const qy = Math.abs(py) - hy + r;
-    return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
-  }
-
-  function lgBevel(d, zR) {
-    if (d <= 0) return 0;
-    if (d >= zR) return zR;
-    return Math.sqrt(d * (2 * zR - d));
-  }
-
-  function lgSmoothstep(a, b, x) {
-    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  }
-
-  // Zwraca mapę przesunięć (R = x, G = y, 128 = brak) dla panelu W×H.
-  function lgComputeMap(W, H, radius, zR, refract) {
-    const step = Math.max(1, Math.max(W, H) / 160);
-    const mw = Math.max(2, Math.round(W / step));
-    const mh = Math.max(2, Math.round(H / step));
-    const hx = W / 2;
-    const hy = H / 2;
-    const r = Math.min(radius, hx, hy);
-    const e = 2;
-    const S = LG_MAX_DISP;
-    const refrPow = 1 - 1 / 1.5;
-    const data = new Uint8ClampedArray(mw * mh * 4);
-    const enc = (d) => Math.round(255 * Math.min(1, Math.max(0, 0.5 + d / (2 * S))));
-
-    for (let j = 0; j < mh; j++) {
-      for (let i = 0; i < mw; i++) {
-        const px = ((i + 0.5) / mw - 0.5) * W;
-        const py = ((j + 0.5) / mh - 0.5) * H;
-        const inside = -lgRRSDF(px, py, hx, hy, r);
-        let dx = 0;
-        let dy = 0;
-        if (inside > 0) {
-          const hC = lgBevel(inside, zR);
-          const hR = lgBevel(-lgRRSDF(px + e, py, hx, hy, r), zR);
-          const hL = lgBevel(-lgRRSDF(px - e, py, hx, hy, r), zR);
-          const hU = lgBevel(-lgRRSDF(px, py + e, hx, hy, r), zR);
-          const hD = lgBevel(-lgRRSDF(px, py - e, hx, hy, r), zR);
-          const gx = (hR - hL) / (2 * e);
-          const gy = (hU - hD) / (2 * e);
-          const thickNorm = (hC * 2) / Math.max(zR * 2, 1);
-          const k = refrPow * (2 + 0.5 * thickNorm) * refract * 30;
-          const depth = lgSmoothstep(0, zR, inside);
-          dx = gx * k + (-px / Math.max(hx, 1)) * refract * 4 * depth;
-          dy = gy * k + (-py / Math.max(hy, 1)) * refract * 4 * depth;
-        }
-        const o = (j * mw + i) * 4;
-        data[o] = enc(dx);
-        data[o + 1] = enc(dy);
-        data[o + 2] = 128;
-        data[o + 3] = 255;
-      }
+  function lgProfileTable(curvature, ior) {
+    const key = `${curvature}|${ior}`;
+    let table = lgProfileCache.get(key);
+    if (table) return table;
+    const N = 512;
+    table = new Float32Array(N + 1);
+    let max = 0;
+    for (let i = 0; i <= N; i++) {
+      const s = Math.min(i / N, 1 - 1e-6);
+      const a = Math.pow(1 - s, curvature);
+      const slope = Math.pow(1 - s, curvature - 1) * Math.pow(Math.max(1 - a, 1e-9), 1 / curvature - 1);
+      const theta = Math.atan(slope);
+      const refracted = Math.asin(Math.sin(theta) / ior);
+      const bend = Math.tan(theta - refracted);
+      table[i] = bend;
+      if (bend > max) max = bend;
     }
-    return { data, mw, mh };
+    for (let i = 0; i <= N; i++) table[i] /= max || 1;
+    table[N] = 0;
+    lgProfileCache.set(key, table);
+    return table;
   }
 
-  function lgMapDataUrl(key, W, H, radius, zR, refract) {
+  function lgRimLight(rim, facing) {
+    const shade = 0.12 + 0.88 * (facing > 0 ? facing : -0.4 * facing);
+    return LG_NEUTRAL + Math.round(127 * Math.min(1, rim * shade));
+  }
+
+  function lgWritePx(px, o, r, g, b, a) {
+    px[o] = r;
+    px[o + 1] = g;
+    px[o + 2] = b;
+    px[o + 3] = a;
+  }
+
+  function lgMapDataUrl(key, W, H, radius, mode) {
     if (lgMapCache.has(key)) return lgMapCache.get(key);
-    const { data, mw, mh } = lgComputeMap(W, H, radius, zR, refract);
+
+    const scale = Math.min(1, 180 / Math.max(W, H, 1));
+    const mw = Math.max(2, Math.round(W * scale));
+    const mh = Math.max(2, Math.round(H * scale));
     const canvas = document.createElement("canvas");
     canvas.width = mw;
     canvas.height = mh;
-    canvas.getContext("2d").putImageData(new ImageData(data, mw, mh), 0, 0);
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(mw, mh);
+    const px = image.data;
+
+    const sx = W / mw;
+    const sy = H / mh;
+    const hw = W / 2;
+    const hh = H / 2;
+    const r = Math.max(0, Math.min(radius, hw, hh));
+    const bezel = Math.max(0.5, mode.bezel * Math.min(hw, hh));
+    const table = lgProfileTable(mode.curvature, mode.ior);
+    const N = table.length - 1;
+    const rimWidth = Math.max(0.5, mode.specularWidth);
+    const aa = Math.max(sx, sy);
+    const angle = (mode.lightAngle * Math.PI) / 180;
+    const lx = Math.cos(angle);
+    const ly = Math.sin(angle);
+    const dir = mode.invert ? -1 : 1;
+
+    const qw = Math.ceil(mw / 2);
+    const qh = Math.ceil(mh / 2);
+    for (let j = 0; j < qh; j++) {
+      const y = (j + 0.5) * sy - hh;
+      for (let i = 0; i < qw; i++) {
+        const x = (i + 0.5) * sx - hw;
+        const qx = -x - (hw - r);
+        const qy = -y - (hh - r);
+        const ox = Math.max(qx, 0);
+        const oy = Math.max(qy, 0);
+        const corner = Math.hypot(ox, oy);
+        const dist = corner + Math.min(Math.max(qx, qy), 0) - r;
+        const alpha = Math.min(1, Math.max(0, 0.5 - dist / aa));
+        if (alpha <= 0) continue;
+
+        let nx, ny;
+        if (qx > 0 && qy > 0) {
+          nx = ox / corner;
+          ny = oy / corner;
+        } else if (qx > qy) {
+          nx = 1;
+          ny = 0;
+        } else {
+          nx = 0;
+          ny = 1;
+        }
+
+        const inset = Math.max(0, -dist);
+        const s = inset / bezel;
+        const m = s >= 1 ? 0 : table[Math.min(N, Math.round(s * N))];
+        const bx = Math.round(127 * m * nx * dir);
+        const by = Math.round(127 * m * ny * dir);
+
+        const crisp = Math.max(0, 1 - inset / rimWidth);
+        const glow = Math.max(0, 1 - inset / (rimWidth * 5));
+        const rim = mode.specular * (crisp * crisp + 0.3 * glow * glow);
+        const a = Math.round(alpha * 255);
+
+        const i2 = mw - 1 - i;
+        const j2 = mh - 1 - j;
+        lgWritePx(px, (j * mw + i) * 4, LG_NEUTRAL + bx, LG_NEUTRAL + by, lgRimLight(rim, -nx * lx - ny * ly), a);
+        if (i2 !== i) lgWritePx(px, (j * mw + i2) * 4, LG_NEUTRAL - bx, LG_NEUTRAL + by, lgRimLight(rim, nx * lx - ny * ly), a);
+        if (j2 !== j) lgWritePx(px, (j2 * mw + i) * 4, LG_NEUTRAL + bx, LG_NEUTRAL - by, lgRimLight(rim, -nx * lx + ny * ly), a);
+        if (i2 !== i && j2 !== j) lgWritePx(px, (j2 * mw + i2) * 4, LG_NEUTRAL - bx, LG_NEUTRAL - by, lgRimLight(rim, nx * lx + ny * ly), a);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
     const url = canvas.toDataURL("image/png");
+    if (lgMapCache.size >= 48) lgMapCache.delete(lgMapCache.keys().next().value);
     lgMapCache.set(key, url);
     return url;
   }
@@ -198,32 +283,87 @@
     return holder;
   }
 
-  function lgEnsureFilter(doc, id, href) {
+  function lgEnsureFilter(doc, id, href, W, H, mode) {
     if (doc.getElementById(id)) return true;
     const holder = lgHolder(doc);
     const defs = holder && holder.querySelector("defs");
     if (!defs) return false;
+
     const NS = "http://www.w3.org/2000/svg";
-    const f = doc.createElementNS(NS, "filter");
-    f.setAttribute("id", id);
-    f.setAttribute("filterUnits", "objectBoundingBox");
-    f.setAttribute("x", "0");
-    f.setAttribute("y", "0");
-    f.setAttribute("width", "1");
-    f.setAttribute("height", "1");
-    f.setAttribute("color-interpolation-filters", "sRGB");
-    const img = doc.createElementNS(NS, "feImage");
-    img.setAttribute("href", href);
-    img.setAttribute("preserveAspectRatio", "none");
-    img.setAttribute("result", "map");
-    const disp = doc.createElementNS(NS, "feDisplacementMap");
-    disp.setAttribute("in", "SourceGraphic");
-    disp.setAttribute("in2", "map");
-    disp.setAttribute("scale", String(LG_MAX_DISP * 2));
-    disp.setAttribute("xChannelSelector", "R");
-    disp.setAttribute("yChannelSelector", "G");
-    f.appendChild(img);
-    f.appendChild(disp);
+    const mk = (tag, attrs) => {
+      const el = doc.createElementNS(NS, tag);
+      for (const k in attrs) el.setAttribute(k, String(attrs[k]));
+      return el;
+    };
+
+    const f = mk("filter", {
+      id,
+      filterUnits: "objectBoundingBox",
+      primitiveUnits: "objectBoundingBox",
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      "color-interpolation-filters": "sRGB"
+    });
+
+    f.appendChild(mk("feFlood", { "flood-color": "rgb(128,128,128)", "flood-opacity": 1, result: "neutral" }));
+    f.appendChild(mk("feImage", { href, preserveAspectRatio: "none", x: 0, y: 0, width: 1, height: 1, result: "lensShape" }));
+    f.appendChild(mk("feComposite", { in: "lensShape", in2: "neutral", operator: "over", result: "map" }));
+
+    let source = "SourceGraphic";
+    if (mode.blur > 0) {
+      f.appendChild(mk("feGaussianBlur", { in: "SourceGraphic", stdDeviation: `${mode.blur / W} ${mode.blur / H}`, result: "frosted" }));
+      source = "frosted";
+    }
+
+    const baseScale = (2 * mode.refraction) / Math.max(W, 1);
+    if (mode.chroma > 0) {
+      const channels = [
+        "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0",
+        "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0",
+        "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
+      ];
+      const scales = [baseScale, baseScale * (1 + mode.chroma / 2), baseScale * (1 + mode.chroma)];
+      channels.forEach((values, i) => {
+        f.appendChild(mk("feDisplacementMap", {
+          in: source,
+          in2: "map",
+          scale: scales[i],
+          xChannelSelector: "R",
+          yChannelSelector: "G"
+        }));
+        f.appendChild(mk("feColorMatrix", { type: "matrix", values, result: `ch${i}` }));
+      });
+      f.appendChild(mk("feComposite", { in: "ch0", in2: "ch1", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "rg" }));
+      f.appendChild(mk("feComposite", { in: "rg", in2: "ch2", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "refracted" }));
+    } else {
+      f.appendChild(mk("feDisplacementMap", {
+        in: source,
+        in2: "map",
+        scale: baseScale,
+        xChannelSelector: "R",
+        yChannelSelector: "G",
+        result: "refracted"
+      }));
+    }
+
+    let lit = "refracted";
+    if (mode.specular > 0) {
+      f.appendChild(mk("feColorMatrix", {
+        in: "map",
+        type: "matrix",
+        values: `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 2 0 ${-(2 * LG_NEUTRAL) / 255}`,
+        result: "rim"
+      }));
+      f.appendChild(mk("feComposite", { in: "rim", in2: "refracted", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "lit" }));
+      lit = "lit";
+    }
+
+    f.appendChild(mk("feComposite", { in: lit, in2: "lensShape", operator: "in", result: "lens" }));
+    f.appendChild(mk("feComposite", { in: "SourceGraphic", in2: "lensShape", operator: "out", result: "outside" }));
+    f.appendChild(mk("feComposite", { in: "lens", in2: "outside", operator: "over" }));
+
     defs.appendChild(f);
     return true;
   }
@@ -246,17 +386,19 @@
     let radius = parseFloat(rawRadius) || 0;
     if (rawRadius.indexOf("%") >= 0) radius = (radius / 100) * Math.min(W, H);
     radius = Math.min(radius, W / 2, H / 2);
-    const zR = Math.max(1, Math.min(LG_Z_RADIUS, Math.min(W, H) / 2));
-    const key = `${W}x${H}r${Math.round(radius)}z${Math.round(zR)}m${lgMode}`;
+
+    const key = `${W}x${H}r${Math.round(radius)}m${lgMode}`;
     if (el.__lgKey === key) return;
+
     const mode = LG_MODES[lgMode];
     const id = "lgf-" + key.replace(/[^a-z0-9]/gi, "_");
-    const href = lgMapDataUrl(key, W, H, radius, zR, mode.refract);
-    if (!lgEnsureFilter(doc, id, href)) return;
+    const href = lgMapDataUrl(key, W, H, radius, mode);
+    if (!lgEnsureFilter(doc, id, href, W, H, mode)) return;
+
     el.__lgKey = key;
     el.style.setProperty(
       "backdrop-filter",
-      `url(#${id}) blur(${mode.blur}px) saturate(${mode.sat}%) brightness(${mode.bright})`,
+      `url(#${id}) saturate(${mode.sat}%) brightness(${mode.bright})`,
       "important"
     );
   }
@@ -302,7 +444,6 @@
         const bf = cs.backdropFilter || cs.webkitBackdropFilter;
         if (!bf || bf === "none") continue;
         const r = el.getBoundingClientRect();
-        // pełnoekranowe nakładki zostawiamy bez refrakcji
         if (r.width >= win.innerWidth * 0.95 && r.height >= win.innerHeight * 0.9) continue;
         el.classList.add("lg-auto");
         isGlass = true;
@@ -411,15 +552,15 @@
       }`;
     return `
       :root {
-        --lg-blur: ${LG_MODES.frost.blur}px;
-        --lg-bright: ${LG_MODES.frost.bright};
-        --lg-sat: ${LG_MODES.frost.sat}%;
-        --lg-tint: ${LG_MODES.frost.tint};
-        --lg-rim: ${LG_MODES.frost.rim};
+        --lg-blur: ${LG_MODES.subtle.blur}px;
+        --lg-bright: ${LG_MODES.subtle.bright};
+        --lg-sat: ${LG_MODES.subtle.sat}%;
+        --lg-tint: ${LG_MODES.subtle.tint};
+        --lg-rim: ${LG_MODES.subtle.rim};
       }
-      ${vars("frost", LG_MODES.frost)}
-      ${vars("dark", LG_MODES.dark)}
-      ${vars("clear", LG_MODES.clear)}
+      ${vars("subtle", LG_MODES.subtle)}
+      ${vars("frosted", LG_MODES.frosted)}
+      ${vars("crystal", LG_MODES.crystal)}
 
       ${sel} {
         -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) !important;
@@ -1892,7 +2033,6 @@
     readSavedState();
     injectStyles();
     if (!window.__ccLiquidSyncTimer) {
-      // aplikacje (iframe) ładują się później — dosyłamy im styl i filtr szkła
       window.__ccLiquidSyncTimer = setInterval(syncGlassThemeToFrames, 1500);
     }
 
@@ -2013,9 +2153,9 @@
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
         </button>
 
-        <button type="button" class="cc-round" id="ccGlassMode" title="Szkło: Frost" style="flex-direction:column;gap:3px;">
+        <button type="button" class="cc-round" id="ccGlassMode" title="Szkło: Subtelne" style="flex-direction:column;gap:3px;">
           <svg class="cc-svg" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M12 3 3 9l9 12 9-12z"></path><path d="M3 9h18"></path></svg>
-          <span id="ccGlassModeLabel" style="font-size:10px;font-weight:700;letter-spacing:0.2px;">Frost</span>
+          <span id="ccGlassModeLabel" style="font-size:10px;font-weight:700;letter-spacing:0.2px;">Subtelne</span>
         </button>
 
         <button type="button" class="cc-round" id="ccSettingsRound" title="Ustawienia">
