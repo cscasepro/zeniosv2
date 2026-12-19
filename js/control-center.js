@@ -45,15 +45,11 @@
   let sheetCurrentY = 0;
   let sheetStartScrollTop = 0;
 
-  let barGestureActive = false;
-  let barStartY = 0;
-  let barCurrentY = 0;
-
   let backdropEl = null;
   let sheetEl = null;
   let hitZoneEl = null;
   let flashlightOverlay = null;
-  let wallpaperNavTimeout = null;
+  let initialized = false;
 
   function formatTime(sec) {
     const safe = Math.max(0, Math.floor(sec));
@@ -62,30 +58,57 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
+  function ensureSvgDisplacementFilter(doc) {
+    if (!doc || !doc.body) return;
+    if (doc.getElementById("cc-liquid-svg-defs")) return;
+
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.id = "cc-liquid-svg-defs";
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;";
+    svg.innerHTML = `
+      <defs>
+        <filter id="cc-liquid-refract" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+          <feGaussianBlur in="noise" stdDeviation="3.5" result="softNoise" />
+          <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    `;
+    doc.body.appendChild(svg);
+  }
+
   function getSharedGlassCss() {
+    const blur = Math.max(4, Math.min(60, Number(state.glassBlur) || 28));
+    const sat = Math.max(80, Math.min(240, Number(state.barGlassSaturate) || 135));
+    const spec = Math.max(0, Math.min(100, Number(state.barGlassSpecular) || 32)) / 100;
+    const opacity = Math.max(15, Math.min(95, Number(state.barGlassOpacity) || 52)) / 100;
+
     return `
       :root {
-        --cc-glass-blur: 28px;
-        --cc-glass-saturate: 135%;
+        --cc-glass-blur: ${blur}px;
+        --cc-glass-saturate: ${sat}%;
+        --cc-glass-spec: ${spec.toFixed(2)};
         --cc-glass-bg: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.16) 0%,
-          rgba(165, 170, 180, 0.24) 55%,
-          rgba(120, 124, 134, 0.28) 100%
+          165deg,
+          rgba(255, 255, 255, ${(0.18 * (0.6 + opacity)).toFixed(3)}) 0%,
+          rgba(175, 185, 205, ${(0.22 * opacity + 0.08).toFixed(3)}) 52%,
+          rgba(110, 118, 134, ${(0.30 * opacity + 0.10).toFixed(3)}) 100%
         );
         --cc-glass-surface: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0.20) 0%,
-          rgba(170, 175, 185, 0.28) 58%,
-          rgba(128, 133, 143, 0.32) 100%
+          165deg,
+          rgba(255, 255, 255, ${(0.24 * (0.6 + opacity)).toFixed(3)}) 0%,
+          rgba(175, 185, 205, ${(0.26 * opacity + 0.10).toFixed(3)}) 55%,
+          rgba(118, 126, 142, ${(0.34 * opacity + 0.12).toFixed(3)}) 100%
         );
-        --cc-glass-border: 1px solid rgba(255, 255, 255, 0.22);
+        --cc-glass-border: 1px solid rgba(255, 255, 255, 0.28);
         --cc-glass-shadow:
-          inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
-          inset 0 -1px 0.5px rgba(255, 255, 255, 0.12),
-          0 12px 26px rgba(0, 0, 0, 0.22);
+          inset 0 1px 0.75px rgba(255, 255, 255, 0.56),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.16),
+          inset 0 0 18px rgba(255, 255, 255, ${(0.12 * spec).toFixed(3)}),
+          0 14px 32px rgba(0, 0, 0, 0.28);
         --cc-glass-text: #ffffff;
-        --cc-glass-muted: rgba(255, 255, 255, 0.74);
+        --cc-glass-muted: rgba(255, 255, 255, 0.76);
       }
 
       .cc-glass-theme .settings-screen,
@@ -135,6 +158,8 @@
 
   function injectStylesIntoDocument(doc, idSuffix) {
     if (!doc || !doc.head) return;
+    ensureSvgDisplacementFilter(doc);
+
     const styleId = `cc-injected-styles-${idSuffix}`;
     let style = doc.getElementById(styleId);
     if (!style) {
@@ -177,9 +202,12 @@
         width: 100%;
         height: 100%;
         z-index: 220;
-        background: rgba(20, 22, 27, 0.62);
-        backdrop-filter: blur(28px) saturate(70%) brightness(0.72);
-        -webkit-backdrop-filter: blur(28px) saturate(70%) brightness(0.72);
+        background:
+          radial-gradient(circle at 20% 15%, rgba(10, 132, 255, 0.16), transparent 55%),
+          radial-gradient(circle at 85% 80%, rgba(255, 159, 10, 0.12), transparent 55%),
+          rgba(16, 19, 26, 0.58);
+        backdrop-filter: blur(calc(var(--cc-glass-blur) * 1.15)) saturate(145%) brightness(0.76);
+        -webkit-backdrop-filter: blur(calc(var(--cc-glass-blur) * 1.15)) saturate(145%) brightness(0.76);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.24s ease;
@@ -242,9 +270,21 @@
       .cc-round,
       .cc-focus-pill,
       .cc-slider,
-      .cc-aa-pill {
+      .cc-aa-pill,
+      .cc-conn-wide-pill,
+      .cc-conn-sq-tile,
+      .cc-media-modal {
+        position: relative;
+        --mx: 50%;
+        --my: 20%;
         border: var(--cc-glass-border);
-        background: var(--cc-glass-bg);
+        background:
+          radial-gradient(
+            240px circle at var(--mx) var(--my),
+            rgba(255, 255, 255, calc(0.32 * var(--cc-glass-spec))),
+            transparent 62%
+          ),
+          var(--cc-glass-bg);
         backdrop-filter: blur(var(--cc-glass-blur)) saturate(var(--cc-glass-saturate));
         -webkit-backdrop-filter: blur(var(--cc-glass-blur)) saturate(var(--cc-glass-saturate));
         box-shadow: var(--cc-glass-shadow);
@@ -303,9 +343,9 @@
         align-items: center;
         justify-content: center;
         padding: 20px 24px;
-        background: rgba(28, 30, 36, 0.72);
-        backdrop-filter: blur(34px) saturate(65%) brightness(0.75);
-        -webkit-backdrop-filter: blur(34px) saturate(65%) brightness(0.75);
+        background: rgba(20, 23, 30, 0.68);
+        backdrop-filter: blur(calc(var(--cc-glass-blur) * 1.2)) saturate(140%) brightness(0.78);
+        -webkit-backdrop-filter: blur(calc(var(--cc-glass-blur) * 1.2)) saturate(140%) brightness(0.78);
       }
 
       .cc-exp-overlay.open {
@@ -318,19 +358,6 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-      }
-
-      .cc-conn-wide-pill,
-      .cc-conn-sq-tile {
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        background: var(--cc-glass-surface);
-        backdrop-filter: blur(30px) saturate(130%);
-        -webkit-backdrop-filter: blur(30px) saturate(130%);
-        box-shadow:
-          inset 0 1px 0.5px rgba(255, 255, 255, 0.48),
-          inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
-          0 14px 28px rgba(0, 0, 0, 0.28);
-        color: #ffffff;
       }
 
       .cc-conn-wide-pill {
@@ -377,54 +404,19 @@
         flex-shrink: 0;
       }
 
-      .cc-conn-sq-tile.blue-on .cc-conn-badge {
-        background: #0a84ff;
-        color: #ffffff;
-      }
+      .cc-conn-sq-tile.blue-on .cc-conn-badge { background: #0a84ff; }
+      .cc-conn-sq-tile.green-on .cc-conn-badge { background: #30d158; }
+      .cc-conn-wide-pill.orange-on .cc-conn-badge { background: #ff9f0a; }
+      .cc-conn-wide-pill.green-on .cc-conn-badge { background: #30d158; }
 
-      .cc-conn-sq-tile.green-on .cc-conn-badge {
-        background: #30d158;
-        color: #ffffff;
-      }
-
-      .cc-conn-wide-pill.orange-on .cc-conn-badge {
-        background: #ff9f0a;
-        color: #ffffff;
-      }
-
-      .cc-conn-wide-pill.green-on .cc-conn-badge {
-        background: #30d158;
-        color: #ffffff;
-      }
-
-      .cc-conn-title {
-        font-size: 15px;
-        font-weight: 700;
-        line-height: 1.2;
-        color: #ffffff;
-      }
-
-      .cc-conn-sub {
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.78);
-        line-height: 1.25;
-        margin-top: 3px;
-      }
+      .cc-conn-title { font-size: 15px; font-weight: 700; line-height: 1.2; color: #ffffff; }
+      .cc-conn-sub { font-size: 13px; color: rgba(255, 255, 255, 0.78); line-height: 1.25; margin-top: 3px; }
 
       .cc-media-modal {
         width: 100%;
         max-width: 332px;
         border-radius: 40px;
         padding: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        background: var(--cc-glass-surface);
-        backdrop-filter: blur(30px) saturate(135%);
-        -webkit-backdrop-filter: blur(30px) saturate(135%);
-        box-shadow:
-          inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
-          inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
-          0 22px 46px rgba(0, 0, 0, 0.36);
-        color: #ffffff;
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -442,375 +434,87 @@
         color: #ffffff;
       }
 
-      .cc-modal-meta-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-
-      .cc-modal-title {
-        font-size: 18px;
-        font-weight: 700;
-        line-height: 1.2;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        color: #ffffff;
-      }
-
-      .cc-modal-artist {
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.72);
-        margin-top: 2px;
-      }
+      .cc-modal-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .cc-modal-title { font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cc-modal-artist { font-size: 14px; color: rgba(255, 255, 255, 0.72); margin-top: 2px; }
 
       .cc-modal-device-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
+        width: 40px; height: 40px; border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.16);
         background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-        font-size: 16px;
-        cursor: pointer;
-        flex-shrink: 0;
+        color: #ffffff; font-size: 16px; cursor: pointer; flex-shrink: 0;
       }
 
-      .cc-progress-wrap {
-        width: 100%;
-      }
+      .cc-progress-wrap { width: 100%; }
+      .cc-progress-bar { width: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); overflow: hidden; cursor: pointer; }
+      .cc-progress-fill { height: 100%; width: 5%; border-radius: 999px; background: #ffffff; }
+      .cc-progress-times { display: flex; justify-content: space-between; font-size: 11.5px; color: rgba(255, 255, 255, 0.72); margin-top: 6px; font-variant-numeric: tabular-nums; }
 
-      .cc-progress-bar {
-        width: 100%;
-        height: 5px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.24);
-        overflow: hidden;
-        cursor: pointer;
-      }
-
-      .cc-progress-fill {
-        height: 100%;
-        width: 5%;
-        border-radius: 999px;
-        background: #ffffff;
-      }
-
-      .cc-progress-times {
-        display: flex;
-        justify-content: space-between;
-        font-size: 11.5px;
-        color: rgba(255, 255, 255, 0.72);
-        margin-top: 6px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .cc-modal-transport {
-        display: flex;
-        align-items: center;
-        justify-content: space-around;
-        padding: 2px 10px;
-      }
-
-      .cc-modal-transport button {
-        border: 0;
-        background: transparent;
-        color: #ffffff;
-        font-size: 28px;
-        cursor: pointer;
-        padding: 4px 10px;
-      }
+      .cc-modal-transport { display: flex; align-items: center; justify-content: space-around; padding: 2px 10px; }
+      .cc-modal-transport button { border: 0; background: transparent; color: #ffffff; font-size: 28px; cursor: pointer; padding: 4px 10px; }
 
       .cc-modal-vol-track {
-        position: relative;
-        width: 100%;
-        height: 24px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.22);
-        overflow: hidden;
-        touch-action: none;
-        cursor: ew-resize;
-        display: flex;
-        align-items: center;
+        position: relative; width: 100%; height: 24px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.22); overflow: hidden; touch-action: none; cursor: ew-resize; display: flex; align-items: center;
       }
-
-      .cc-modal-vol-fill {
-        height: 100%;
-        width: 70%;
-        background: rgba(255, 255, 255, 0.95);
-        pointer-events: none;
-      }
-
+      .cc-modal-vol-fill { height: 100%; width: 70%; background: rgba(255, 255, 255, 0.95); pointer-events: none; }
       .cc-modal-vol-icons {
-        position: absolute;
-        inset: 0;
-        padding: 0 10px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 11px;
-        color: #20232a;
-        pointer-events: none;
-        font-weight: 700;
+        position: absolute; inset: 0; padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
+        font-size: 11px; color: #20232a; pointer-events: none; font-weight: 700;
       }
 
       .cc-modal-output-pill {
-        align-self: center;
-        padding: 8px 16px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
+        align-self: center; padding: 8px 16px; border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.16);
+        color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer;
       }
 
-      .cc-conn-grid {
-        width: 100%;
-        height: 100%;
-        padding: 12px;
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: repeat(2, 1fr);
-        gap: 8px;
-        place-items: center;
-      }
-
-      .cc-big-conn {
-        width: 56px;
-        height: 56px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-      }
-
-      .cc-sub-cluster {
-        width: 56px;
-        height: 56px;
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: repeat(2, 1fr);
-        gap: 4px;
-        place-items: center;
-      }
-
-      .cc-sub-conn {
-        width: 25px;
-        height: 25px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-        font-size: 10.5px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-      }
+      .cc-conn-grid { width: 100%; height: 100%; padding: 12px; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 8px; place-items: center; }
+      .cc-big-conn { width: 56px; height: 56px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.16); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .cc-sub-cluster { width: 56px; height: 56px; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 4px; place-items: center; }
+      .cc-sub-conn { width: 25px; height: 25px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.16); color: #ffffff; font-size: 10.5px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 
       .cc-big-conn.blue-on { background: #0a84ff; }
       .cc-big-conn.orange-on { background: #ff9f0a; }
       .cc-big-conn.green-on, .cc-sub-conn.green-on { background: #30d158; color: #ffffff; }
       .cc-sub-conn.white-on { background: #ffffff; color: #0a84ff; }
 
-      .cc-media-wrap {
-        width: 100%;
-        height: 100%;
-        padding: 13px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
+      .cc-media-wrap { width: 100%; height: 100%; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; }
+      .cc-media-top { display: flex; align-items: flex-start; justify-content: space-between; }
+      .cc-album-art { width: 42px; height: 42px; border-radius: 11px; background: rgba(255, 255, 255, 0.16); display: flex; align-items: center; justify-content: center; }
+      .cc-airplay-badge { width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); display: flex; align-items: center; justify-content: center; }
+      .cc-media-label { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cc-media-btns { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+      .cc-media-btns button { border: 0; background: transparent; color: #ffffff; font-size: 18px; cursor: pointer; }
 
-      .cc-media-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-      }
+      .cc-round { width: 68px; height: 68px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .cc-round.active-white { background: rgba(255, 255, 255, 0.94); color: #1c1f26; }
+      .cc-round.active-yellow { background: rgba(255, 255, 255, 0.94); color: #ff9f0a; }
 
-      .cc-album-art {
-        width: 42px;
-        height: 42px;
-        border-radius: 11px;
-        background: rgba(255, 255, 255, 0.16);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
+      .cc-focus-pill { grid-column: span 2; width: 100%; height: 68px; border-radius: 999px; padding: 0 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+      .cc-focus-pill.active-white { background: rgba(255, 255, 255, 0.94); color: #1c1f26; }
+      .cc-focus-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); display: inline-flex; align-items: center; justify-content: center; }
+      .cc-focus-text { font-size: 13px; font-weight: 600; line-height: 1.15; text-align: left; }
 
-      .cc-airplay-badge {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.16);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
+      .cc-slider, .cc-aa-pill { position: relative; grid-row: span 2; width: 68px; height: 150px; border-radius: 999px; overflow: hidden; cursor: pointer; }
+      .cc-slider { touch-action: none; cursor: ns-resize; }
+      .cc-aa-pill { grid-column: 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 18px; }
 
-      .cc-media-label {
-        font-size: 13px;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .cc-media-btns {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 4px;
-      }
-
-      .cc-media-btns button {
-        border: 0;
-        background: transparent;
-        color: #ffffff;
-        font-size: 18px;
-        cursor: pointer;
-      }
-
-      .cc-round {
-        width: 68px;
-        height: 68px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-      }
-
-      .cc-round.active-white {
-        background: rgba(255, 255, 255, 0.94);
-        color: #1c1f26;
-      }
-
-      .cc-round.active-yellow {
-        background: rgba(255, 255, 255, 0.94);
-        color: #ff9f0a;
-      }
-
-      .cc-focus-pill {
-        grid-column: span 2;
-        width: 100%;
-        height: 68px;
-        border-radius: 999px;
-        padding: 0 12px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        cursor: pointer;
-      }
-
-      .cc-focus-pill.active-white {
-        background: rgba(255, 255, 255, 0.94);
-        color: #1c1f26;
-      }
-
-      .cc-focus-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.16);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .cc-focus-text {
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 1.15;
-        text-align: left;
-      }
-
-      .cc-slider,
-      .cc-aa-pill {
-        position: relative;
-        grid-row: span 2;
-        width: 68px;
-        height: 150px;
-        border-radius: 999px;
-        overflow: hidden;
-        cursor: pointer;
-      }
-
-      .cc-slider {
-        touch-action: none;
-        cursor: ns-resize;
-      }
-
-      .cc-aa-pill {
-        grid-column: 4;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-end;
-        padding-bottom: 18px;
-      }
-
-      .cc-slider-fill,
-      .cc-aa-fill {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(255, 255, 255, 0.95);
-        pointer-events: none;
-      }
-
+      .cc-slider-fill, .cc-aa-fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.95); pointer-events: none; }
       .cc-slider-fill { height: 75%; }
       .cc-aa-fill { height: 36%; }
 
-      .cc-slider-glyph {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 18px;
-        z-index: 2;
-        display: flex;
-        justify-content: center;
-        pointer-events: none;
-      }
+      .cc-slider-glyph { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 2; display: flex; justify-content: center; pointer-events: none; color: #1c1f26; }
+      .cc-aa-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+      .cc-aa-letters { font-size: 21px; font-weight: 800; color: #0a84ff; }
+      .cc-aa-pct { font-size: 11px; font-weight: 700; color: #1c1f26; }
 
-      .cc-aa-content {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 3px;
-        pointer-events: none;
-      }
+      .cc-svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-      .cc-aa-letters {
-        font-size: 21px;
-        font-weight: 800;
-        color: #0a84ff;
-      }
-
-      .cc-aa-pct {
-        font-size: 11px;
-        font-weight: 700;
-        color: #1c1f26;
-      }
-
-      .cc-svg {
-        width: 24px;
-        height: 24px;
-        stroke: currentColor;
-        stroke-width: 2;
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
+      .cc-liquid-refract-active .cc-card,
+      .cc-liquid-refract-active .cc-round,
+      .cc-liquid-refract-active .cc-focus-pill {
+        filter: url(#cc-liquid-refract);
       }
 
       .no-blur .cc-backdrop,
@@ -832,6 +536,7 @@
       .no-blur .settings-row {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+        filter: none !important;
       }
     `;
   }
@@ -858,10 +563,6 @@
         }
       } catch {}
     });
-  }
-
-  function injectStyles() {
-    syncGlassThemeEverywhere();
   }
 
   function readSavedState() {
@@ -1019,9 +720,7 @@
     setStatus("#ccExpVpnStatus", vpnOn ? "Połączono" : "Wył.");
 
     sheetEl.querySelector("#ccOrient")?.classList.toggle("active-white", Boolean(state.orientationLock));
-    sheetEl.querySelector("#ccOrientAlt")?.classList.toggle("active-white", Boolean(state.orientationLock));
     sheetEl.querySelector("#ccFocus")?.classList.toggle("active-white", Boolean(state.focusMode));
-    sheetEl.querySelector("#ccFocusRound")?.classList.toggle("active-white", Boolean(state.focusMode));
     sheetEl.querySelector("#ccFlash")?.classList.toggle("active-white", Boolean(state.flashlight));
     sheetEl.querySelector("#ccLowPower")?.classList.toggle("active-yellow", Boolean(state.lowPower));
 
@@ -1083,14 +782,11 @@
   function hardResetCC() {
     gestureActive = false;
     sheetDragActive = false;
-    barGestureActive = false;
     startY = 0;
     currentY = 0;
     sheetStartY = 0;
     sheetCurrentY = 0;
     sheetStartScrollTop = 0;
-    barStartY = 0;
-    barCurrentY = 0;
     isOpen = false;
     resetOverlaysOnly();
 
@@ -1137,378 +833,54 @@
     backdropEl.style.opacity = "";
   }
 
-  function bindVerticalSlider(trackSelector, keyName, minVal, maxVal) {
-    const track = sheetEl.querySelector(trackSelector);
+  function bindVerticalSlider(trackSelector, keyName, min = 0, max = 100) {
+    const track = sheetEl?.querySelector(trackSelector);
     if (!track) return;
 
-    const updateFromPointer = (clientY) => {
+    const applyClientY = (clientY) => {
       const rect = track.getBoundingClientRect();
-      if (!rect.height) return;
-      const ratio = 1 - (clientY - rect.top) / rect.height;
-      const clampedRatio = Math.max(0, Math.min(1, ratio));
-      state[keyName] = Math.round(minVal + clampedRatio * (maxVal - minVal));
+      const ratio = 1 - (clientY - rect.top) / Math.max(1, rect.height);
+      const clamped = Math.max(0, Math.min(1, ratio));
+      state[keyName] = Math.round(min + clamped * (max - min));
       syncUI();
       writeSavedState(true);
     };
 
     track.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      try { track.setPointerCapture(e.pointerId); } catch {}
-      track.classList.add("dragging");
-      updateFromPointer(e.clientY);
+      track.setPointerCapture(e.pointerId);
+      applyClientY(e.clientY);
     });
 
     track.addEventListener("pointermove", (e) => {
-      if (!track.classList.contains("dragging")) return;
-      e.stopPropagation();
-      updateFromPointer(e.clientY);
-    });
-
-    const endSlide = (e) => {
-      if (!track.classList.contains("dragging")) return;
-      e.stopPropagation();
-      track.classList.remove("dragging");
-      try { track.releasePointerCapture(e.pointerId); } catch {}
-    };
-
-    track.addEventListener("pointerup", endSlide);
-    track.addEventListener("pointercancel", endSlide);
-  }
-
-  function bindHorizontalVolumeSlider(trackSelector) {
-    const track = sheetEl.querySelector(trackSelector);
-    if (!track) return;
-
-    const updateFromPointer = (clientX) => {
-      const rect = track.getBoundingClientRect();
-      if (!rect.width) return;
-      const ratio = (clientX - rect.left) / rect.width;
-      const clampedRatio = Math.max(0, Math.min(1, ratio));
-      state.volume = Math.round(clampedRatio * 100);
-      syncUI();
-      writeSavedState(true);
-    };
-
-    track.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      try { track.setPointerCapture(e.pointerId); } catch {}
-      updateFromPointer(e.clientX);
-    });
-
-    track.addEventListener("pointermove", (e) => {
-      if (e.buttons === 0 && e.pressure === 0) return;
-      e.stopPropagation();
-      updateFromPointer(e.clientX);
-    });
-
-    const endSlide = (e) => {
-      e.stopPropagation();
-      try { track.releasePointerCapture(e.pointerId); } catch {}
-    };
-
-    track.addEventListener("pointerup", endSlide);
-    track.addEventListener("pointercancel", endSlide);
-  }
-
-  function clickSettingsApp(doc) {
-    if (!doc) return false;
-    const direct = doc.querySelector(
-      '[data-app-id="settings"], [data-app="settings"], .app-tile[data-app="settings"], .app-icon[data-app="settings"]'
-    );
-    if (direct && typeof direct.click === "function") {
-      direct.click();
-      return true;
-    }
-
-    const items = doc.querySelectorAll(".app-tile, .app-icon, .dock-item, .home-app, button, a");
-    for (const el of items) {
-      const txt = `${el.dataset.appId || ""} ${el.dataset.app || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("title") || ""} ${el.textContent || ""}`
-        .trim()
-        .toLowerCase();
-      if (txt.length > 0 && txt.length < 50 && (txt.includes("ustawienia") || txt.includes("settings"))) {
-        if (typeof el.click === "function") {
-          el.click();
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  function clickWallpaperInSettings(doc) {
-    if (!doc) return false;
-    const items = doc.querySelectorAll("button, a, [role='tab'], [data-tab], [data-section], [data-settings-tab], li");
-    for (const el of items) {
-      const meta = `${el.dataset.tab || ""} ${el.dataset.section || ""} ${el.dataset.settingsTab || ""} ${el.id || ""} ${el.textContent || ""}`
-        .trim()
-        .toLowerCase();
-      if (meta.length > 0 && meta.length < 40 && (meta.includes("tapet") || meta.includes("wallpaper"))) {
-        if (typeof el.click === "function") {
-          el.click();
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  function resetSettingsFrames(goToWallpaper) {
-    const resetMsg = {
-      source: "GLASS_OS",
-      type: "RESET_VIEW",
-      tab: goToWallpaper ? "wallpaper" : "main"
-    };
-    try { window.postMessage(resetMsg, "*"); } catch {}
-    try {
-      if (window.parent && window.parent !== window) window.parent.postMessage(resetMsg, "*");
-    } catch {}
-    document.querySelectorAll("iframe").forEach((frame) => {
-      try { frame.contentWindow?.postMessage(resetMsg, "*"); } catch {}
+      if (!track.hasPointerCapture(e.pointerId)) return;
+      applyClientY(e.clientY);
     });
   }
 
-  function goToSettingsOrWallpaper(goToWallpaper) {
-    if (wallpaperNavTimeout) {
-      clearTimeout(wallpaperNavTimeout);
-      wallpaperNavTimeout = null;
-    }
-
-    hardResetCC();
-    syncGlassThemeEverywhere();
-
-    const msg = {
-      source: "CC_BRIDGE",
-      type: "OPEN_APP",
-      appId: "settings",
-      tab: goToWallpaper ? "wallpaper" : undefined,
-      themeStyle: "cc-glass-theme"
-    };
-    try { window.postMessage(msg, "*"); } catch {}
-    try {
-      if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*");
-    } catch {}
-
-    clickSettingsApp(document);
-    try {
-      if (window.parent && window.parent !== window && window.parent.document) {
-        clickSettingsApp(window.parent.document);
-      }
-    } catch {}
-
-    document.querySelectorAll("iframe").forEach((frame) => {
-      try {
-        frame.contentWindow?.postMessage(msg, "*");
-        if (frame.contentDocument) {
-          applyGlassThemeToDoc(frame.contentDocument, "frame");
-          clickSettingsApp(frame.contentDocument);
-        }
-      } catch {}
-    });
-
-    resetSettingsFrames(goToWallpaper);
-
-    if (goToWallpaper) {
-      wallpaperNavTimeout = setTimeout(() => {
-        wallpaperNavTimeout = null;
-        syncGlassThemeEverywhere();
-        clickWallpaperInSettings(document);
-        document.querySelectorAll("iframe").forEach((frame) => {
-          try {
-            if (frame.contentDocument) clickWallpaperInSettings(frame.contentDocument);
-          } catch {}
-        });
-      }, 120);
-    }
-  }
-
-  function exitToHomeMenu() {
-    hardResetCC();
-    const homeMsg = { source: "CC_BRIDGE", type: "GO_HOME" };
-    try { window.postMessage(homeMsg, "*"); } catch {}
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage(homeMsg, "*");
-      }
-    } catch {}
-    if (window.glassOS && typeof window.glassOS.returnHome === "function") {
-      window.glassOS.returnHome();
-    }
-  }
-
-  function openRecentsFallback() {
-    hardResetCC();
-    if (window.glassOS && typeof window.glassOS.openRecents === "function") {
-      window.glassOS.openRecents();
-      return;
-    }
-    try { window.postMessage({ source: "CC_BRIDGE", type: "OPEN_RECENTS" }, "*"); } catch {}
-  }
-
-  function attachSheetSwipeCloser() {
-    if (!sheetEl) return;
-
-    sheetEl.addEventListener("pointerdown", (e) => {
-      if (!isOpen || connExpanded || mediaExpanded) return;
-      if (e.target.closest("button, .cc-slider, .cc-aa-pill, .cc-card")) return;
-      sheetDragActive = true;
-      sheetStartY = e.clientY;
-      sheetCurrentY = e.clientY;
-      sheetStartScrollTop = sheetEl.scrollTop;
-    });
-
-    sheetEl.addEventListener("pointermove", (e) => {
-      if (!sheetDragActive || !isOpen) return;
-      sheetCurrentY = e.clientY;
-      const deltaY = sheetCurrentY - sheetStartY;
-
-      if (sheetStartScrollTop <= 1 && deltaY < -8) {
-        setOpen(true, deltaY);
-      } else if (sheetStartScrollTop <= 1 && deltaY > 8) {
-        setOpen(true, deltaY * 0.65);
-      }
-    });
-
-    const finishSheetSwipe = () => {
-      if (!sheetDragActive) return;
-      const deltaY = sheetCurrentY - sheetStartY;
-      sheetDragActive = false;
-      if (sheetStartScrollTop <= 1 && deltaY < -45) {
-        hardResetCC();
-      } else if (sheetStartScrollTop <= 1 && deltaY > 65) {
-        exitToHomeMenu();
-      } else if (isOpen) {
-        setOpen(true);
-      }
-    };
-
-    sheetEl.addEventListener("pointerup", finishSheetSwipe);
-    sheetEl.addEventListener("pointercancel", finishSheetSwipe);
-  }
-
-  function attachGestureBarCloser() {
-    const barZone = document.getElementById("gestureBarZone");
-    if (!barZone) return;
-
-    barZone.addEventListener(
-      "pointerdown",
-      (e) => {
-        if (!isOpen) {
-          hardResetCC();
-          return;
-        }
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        barGestureActive = true;
-        barStartY = e.clientY;
-        barCurrentY = e.clientY;
-        try { barZone.setPointerCapture(e.pointerId); } catch {}
-      },
-      true
-    );
-
-    barZone.addEventListener(
+  function bindSpecularHighlight(root) {
+    root.addEventListener(
       "pointermove",
       (e) => {
-        if (!barGestureActive || !isOpen) return;
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        barCurrentY = e.clientY;
-        const delta = barCurrentY - barStartY;
-        if (Math.abs(delta) > 6) {
-          setOpen(true, delta * 0.75);
-        }
+        const target = e.target.closest(
+          ".cc-top-btn, .cc-top-pill, .cc-card, .cc-round, .cc-focus-pill, .cc-slider, .cc-aa-pill, .cc-conn-wide-pill, .cc-conn-sq-tile, .cc-media-modal"
+        );
+        if (!target) return;
+        const r = target.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
+        const y = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
+        target.style.setProperty("--mx", `${x.toFixed(1)}%`);
+        target.style.setProperty("--my", `${y.toFixed(1)}%`);
       },
-      true
-    );
-
-    const finishBarGesture = (e) => {
-      try { barZone.releasePointerCapture(e.pointerId); } catch {}
-      if (!barGestureActive) {
-        hardResetCC();
-        return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      const delta = barCurrentY - barStartY;
-      barGestureActive = false;
-      if (delta > 32) {
-        exitToHomeMenu();
-      } else if (delta < -16 || Math.abs(delta) < 10) {
-        hardResetCC();
-      } else {
-        setOpen(true);
-      }
-    };
-
-    barZone.addEventListener("pointerup", finishBarGesture, true);
-    barZone.addEventListener("pointercancel", finishBarGesture, true);
-  }
-
-  function attachLongPress(cardEl, onLongPress) {
-    if (!cardEl) return;
-    let holdTimer = null;
-    let downY = 0;
-    let suppressNextTap = false;
-
-    const clearHold = () => {
-      if (holdTimer) {
-        clearTimeout(holdTimer);
-        holdTimer = null;
-      }
-      cardEl.classList.remove("cc-pressing");
-    };
-
-    cardEl.addEventListener("pointerdown", (e) => {
-      if (e.button !== undefined && e.button !== 0) return;
-      suppressNextTap = false;
-      downY = e.clientY;
-      cardEl.classList.add("cc-pressing");
-      clearHold();
-      holdTimer = setTimeout(() => {
-        holdTimer = null;
-        suppressNextTap = true;
-        cardEl.classList.remove("cc-pressing");
-        onLongPress();
-      }, 300);
-    });
-
-    cardEl.addEventListener("pointermove", (e) => {
-      if (!holdTimer) return;
-      if (Math.abs(e.clientY - downY) > 10) {
-        clearHold();
-      }
-    });
-
-    cardEl.addEventListener("pointerup", clearHold);
-    cardEl.addEventListener("pointercancel", clearHold);
-    cardEl.addEventListener("pointerleave", clearHold);
-
-    cardEl.addEventListener(
-      "click",
-      (e) => {
-        if (suppressNextTap) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          suppressNextTap = false;
-        }
-      },
-      true
+      { passive: true }
     );
   }
 
-  function buildDOM() {
-    readSavedState();
-    injectStyles();
-
-    document.querySelectorAll(".cc-hit-zone, .cc-backdrop, .cc-sheet").forEach((el) => el.remove());
+  function buildControlCenterDOM() {
+    const host = document.querySelector(".device-shell") || document.body;
+    if (!host) return;
 
     hitZoneEl = document.createElement("div");
     hitZoneEl.className = "cc-hit-zone";
-    hitZoneEl.setAttribute("aria-label", "Centrum sterowania");
 
     backdropEl = document.createElement("div");
     backdropEl.className = "cc-backdrop";
@@ -1517,465 +889,331 @@
     sheetEl.className = "cc-sheet";
     sheetEl.innerHTML = `
       <div class="cc-top-row">
-        <button type="button" class="cc-top-btn" id="ccOpenSettings" title="Ustawienia">
-          <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        </button>
-        <div class="cc-top-pill" id="ccSettingsPill">
-          <span>⚙ Ustawienia</span>
-        </div>
-        <button type="button" class="cc-top-btn" id="ccCloseBtn" title="Wyjdź do menu">
-          <svg class="cc-svg" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-        </button>
+        <button id="ccAddBtn" class="cc-top-btn" type="button" title="Opcje szkła">+</button>
+        <button id="ccCloseBtn" class="cc-top-pill" type="button">Gotowe</button>
       </div>
 
       <div class="cc-grid">
-        <div class="cc-card" id="ccConnCard" title="Przytrzymaj, aby rozwinąć">
+        <div id="ccConnCard" class="cc-card">
           <div class="cc-conn-grid">
-            <button type="button" class="cc-big-conn" id="ccAirplane" title="Tryb samolotowy">
-              <svg class="cc-svg" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
-            </button>
-            <button type="button" class="cc-big-conn" id="ccAirdrop" title="AirDrop">
-              <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-7.07 17.07"></path><path d="M12 6a6 6 0 0 0-4.24 10.24"></path><path d="M12 10a2 2 0 0 0-1.41 3.41"></path><path d="M19.07 19.07A10 10 0 0 0 12 2"></path><path d="M16.24 16.24A6 6 0 0 0 12 6"></path><circle cx="12" cy="12" r="1"></circle></svg>
-            </button>
-            <button type="button" class="cc-big-conn" id="ccWifi" title="Wi-Fi">
-              <svg class="cc-svg" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
-            </button>
+            <button id="ccAirplane" class="cc-big-conn" type="button" title="Samolot">✈</button>
+            <button id="ccAirdrop" class="cc-big-conn" type="button" title="AirDrop">◎</button>
+            <button id="ccWifi" class="cc-big-conn" type="button" title="Wi-Fi">⌁</button>
             <div class="cc-sub-cluster">
-              <button type="button" class="cc-sub-conn" id="ccCellular" title="Dane komórkowe">📶</button>
-              <button type="button" class="cc-sub-conn" id="ccBluetooth" title="Bluetooth">ᛒ</button>
-              <button type="button" class="cc-sub-conn" id="ccHotspot" title="Hotspot">⛓</button>
-              <button type="button" class="cc-sub-conn" id="ccWallpaperQuick" title="Tapety">✎</button>
+              <button id="ccCellular" class="cc-sub-conn" type="button" title="5G">5G</button>
+              <button id="ccBluetooth" class="cc-sub-conn" type="button" title="BT">B</button>
+              <button id="ccHotspot" class="cc-sub-conn" type="button" title="Hotspot">⌖</button>
+              <button id="ccExpConnBtn" class="cc-sub-conn" type="button" title="Więcej">⋯</button>
             </div>
           </div>
         </div>
 
-        <div class="cc-card" id="ccMediaCard" title="Przytrzymaj, aby rozwinąć">
+        <div id="ccMediaCard" class="cc-card">
           <div class="cc-media-wrap">
             <div class="cc-media-top">
-              <div class="cc-album-art">♫</div>
-              <div class="cc-airplay-badge">◎</div>
+              <div class="cc-album-art">♪</div>
+              <button id="ccExpMediaBtn" class="cc-airplay-badge" type="button" title="Powiększ">⤢</button>
             </div>
-            <div class="cc-media-label" id="ccMediaTitle">Nie odtwarza</div>
+            <div id="ccMediaTitle" class="cc-media-label">Nie odtwarza</div>
             <div class="cc-media-btns">
-              <button type="button" id="ccPrev" aria-label="Poprzedni">⏮</button>
-              <button type="button" id="ccPlayToggle" aria-label="Odtwórz">▶</button>
-              <button type="button" id="ccNext" aria-label="Następny">⏭</button>
+              <button id="ccPrevTrack" type="button">⏮</button>
+              <button id="ccPlayToggle" type="button">▶</button>
+              <button id="ccNextTrack" type="button">⏭</button>
             </div>
           </div>
         </div>
 
-        <button type="button" class="cc-round" id="ccOrient" title="Blokada obrotu">
-          <svg class="cc-svg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
+        <button id="ccOrient" class="cc-round" type="button" title="Blokada obrotu">⟳</button>
+        <button id="ccFocus" class="cc-focus-pill" type="button">
+          <span class="cc-focus-icon">☾</span>
+          <span class="cc-focus-text">Nie<br>przeszkadzać</span>
         </button>
 
-        <button type="button" class="cc-round" id="ccRecentsBtn" title="Ostatnie okna">
-          <svg class="cc-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="10" rx="2"></rect><rect x="8" y="10" width="13" height="10" rx="2"></rect></svg>
-        </button>
-
-        <div class="cc-slider" id="ccBrightTrack" title="Jasność">
-          <div class="cc-slider-fill" id="ccBrightFill"></div>
-          <div class="cc-slider-glyph">
-            <svg class="cc-svg" style="color:#ff9f0a;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
-          </div>
+        <div id="ccBrightTrack" class="cc-slider" title="Jasność">
+          <div id="ccBrightFill" class="cc-slider-fill"></div>
+          <span class="cc-slider-glyph">☀</span>
         </div>
 
-        <div class="cc-slider" id="ccVolTrack" title="Głośność">
-          <div class="cc-slider-fill" id="ccVolFill"></div>
-          <div class="cc-slider-glyph">
-            <svg class="cc-svg" style="color:#0a84ff;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-          </div>
+        <div id="ccVolTrack" class="cc-slider" title="Głośność">
+          <div id="ccVolFill" class="cc-slider-fill"></div>
+          <span class="cc-slider-glyph">🔊</span>
         </div>
 
-        <button type="button" class="cc-focus-pill" id="ccFocus">
-          <span class="cc-focus-icon">
-            <svg class="cc-svg" style="width:18px;height:18px;" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
-          </span>
-          <span class="cc-focus-text">Skupie-<br>nie</span>
-        </button>
+        <button id="ccFlash" class="cc-round" type="button" title="Latarka">⚡</button>
+        <button id="ccLowPower" class="cc-round" type="button" title="Oszczędzanie">🔋</button>
 
-        <button type="button" class="cc-round" id="ccFlash" title="Latarka">
-          <svg class="cc-svg" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path><line x1="6" y1="6" x2="18" y2="6"></line></svg>
-        </button>
-
-        <button type="button" class="cc-round" id="ccLowPower" title="Bateria">
-          <svg class="cc-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line><line x1="6" y1="11" x2="6" y2="13"></line></svg>
-        </button>
-
-        <button type="button" class="cc-round" id="ccNotesRound" title="Tapety">
-          <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-        </button>
-
-        <button type="button" class="cc-aa-pill" id="ccTextScale" title="Rozmiar tekstu">
-          <div class="cc-aa-fill" id="ccTextScaleFill"></div>
+        <div id="ccTextScaleTrack" class="cc-aa-pill" title="Skala tekstu">
+          <div id="ccTextScaleFill" class="cc-aa-fill"></div>
           <div class="cc-aa-content">
             <span class="cc-aa-letters">AA</span>
-            <span class="cc-aa-pct" id="ccTextScaleVal">100%</span>
+            <span id="ccTextScaleVal" class="cc-aa-pct">100%</span>
           </div>
-        </button>
-
-        <button type="button" class="cc-round" id="ccOrientAlt" title="Obrót">
-          <svg class="cc-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M8 12h8"></path></svg>
-        </button>
-
-        <button type="button" class="cc-round" id="ccFocusRound" title="Skupienie">
-          <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
-        </button>
-
-        <button type="button" class="cc-round" id="ccSettingsRound" title="Ustawienia">
-          <svg class="cc-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        </button>
+        </div>
       </div>
 
-      <div class="cc-exp-overlay" id="ccConnOverlay">
+      <div id="ccConnOverlay" class="cc-exp-overlay">
         <div class="cc-conn-sheet">
-          <button type="button" class="cc-conn-wide-pill" id="ccExpAirplaneBtn">
+          <button id="ccExpAirplaneBtn" class="cc-conn-wide-pill" type="button">
             <span class="cc-conn-badge">✈</span>
-            <span>
-              <div class="cc-conn-title">Tryb samolotowy</div>
-              <div class="cc-conn-sub" id="ccExpAirplaneStatus">Wył.</div>
-            </span>
+            <span><div class="cc-conn-title">Tryb samolotowy</div><div id="ccExpAirplaneStatus" class="cc-conn-sub">Wył.</div></span>
           </button>
-
           <div class="cc-conn-two-col">
-            <button type="button" class="cc-conn-sq-tile" id="ccExpWifiBtn">
-              <span class="cc-conn-badge">📶</span>
-              <span>
-                <div class="cc-conn-title">Wi-Fi</div>
-                <div class="cc-conn-sub" id="ccExpWifiStatus">Połączono</div>
-              </span>
+            <button id="ccExpWifiBtn" class="cc-conn-sq-tile" type="button">
+              <span class="cc-conn-badge">⌁</span>
+              <span><div class="cc-conn-title">Wi-Fi</div><div id="ccExpWifiStatus" class="cc-conn-sub">Połączono</div></span>
             </button>
-
-            <button type="button" class="cc-conn-sq-tile" id="ccExpAirdropBtn">
-              <span class="cc-conn-badge">◎</span>
-              <span>
-                <div class="cc-conn-title">AirDrop</div>
-                <div class="cc-conn-sub" id="ccExpAirdropStatus">Tylko kontakty</div>
-              </span>
-            </button>
-
-            <button type="button" class="cc-conn-sq-tile" id="ccExpCellularBtn">
-              <span class="cc-conn-badge">▤</span>
-              <span>
-                <div class="cc-conn-title">Dane komórkowe</div>
-                <div class="cc-conn-sub" id="ccExpCellularStatus">5G · Aktywne</div>
-              </span>
-            </button>
-
-            <button type="button" class="cc-conn-sq-tile" id="ccExpBluetoothBtn">
-              <span class="cc-conn-badge">ᛒ</span>
-              <span>
-                <div class="cc-conn-title">Bluetooth</div>
-                <div class="cc-conn-sub" id="ccExpBluetoothStatus">Włączony</div>
-              </span>
+            <button id="ccExpBluetoothBtn" class="cc-conn-sq-tile" type="button">
+              <span class="cc-conn-badge">B</span>
+              <span><div class="cc-conn-title">Bluetooth</div><div id="ccExpBluetoothStatus" class="cc-conn-sub">Włączony</div></span>
             </button>
           </div>
-
-          <button type="button" class="cc-conn-wide-pill" id="ccExpHotspotBtn">
-            <span class="cc-conn-badge">⛓</span>
-            <span>
-              <div class="cc-conn-title">Hotspot osobisty</div>
-              <div class="cc-conn-sub" id="ccExpHotspotStatus">Wył.</div>
-            </span>
+          <div class="cc-conn-two-col">
+            <button id="ccExpAirdropBtn" class="cc-conn-sq-tile" type="button">
+              <span class="cc-conn-badge">◎</span>
+              <span><div class="cc-conn-title">AirDrop</div><div id="ccExpAirdropStatus" class="cc-conn-sub">Tylko kontakty</div></span>
+            </button>
+            <button id="ccExpCellularBtn" class="cc-conn-sq-tile" type="button">
+              <span class="cc-conn-badge">5G</span>
+              <span><div class="cc-conn-title">Dane kom.</div><div id="ccExpCellularStatus" class="cc-conn-sub">5G · Aktywne</div></span>
+            </button>
+          </div>
+          <button id="ccExpHotspotBtn" class="cc-conn-wide-pill" type="button">
+            <span class="cc-conn-badge">⌖</span>
+            <span><div class="cc-conn-title">Hotspot osobisty</div><div id="ccExpHotspotStatus" class="cc-conn-sub">Wył.</div></span>
           </button>
-
-          <button type="button" class="cc-conn-wide-pill" id="ccExpVpnBtn">
+          <button id="ccExpVpnBtn" class="cc-conn-wide-pill" type="button">
             <span class="cc-conn-badge">🛡</span>
-            <span>
-              <div class="cc-conn-title">VPN</div>
-              <div class="cc-conn-sub" id="ccExpVpnStatus">Wył.</div>
-            </span>
+            <span><div class="cc-conn-title">VPN</div><div id="ccExpVpnStatus" class="cc-conn-sub">Wył.</div></span>
           </button>
         </div>
       </div>
 
-      <div class="cc-exp-overlay" id="ccMediaOverlay">
+      <div id="ccMediaOverlay" class="cc-exp-overlay">
         <div class="cc-media-modal">
-          <div class="cc-modal-cover">♫</div>
+          <div class="cc-modal-cover">♪</div>
           <div class="cc-modal-meta-row">
-            <div style="min-width:0;">
-              <div class="cc-modal-title" id="ccModalTitle">Nie odtwarza</div>
-              <div class="cc-modal-artist" id="ccModalArtist">Wstrzymano</div>
+            <div>
+              <div id="ccModalTitle" class="cc-modal-title">Nie odtwarza</div>
+              <div id="ccModalArtist" class="cc-modal-artist">Wstrzymano</div>
             </div>
-            <button type="button" class="cc-modal-device-btn" id="ccModalDevicesBtn" title="Urządzenia">👥</button>
+            <button id="ccModalClose" class="cc-modal-device-btn" type="button">✕</button>
           </div>
-
           <div class="cc-progress-wrap">
-            <div class="cc-progress-bar" id="ccModalProgressBar">
-              <div class="cc-progress-fill" id="ccModalProgressFill"></div>
+            <div id="ccModalProgressBar" class="cc-progress-bar">
+              <div id="ccModalProgressFill" class="cc-progress-fill"></div>
             </div>
             <div class="cc-progress-times">
               <span id="ccModalElapsed">0:06</span>
               <span id="ccModalRemaining">-3:03</span>
             </div>
           </div>
-
           <div class="cc-modal-transport">
-            <button type="button" id="ccModalPrev" aria-label="Poprzedni">⏮</button>
-            <button type="button" id="ccModalPlay" aria-label="Odtwórz">▶</button>
-            <button type="button" id="ccModalNext" aria-label="Następny">⏭</button>
+            <button id="ccModalPrev" type="button">⏮</button>
+            <button id="ccModalPlay" type="button">▶</button>
+            <button id="ccModalNext" type="button">⏭</button>
           </div>
-
-          <div class="cc-modal-vol-track" id="ccModalVolTrack" title="Głośność">
-            <div class="cc-modal-vol-fill" id="ccModalVolFill"></div>
-            <div class="cc-modal-vol-icons">
-              <span>🔈</span>
-              <span>🔊</span>
-            </div>
+          <div id="ccModalVolTrack" class="cc-modal-vol-track">
+            <div id="ccModalVolFill" class="cc-modal-vol-fill"></div>
+            <div class="cc-modal-vol-icons"><span>🔈</span><span>🔊</span></div>
           </div>
-
-          <button type="button" class="cc-modal-output-pill" id="ccModalOutputBtn">◎ Wyjście audio</button>
+          <button id="ccModalOutput" class="cc-modal-output-pill" type="button">Głośnik urządzenia</button>
         </div>
       </div>
     `;
 
-    const shell = document.querySelector(".device-shell") || document.body;
-    shell.appendChild(hitZoneEl);
-    shell.appendChild(backdropEl);
-    shell.appendChild(sheetEl);
+    host.appendChild(hitZoneEl);
+    host.appendChild(backdropEl);
+    host.appendChild(sheetEl);
 
-    attachSheetSwipeCloser();
-    attachGestureBarCloser();
+    bindSpecularHighlight(sheetEl);
+    bindEvents();
+  }
 
+  function toggleKey(key, extra = {}) {
+    state[key] = !state[key];
+    Object.assign(state, extra);
+    syncUI();
+    writeSavedState(true);
+  }
+
+  function bindEvents() {
     hitZoneEl.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      hardResetCC();
       gestureActive = true;
       startY = e.clientY;
       currentY = e.clientY;
-      try { hitZoneEl.setPointerCapture(e.pointerId); } catch {}
-      setOpen(true, -getSheetHeight());
+      hitZoneEl.setPointerCapture(e.pointerId);
     });
 
     hitZoneEl.addEventListener("pointermove", (e) => {
       if (!gestureActive) return;
       currentY = e.clientY;
+      const delta = Math.max(0, currentY - startY);
       const h = getSheetHeight();
-      const delta = Math.max(0, currentY - startY);
-      setOpen(true, -h + Math.min(h, delta * 1.15));
+      setOpen(true, -h + Math.min(h, delta));
     });
 
-    const finishPullDown = (e) => {
-      try { hitZoneEl.releasePointerCapture(e.pointerId); } catch {}
-      if (!gestureActive) {
-        hardResetCC();
-        return;
-      }
-      const delta = Math.max(0, currentY - startY);
+    const finishOpenGesture = () => {
+      if (!gestureActive) return;
       gestureActive = false;
-      setOpen(delta > 24);
+      const delta = currentY - startY;
+      setOpen(delta > 70);
     };
+    hitZoneEl.addEventListener("pointerup", finishOpenGesture);
+    hitZoneEl.addEventListener("pointercancel", finishOpenGesture);
 
-    hitZoneEl.addEventListener("pointerup", finishPullDown);
-    hitZoneEl.addEventListener("pointercancel", finishPullDown);
-
-    backdropEl.addEventListener("click", () => hardResetCC());
-    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => exitToHomeMenu());
-
-    attachLongPress(sheetEl.querySelector("#ccConnCard"), () => setConnExpanded(true));
-    attachLongPress(sheetEl.querySelector("#ccMediaCard"), () => setMediaExpanded(true));
-
-    const connOverlay = sheetEl.querySelector("#ccConnOverlay");
-    connOverlay?.addEventListener("click", (e) => {
-      if (e.target === connOverlay) setConnExpanded(false);
+    sheetEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button, .cc-slider, .cc-aa-pill, .cc-modal-vol-track, .cc-progress-bar")) return;
+      sheetDragActive = true;
+      sheetStartY = e.clientY;
+      sheetCurrentY = e.clientY;
+      sheetStartScrollTop = sheetEl.scrollTop;
     });
 
-    const mediaOverlay = sheetEl.querySelector("#ccMediaOverlay");
-    mediaOverlay?.addEventListener("click", (e) => {
-      if (e.target === mediaOverlay) setMediaExpanded(false);
-    });
-
-    const toggleAirplane = () => {
-      state.airplane = !state.airplane;
-      if (state.airplane) {
-        state.wifi = false;
-        state.cellular = false;
-        state.hotspot = false;
-        state.vpn = false;
+    sheetEl.addEventListener("pointermove", (e) => {
+      if (!sheetDragActive || sheetStartScrollTop > 0) return;
+      sheetCurrentY = e.clientY;
+      const dy = sheetCurrentY - sheetStartY;
+      if (dy < -12) {
+        setOpen(true, dy);
       }
-      syncUI();
-      writeSavedState(true);
-    };
-
-    const toggleWifi = () => {
-      state.wifi = !state.wifi;
-      if (state.wifi) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    };
-
-    const toggleCellular = () => {
-      state.cellular = !state.cellular;
-      if (state.cellular) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    };
-
-    const toggleBluetooth = () => {
-      state.bluetooth = !state.bluetooth;
-      syncUI();
-      writeSavedState(true);
-    };
-
-    const toggleHotspot = () => {
-      state.hotspot = !state.hotspot;
-      if (state.hotspot) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    };
-
-    const toggleVpn = () => {
-      state.vpn = !state.vpn;
-      if (state.vpn) state.airplane = false;
-      syncUI();
-      writeSavedState(true);
-    };
-
-    sheetEl.querySelector("#ccAirplane")?.addEventListener("click", toggleAirplane);
-    sheetEl.querySelector("#ccExpAirplaneBtn")?.addEventListener("click", toggleAirplane);
-
-    sheetEl.querySelector("#ccAirdrop")?.addEventListener("click", () => {
-      state.airdrop = !state.airdrop;
-      syncUI();
-      writeSavedState(true);
-    });
-    sheetEl.querySelector("#ccExpAirdropBtn")?.addEventListener("click", () => {
-      state.airdrop = !state.airdrop;
-      syncUI();
-      writeSavedState(true);
     });
 
-    sheetEl.querySelector("#ccWifi")?.addEventListener("click", toggleWifi);
-    sheetEl.querySelector("#ccExpWifiBtn")?.addEventListener("click", toggleWifi);
-
-    sheetEl.querySelector("#ccCellular")?.addEventListener("click", toggleCellular);
-    sheetEl.querySelector("#ccExpCellularBtn")?.addEventListener("click", toggleCellular);
-
-    sheetEl.querySelector("#ccBluetooth")?.addEventListener("click", toggleBluetooth);
-    sheetEl.querySelector("#ccExpBluetoothBtn")?.addEventListener("click", toggleBluetooth);
-
-    sheetEl.querySelector("#ccHotspot")?.addEventListener("click", toggleHotspot);
-    sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", toggleHotspot);
-
-    sheetEl.querySelector("#ccExpVpnBtn")?.addEventListener("click", toggleVpn);
-
-    sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
-    sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
-
-    const toggleFocus = () => {
-      state.focusMode = !state.focusMode;
-      syncUI();
-      writeSavedState(true);
+    const finishSheetDrag = () => {
+      if (!sheetDragActive) return;
+      sheetDragActive = false;
+      const dy = sheetCurrentY - sheetStartY;
+      if (dy < -95) {
+        setOpen(false);
+      } else {
+        setOpen(true);
+      }
     };
-    sheetEl.querySelector("#ccFocus")?.addEventListener("click", toggleFocus);
-    sheetEl.querySelector("#ccFocusRound")?.addEventListener("click", toggleFocus);
+    sheetEl.addEventListener("pointerup", finishSheetDrag);
+    sheetEl.addEventListener("pointercancel", finishSheetDrag);
 
-    const toggleOrient = () => {
-      state.orientationLock = !state.orientationLock;
-      syncUI();
-      writeSavedState(true);
-    };
-    sheetEl.querySelector("#ccOrient")?.addEventListener("click", toggleOrient);
-    sheetEl.querySelector("#ccOrientAlt")?.addEventListener("click", toggleOrient);
-
-    sheetEl.querySelector("#ccFlash")?.addEventListener("click", () => {
-      state.flashlight = !state.flashlight;
-      syncUI();
-      writeSavedState(true);
+    backdropEl.addEventListener("click", () => {
+      if (connExpanded || mediaExpanded) {
+        resetOverlaysOnly();
+      } else {
+        setOpen(false);
+      }
     });
 
-    sheetEl.querySelector("#ccLowPower")?.addEventListener("click", () => {
-      state.lowPower = !state.lowPower;
-      syncUI();
-      writeSavedState(true);
+    sheetEl.querySelector("#ccCloseBtn")?.addEventListener("click", () => {
+      if (connExpanded || mediaExpanded) resetOverlaysOnly();
+      else setOpen(false);
     });
 
-    sheetEl.querySelector("#ccTextScale")?.addEventListener("click", () => {
-      state.textScale = state.textScale >= 120 ? 100 : (Number(state.textScale) || 100) + 10;
-      syncUI();
-      writeSavedState(true);
+    sheetEl.querySelector("#ccAddBtn")?.addEventListener("click", () => {
+      sheetEl.classList.toggle("cc-liquid-refract-active");
     });
+
+    sheetEl.querySelector("#ccAirplane")?.addEventListener("click", () => toggleKey("airplane"));
+    sheetEl.querySelector("#ccWifi")?.addEventListener("click", () => toggleKey("wifi", { airplane: false }));
+    sheetEl.querySelector("#ccAirdrop")?.addEventListener("click", () => toggleKey("airdrop", { airplane: false }));
+    sheetEl.querySelector("#ccCellular")?.addEventListener("click", () => toggleKey("cellular", { airplane: false }));
+    sheetEl.querySelector("#ccBluetooth")?.addEventListener("click", () => toggleKey("bluetooth"));
+    sheetEl.querySelector("#ccHotspot")?.addEventListener("click", () => toggleKey("hotspot", { airplane: false }));
+
+    sheetEl.querySelector("#ccExpConnBtn")?.addEventListener("click", () => setConnExpanded(true));
+    sheetEl.querySelector("#ccExpMediaBtn")?.addEventListener("click", () => setMediaExpanded(true));
+    sheetEl.querySelector("#ccModalClose")?.addEventListener("click", () => resetOverlaysOnly());
+
+    sheetEl.querySelector("#ccExpAirplaneBtn")?.addEventListener("click", () => toggleKey("airplane"));
+    sheetEl.querySelector("#ccExpWifiBtn")?.addEventListener("click", () => toggleKey("wifi", { airplane: false }));
+    sheetEl.querySelector("#ccExpBluetoothBtn")?.addEventListener("click", () => toggleKey("bluetooth"));
+    sheetEl.querySelector("#ccExpAirdropBtn")?.addEventListener("click", () => toggleKey("airdrop", { airplane: false }));
+    sheetEl.querySelector("#ccExpCellularBtn")?.addEventListener("click", () => toggleKey("cellular", { airplane: false }));
+    sheetEl.querySelector("#ccExpHotspotBtn")?.addEventListener("click", () => toggleKey("hotspot", { airplane: false }));
+    sheetEl.querySelector("#ccExpVpnBtn")?.addEventListener("click", () => toggleKey("vpn", { airplane: false }));
 
     const togglePlay = () => {
       playingMedia = !playingMedia;
       syncMediaTimer();
       syncMediaUI();
     };
-
-    const stepTrack = (deltaSec) => {
-      mediaElapsedSec = Math.max(0, Math.min(mediaDurationSec, mediaElapsedSec + deltaSec));
-      syncMediaUI();
-    };
-
     sheetEl.querySelector("#ccPlayToggle")?.addEventListener("click", togglePlay);
     sheetEl.querySelector("#ccModalPlay")?.addEventListener("click", togglePlay);
-    sheetEl.querySelector("#ccPrev")?.addEventListener("click", () => stepTrack(-15));
-    sheetEl.querySelector("#ccModalPrev")?.addEventListener("click", () => stepTrack(-15));
-    sheetEl.querySelector("#ccNext")?.addEventListener("click", () => stepTrack(15));
-    sheetEl.querySelector("#ccModalNext")?.addEventListener("click", () => stepTrack(15));
+
+    const stepTrack = (delta) => {
+      mediaElapsedSec = delta > 0 ? 0 : Math.max(0, mediaElapsedSec - 15);
+      syncMediaUI();
+    };
+    sheetEl.querySelector("#ccPrevTrack")?.addEventListener("click", () => stepTrack(-1));
+    sheetEl.querySelector("#ccModalPrev")?.addEventListener("click", () => stepTrack(-1));
+    sheetEl.querySelector("#ccNextTrack")?.addEventListener("click", () => stepTrack(1));
+    sheetEl.querySelector("#ccModalNext")?.addEventListener("click", () => stepTrack(1));
 
     sheetEl.querySelector("#ccModalProgressBar")?.addEventListener("click", (e) => {
       const bar = e.currentTarget;
       const rect = bar.getBoundingClientRect();
-      if (!rect.width) return;
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
       mediaElapsedSec = Math.round(ratio * mediaDurationSec);
       syncMediaUI();
     });
 
-    sheetEl.querySelector("#ccModalDevicesBtn")?.addEventListener("click", () => {
-      state.bluetooth = !state.bluetooth;
-      syncUI();
-      writeSavedState(true);
-    });
-
-    sheetEl.querySelector("#ccModalOutputBtn")?.addEventListener("click", () => {
-      state.bluetooth = !state.bluetooth;
-      syncUI();
-      writeSavedState(true);
-    });
-
-    sheetEl.querySelector("#ccOpenSettings")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
-    sheetEl.querySelector("#ccSettingsPill")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
-    sheetEl.querySelector("#ccSettingsRound")?.addEventListener("click", () => goToSettingsOrWallpaper(false));
-
-    sheetEl.querySelector("#ccRecentsBtn")?.addEventListener("click", openRecentsFallback);
-
-    bindVerticalSlider("#ccBrightTrack", "brightness", 25, 100);
-    bindVerticalSlider("#ccVolTrack", "volume", 0, 100);
-    bindHorizontalVolumeSlider("#ccModalVolTrack");
-
-    if (window.LiquidThemeBridge && typeof window.LiquidThemeBridge.subscribe === "function") {
-      window.LiquidThemeBridge.subscribe((nextSettings) => {
-        state = { ...state, ...nextSettings };
+    const volTrack = sheetEl.querySelector("#ccModalVolTrack");
+    if (volTrack) {
+      const updateVol = (clientX) => {
+        const rect = volTrack.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+        state.volume = Math.round(ratio * 100);
         syncUI();
+        writeSavedState(true);
+      };
+      volTrack.addEventListener("pointerdown", (e) => {
+        volTrack.setPointerCapture(e.pointerId);
+        updateVol(e.clientX);
+      });
+      volTrack.addEventListener("pointermove", (e) => {
+        if (volTrack.hasPointerCapture(e.pointerId)) updateVol(e.clientX);
       });
     }
 
-    syncUI();
-    hardResetCC();
+    sheetEl.querySelector("#ccOrient")?.addEventListener("click", () => toggleKey("orientationLock"));
+    sheetEl.querySelector("#ccFocus")?.addEventListener("click", () => toggleKey("focusMode"));
+    sheetEl.querySelector("#ccFlash")?.addEventListener("click", () => toggleKey("flashlight"));
+    sheetEl.querySelector("#ccLowPower")?.addEventListener("click", () => toggleKey("lowPower"));
+
+    bindVerticalSlider("#ccBrightTrack", "brightness", 25, 100);
+    bindVerticalSlider("#ccVolTrack", "volume", 0, 100);
+    bindVerticalSlider("#ccTextScaleTrack", "textScale", 85, 130);
+
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data || data.source !== "GLASS_OS") return;
+      if (data.type === "SETTINGS_UPDATED" && data.payload?.settings) {
+        state = { ...DEFAULTS, ...data.payload.settings };
+        syncUI();
+      }
+    });
   }
 
-  window.addEventListener("message", (event) => {
-    const msg = event.data;
-    if (!msg || typeof msg !== "object") return;
-    if (msg.source === "GLASS_OS" && (msg.type === "INIT_STATE" || msg.type === "SETTINGS_UPDATED") && msg.payload?.settings) {
-      state = { ...state, ...msg.payload.settings };
-      syncUI();
-    }
-  });
-
-  window.addEventListener("storage", (e) => {
-    if (e.key === SETTINGS_KEY && e.newValue) {
-      try {
-        state = { ...state, ...JSON.parse(e.newValue) };
-        syncUI();
-      } catch {}
-    }
-  });
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    readSavedState();
+    buildControlCenterDOM();
+    syncUI();
+  }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", buildDOM);
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
-    buildDOM();
+    init();
   }
+
+  window.GlassCC = {
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    getState: () => ({ ...state }),
+    setState: (patch) => {
+      state = { ...state, ...(patch || {}) };
+      syncUI();
+      writeSavedState(true);
+    },
+    toggleRefractionFilter: () => {
+      sheetEl?.classList.toggle("cc-liquid-refract-active");
+    }
+  };
 })();
