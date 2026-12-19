@@ -29,6 +29,23 @@
       --slate: #5c606a;
     }
 
+    :root[data-theme="amoled"] {
+      --lg-bg: #000000;
+      --lg-card-rgb: 14, 16, 20;
+    }
+
+    :root[data-theme="glass"] {
+      --lg-bg: #070b12;
+      --lg-card-rgb: 36, 46, 62;
+    }
+
+    :root[data-theme="light"] {
+      --lg-bg: #eef1f6;
+      --lg-card-rgb: 255, 255, 255;
+      --lg-text: #111318;
+      --lg-muted: rgba(17, 19, 24, 0.62);
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -58,19 +75,8 @@
       padding-bottom: 34px;
     }
 
-    .top-header {
-      padding: 10px 18px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 44px;
-    }
-
-    .page-title {
-      font-size: 25px;
-      font-weight: 700;
-      letter-spacing: -0.4px;
-    }
+    .top-header { padding: 10px 18px 8px; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+    .page-title { font-size: 25px; font-weight: 700; letter-spacing: -0.4px; }
 
     .sub-header {
       padding: 10px 14px;
@@ -84,45 +90,17 @@
     }
 
     .back-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 18px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
 
     .sub-title { font-size: 16px; font-weight: 600; }
-
-    .subpage-panel {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      background: var(--lg-bg);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
-    }
-
+    .subpage-panel { display: flex; flex-direction: column; height: 100%; background: var(--lg-bg); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease; }
     .subpage-panel.sliding { transition: none !important; }
-
-    .scroll-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 14px 82px;
-    }
-
+    .scroll-area { flex: 1; overflow-y: auto; padding: 8px 14px 82px; }
     .scroll-area::-webkit-scrollbar { display: none; }
-
-    .section-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted);
-      margin: 6px 4px 6px;
-    }
+    .section-label { font-size: 12px; font-weight: 500; color: var(--muted); margin: 6px 4px 6px; }
 
     .group-card {
       background: var(--card);
@@ -135,46 +113,18 @@
     }
 
     .row {
-      width: 100%;
-      min-height: 50px;
-      padding: 11px 14px;
-      background: transparent;
-      border: 0;
-      border-bottom: 1px solid var(--divider);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      text-align: left;
-      cursor: pointer;
+      width: 100%; min-height: 50px; padding: 11px 14px;
+      background: transparent; border: 0; border-bottom: 1px solid var(--divider);
+      color: var(--text); display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; text-align: left; cursor: pointer;
     }
-
     .row:last-child { border-bottom: 0; }
     .row.static { cursor: default; }
     .row.clickable:active { background: var(--card-hover); }
 
     .row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-
-    .icon-badge {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      color: #ffffff;
-    }
-
-    .icon-badge svg {
-      width: 15px;
-      height: 15px;
-      stroke: currentColor;
-      stroke-width: 2;
-      fill: none;
-    }
-
+    .icon-badge { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+    .icon-badge svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
     .b-blue { background: var(--blue); }
     .b-green { background: var(--green); }
     .b-orange { background: var(--orange); }
@@ -183,74 +133,28 @@
     .row-labels { display: flex; flex-direction: column; min-width: 0; }
     .row-title { font-size: 14.5px; font-weight: 500; }
     .row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-
-    .row-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      font-size: 13px;
-      color: var(--muted);
-      text-align: right;
-    }
-
+    .row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 13px; color: var(--muted); }
     .chevron { color: var(--muted); font-size: 17px; line-height: 1; }
 
     .switch {
-      position: relative;
-      width: 44px;
-      height: 26px;
-      border-radius: 999px;
-      background: rgba(128, 138, 160, 0.34);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: background-color 0.2s ease;
-      flex-shrink: 0;
-      cursor: pointer;
+      position: relative; width: 44px; height: 26px; border-radius: 999px;
+      background: rgba(128, 138, 160, 0.34); border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background-color 0.2s ease; flex-shrink: 0; cursor: pointer;
     }
-
     .switch.on { background: var(--blue); }
-
     .switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #ffffff;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
     .switch.on::after { transform: translateX(18px); }
 
-    .theme-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      padding: 12px;
-    }
-
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; }
     .theme-pill {
-      padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04); color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px;
     }
-
-    .theme-pill.active {
-      border-color: var(--blue);
-      background: rgba(255, 255, 255, 0.09);
-    }
-
+    .theme-pill.active { border-color: var(--blue); background: rgba(255, 255, 255, 0.09); }
     .theme-pill small { font-size: 11px; font-weight: 400; color: var(--muted); }
 
     .glass-slider-block { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -258,225 +162,64 @@
     .glass-slider-val { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
     .pill-slider {
-      position: relative;
-      width: 100%;
-      height: 38px;
-      border-radius: 999px;
-      background: rgba(128, 138, 160, 0.20);
-      border: 1px solid var(--border);
-      overflow: hidden;
-      touch-action: none;
-      cursor: ew-resize;
+      position: relative; width: 100%; height: 38px; border-radius: 999px;
+      background: rgba(128, 138, 160, 0.20); border: 1px solid var(--border);
+      overflow: hidden; touch-action: none; cursor: ew-resize;
     }
+    .pill-slider-fill { position: absolute; inset: 0 auto 0 0; width: 50%; background: rgba(255, 255, 255, 0.24); border-radius: 999px; pointer-events: none; }
 
-    .pill-slider-fill {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 100%;
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
-      pointer-events: none;
-    }
-
-    .preset-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      padding: 10px 12px 12px;
-    }
-
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px 12px; }
     .preset-btn {
-      padding: 9px 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: center;
-      transition: border-color 0.16s ease, background-color 0.16s ease;
+      padding: 9px 8px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer;
     }
+    .preset-btn.active { border-color: var(--blue); background: rgba(255, 255, 255, 0.14); font-weight: 600; }
 
-    .preset-btn.active {
-      border-color: var(--blue);
-      background: rgba(255, 255, 255, 0.13);
-      font-weight: 600;
-    }
-
-    .preset-btn:active { background: rgba(255, 255, 255, 0.18); }
-
-    .wallpaper-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      padding: 12px;
-    }
-
-    .wallpaper-item {
-      position: relative;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
-      overflow: hidden;
-      cursor: pointer;
-      padding: 0;
-      aspect-ratio: 9 / 16;
-    }
-
-    .wallpaper-item.selected {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent);
-    }
-
+    .wallpaper-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+    .wallpaper-item { position: relative; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); overflow: hidden; cursor: pointer; padding: 0; aspect-ratio: 9 / 16; }
+    .wallpaper-item.selected { border-color: var(--blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 35%, transparent); }
     .wallpaper-thumb { width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0e14; }
     .wallpaper-item.broken { display: none; }
 
     .note-box { padding: 12px 14px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-
-    .danger-btn {
-      width: 100%;
-      padding: 13px;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 69, 58, 0.35);
-      background: rgba(255, 69, 58, 0.12);
-      color: var(--red);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .danger-btn { width: 100%; padding: 13px; border-radius: 16px; border: 1px solid rgba(255, 69, 58, 0.35); background: rgba(255, 69, 58, 0.12); color: var(--red); font-size: 14px; font-weight: 600; cursor: pointer; }
 
     .bottom-search-bar {
-      position: absolute;
-      left: 14px;
-      right: 14px;
-      bottom: 42px;
-      height: 42px;
-      border-radius: 999px;
-      background: var(--card);
-      backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
+      position: absolute; left: 14px; right: 14px; bottom: 42px; height: 42px; border-radius: 999px;
+      background: var(--card); backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
       -webkit-backdrop-filter: blur(var(--bar-blur)) saturate(var(--bar-saturate));
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      padding: 0 14px;
-      gap: 8px;
+      border: 1px solid var(--border); display: flex; align-items: center; padding: 0 14px; gap: 8px;
     }
-
-    .bottom-search-bar input {
-      flex: 1;
-      background: transparent;
-      border: 0;
-      outline: 0;
-      color: var(--text);
-      font-size: 14px;
-    }
-
+    .bottom-search-bar input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--text); font-size: 14px; }
     .bottom-search-bar input::placeholder { color: var(--muted); }
 
-    .modal-backdrop {
-      position: absolute;
-      inset: 0;
-      z-index: 90;
-      background: rgba(4, 5, 8, 0.78);
-      backdrop-filter: blur(18px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 326px;
-      border-radius: 24px;
-      background: #14161d;
-      border: 1px solid var(--border);
-      padding: 20px 16px 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
-    }
-
-    .modal-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
-      background: rgba(255, 69, 58, 0.16);
-      border: 1px solid rgba(255, 69, 58, 0.32);
-      color: var(--red);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-
+    .modal-backdrop { position: absolute; inset: 0; z-index: 90; background: rgba(4, 5, 8, 0.78); backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal-card { width: 100%; max-width: 326px; border-radius: 24px; background: #14161d; border: 1px solid var(--border); padding: 20px 16px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease; }
+    .modal-icon { width: 42px; height: 42px; border-radius: 13px; background: rgba(255, 69, 58, 0.16); border: 1px solid rgba(255, 69, 58, 0.32); color: var(--red); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
     .modal-icon svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; }
     .modal-title { font-size: 16px; font-weight: 600; }
     .modal-sub { margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
     .modal-sub.error { color: var(--red); }
     .modal-body { width: 100%; margin-top: 14px; display: flex; flex-direction: column; align-items: center; }
-
-    .modal-actions {
-      width: 100%;
-      margin-top: 16px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
+    .modal-actions { width: 100%; margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .modal-actions.single { grid-template-columns: 1fr; }
-
-    .btn-secondary, .btn-danger {
-      height: 40px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
+    .btn-secondary, .btn-danger { height: 40px; border-radius: 12px; border: 1px solid var(--border); font-size: 13.5px; font-weight: 600; cursor: pointer; }
     .btn-secondary { background: rgba(255, 255, 255, 0.07); color: var(--text); }
-    .btn-danger { background: var(--red); border-color: transparent; color: #ffffff; }
+    .btn-danger { background: var(--red); border-color: transparent; color: #fff; }
 
     .pattern-box { position: relative; width: 222px; height: 222px; touch-action: none; }
     .pattern-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .pattern-grid { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
     .pattern-node { display: flex; align-items: center; justify-content: center; }
-
-    .pattern-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: rgba(140, 150, 170, 0.45);
-      transition: transform 0.14s ease, background-color 0.14s ease;
-    }
-
-    .pattern-node.active .pattern-dot {
-      background: var(--blue);
-      transform: scale(1.4);
-    }
-
+    .pattern-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(140, 150, 170, 0.45); transition: transform 0.14s ease, background-color 0.14s ease; }
+    .pattern-node.active .pattern-dot { background: var(--blue); transform: scale(1.4); }
     .pattern-node.error .pattern-dot { background: var(--red); }
 
     .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
     .pin-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--muted); }
     .pin-dot.filled { background: var(--text); border-color: var(--text); }
     .pin-keypad { display: grid; grid-template-columns: repeat(3, 56px); gap: 10px; justify-content: center; }
-
-    .pin-key {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text);
-      font-size: 19px;
-      cursor: pointer;
-    }
-
+    .pin-key { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.07); color: var(--text); font-size: 19px; cursor: pointer; }
     .pin-key:active { background: rgba(255, 255, 255, 0.18); }
     .pin-key.empty { visibility: hidden; }
     .hidden { display: none !important; }
@@ -484,7 +227,6 @@
 </head>
 <body>
   <div class="app-root">
-    <!-- Widok główny -->
     <div id="mainView" style="display:flex;flex-direction:column;height:100%;">
       <div class="top-header"><h1 class="page-title">Ustawienia</h1></div>
 
@@ -513,7 +255,7 @@
               <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg></span>
               <span class="row-title">Motyw i szkło</span>
             </div>
-            <div class="row-right"><span id="valThemeShort">Subtelne</span><span class="chevron">›</span></div>
+            <div class="row-right"><span id="valThemeShort">Ciemny</span><span class="chevron">›</span></div>
           </button>
 
           <button type="button" class="row clickable" data-open="wallpaper">
@@ -582,7 +324,6 @@
       </div>
     </div>
 
-    <!-- Sieć -->
     <div id="page-network" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Sieć i połączenia</span></div>
       <div class="scroll-area">
@@ -594,7 +335,6 @@
       </div>
     </div>
 
-    <!-- Bateria i aktywność -->
     <div id="page-battery" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Bateria i aktywność</span></div>
       <div class="scroll-area">
@@ -603,7 +343,6 @@
           <div class="row static"><span class="row-title">Ładowanie</span><span class="row-right" id="batChargingText">—</span></div>
           <div class="row static"><span class="row-title">Szacowany czas</span><span class="row-right" id="batRemainText">—</span></div>
         </div>
-
         <div class="section-label">Sesja</div>
         <div class="group-card">
           <div class="row static">
@@ -615,22 +354,9 @@
       </div>
     </div>
 
-    <!-- Motyw i szkło -->
     <div id="page-glassbars" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Motyw i szkło</span></div>
       <div class="scroll-area">
-        <div class="section-label">Styl Liquid Glass</div>
-        <div class="group-card">
-          <div class="preset-row" id="lgPresetRow">
-            <button type="button" class="preset-btn active" data-preset="clear">Subtelne</button>
-            <button type="button" class="preset-btn" data-preset="frosted">Mleczne</button>
-            <button type="button" class="preset-btn" data-preset="matte">Kryształ</button>
-          </div>
-          <div class="note-box" id="lgPresetDesc">
-            Subtelne: załamanie 28, rozmycie 0px, połysk 15%.
-          </div>
-        </div>
-
         <div class="section-label">Motyw</div>
         <div class="group-card">
           <div class="theme-grid">
@@ -659,22 +385,23 @@
             <div class="glass-slider-head"><span>Połysk krawędzi</span><span class="glass-slider-val" id="barSpecularLabel">22%</span></div>
             <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100"><div class="pill-slider-fill" id="fillBarSpecular"></div></div>
           </div>
+          <div class="preset-row" style="border-top:1px solid var(--divider)">
+            <button type="button" class="preset-btn" data-preset="subtle">Subtelne</button>
+            <button type="button" class="preset-btn" data-preset="frosted">Mleczne</button>
+            <button type="button" class="preset-btn" data-preset="crystal">Kryształ</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Tapeta -->
     <div id="page-wallpaper" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Tapeta</span></div>
       <div class="scroll-area">
-        <div class="group-card">
-          <div class="wallpaper-grid" id="wallpaperGrid"></div>
-        </div>
+        <div class="group-card"><div class="wallpaper-grid" id="wallpaperGrid"></div></div>
         <button type="button" class="danger-btn" id="btnClearWallpaper">Przywróć tło domyślne</button>
       </div>
     </div>
 
-    <!-- Hasła i bezpieczeństwo -->
     <div id="page-security" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Hasła i bezpieczeństwo</span></div>
       <div class="scroll-area">
@@ -693,7 +420,6 @@
       </div>
     </div>
 
-    <!-- Czas i blokada -->
     <div id="page-time" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Czas i blokada</span></div>
       <div class="scroll-area">
@@ -704,7 +430,6 @@
       </div>
     </div>
 
-    <!-- System i reset -->
     <div id="page-about" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">System i reset</span></div>
       <div class="scroll-area">
@@ -716,7 +441,6 @@
       </div>
     </div>
 
-    <!-- Modal -->
     <div class="modal-backdrop hidden" id="modalBackdrop">
       <div class="modal-card" id="modalCard">
         <div class="modal-icon" id="modalIcon">
@@ -731,91 +455,29 @@
   </div>
 
   <script>
+    const SETTINGS_KEY = "glassos_settings_v1";
+    const LG_MODE_KEY = "zenios_lg_mode";
     const WALLPAPERS = [1, 2, 3, 4, 5, 6].map((n) => `../WallPapers/Tapeta${n}.png`);
     const THEME_LABELS = { dark: "Ciemny", glass: "Liquid Glass", amoled: "AMOLED", light: "Jasny" };
-    const LG_MODE_KEY = "zenios_lg_mode";
-    const PRESETS = {
-      clear: {
-        mode: "subtle",
-        label: "Subtelne",
-        desc: "Subtelne: załamanie 28, rozmycie 0px, połysk 15%.",
-        theme: "glass",
-        accent: "#5ac8fa",
-        barGlassOpacity: 36,
-        barGlassBlur: 0,
-        glassBlur: 0,
-        barGlassSaturate: 145,
-        barGlassSpecular: 15
-      },
-      frosted: {
-        mode: "frosted",
-        label: "Mleczne",
-        desc: "Mleczne: załamanie 60, rozmycie 12px, połysk 45%.",
-        barGlassOpacity: 50,
-        barGlassBlur: 12,
-        glassBlur: 12,
-        barGlassSaturate: 165,
-        barGlassSpecular: 45
-      },
-      matte: {
-        mode: "crystal",
-        label: "Kryształ",
-        desc: "Kryształ: załamanie 60, rozmycie 0px, połysk 100%.",
-        theme: "dark",
-        accent: "#0a84ff",
-        barGlassOpacity: 80,
-        barGlassBlur: 0,
-        glassBlur: 0,
-        barGlassSaturate: 135,
-        barGlassSpecular: 100
-      }
-    };
     const NO_DATA = "Brak danych";
+
+    const GLASS_PRESETS = {
+      subtle:  { barGlassOpacity: 36, barGlassBlur: 14, glassBlur: 14, barGlassSaturate: 145, barGlassSpecular: 15 },
+      frosted: { barGlassOpacity: 56, barGlassBlur: 32, glassBlur: 32, barGlassSaturate: 165, barGlassSpecular: 45 },
+      crystal: { barGlassOpacity: 44, barGlassBlur: 8,  glassBlur: 8,  barGlassSaturate: 135, barGlassSpecular: 100 }
+    };
 
     let currentPage = null;
     let latestSnapshot = null;
     let activeAccumulatedMs = 0;
     let activeSegmentStart = !document.hidden ? performance.now() : null;
 
-    function getActiveLgMode() {
+    function getLgMode() {
       try {
-        const saved = localStorage.getItem(LG_MODE_KEY);
-        if (saved && Object.values(PRESETS).some((p) => p.mode === saved)) return saved;
+        const m = localStorage.getItem(LG_MODE_KEY);
+        if (m && GLASS_PRESETS[m]) return m;
       } catch {}
       return "subtle";
-    }
-
-    function syncPresetButtons(activeMode) {
-      document.querySelectorAll("[data-preset]").forEach((btn) => {
-        const preset = PRESETS[btn.dataset.preset];
-        btn.classList.toggle("active", Boolean(preset && preset.mode === activeMode));
-      });
-      const entry = Object.values(PRESETS).find((p) => p.mode === activeMode) || PRESETS.clear;
-      const descEl = document.getElementById("lgPresetDesc");
-      if (descEl) descEl.textContent = entry.desc;
-      const shortEl = document.getElementById("valThemeShort");
-      if (shortEl) shortEl.textContent = entry.label;
-    }
-
-    function applyLiquidGlassPreset(presetKey) {
-      const preset = PRESETS[presetKey];
-      if (!preset) return;
-      const { mode, label, desc, ...settingsPatch } = preset;
-
-      try { localStorage.setItem(LG_MODE_KEY, mode); } catch {}
-      document.documentElement.setAttribute("data-lg-mode", mode);
-      syncPresetButtons(mode);
-
-      try {
-        if (window.parent && window.parent !== window && window.parent.ZeniLiquidGlass) {
-          window.parent.ZeniLiquidGlass.setMode(mode);
-        }
-      } catch {}
-      try {
-        window.parent?.postMessage({ source: "GLASS_OS", type: "LG_MODE_UPDATED", mode }, "*");
-      } catch {}
-
-      sendSettingPatch(settingsPatch);
     }
 
     function formatDurationPl(ms) {
@@ -850,19 +512,14 @@
 
     function renderSystemInfo(snap) {
       const apps = Array.isArray(snap?.runningApps) ? snap.runningApps : [];
-      const procText = apps.length
-        ? apps.map((a) => (typeof a === "string" ? a : (a.name || a.id))).join(", ")
-        : "Brak";
+      const procText = apps.length ? apps.map((a) => (typeof a === "string" ? a : (a.name || a.id))).join(", ") : "Brak";
       document.getElementById("aboutProcCount").textContent = procText;
       document.getElementById("aboutPlatform").textContent = navigator.platform || NO_DATA;
       document.getElementById("valAboutShort").textContent = navigator.platform || NO_DATA;
     }
 
     const mainView = document.getElementById("mainView");
-    const pages = Object.fromEntries(
-      ["network", "battery", "glassbars", "wallpaper", "security", "time", "about"]
-        .map((k) => [k, document.getElementById("page-" + k)])
-    );
+    const pages = Object.fromEntries(["network", "battery", "glassbars", "wallpaper", "security", "time", "about"].map((k) => [k, document.getElementById("page-" + k)]));
 
     const modalBackdrop = document.getElementById("modalBackdrop");
     const modalCard = document.getElementById("modalCard");
@@ -873,51 +530,32 @@
     const modalActions = document.getElementById("modalActions");
 
     function closeModal() {
-      modalCard.style.transform = "";
-      modalCard.style.opacity = "";
-      modalBackdrop.classList.add("hidden");
-      modalBody.innerHTML = "";
-      modalActions.innerHTML = "";
+      modalCard.style.transform = ""; modalCard.style.opacity = "";
+      modalBackdrop.classList.add("hidden"); modalBody.innerHTML = ""; modalActions.innerHTML = "";
       modalSub.classList.remove("error");
     }
 
     function resetSettingsView(targetTab = "main") {
       closeModal();
       const searchEl = document.getElementById("searchInput");
-      if (searchEl) {
-        searchEl.value = "";
-        document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.remove("hidden"));
-      }
+      if (searchEl) { searchEl.value = ""; document.querySelectorAll("#mainScroll .row").forEach((r) => r.classList.remove("hidden")); }
       Object.values(pages).forEach((panel) => {
         if (!panel) return;
-        panel.classList.add("hidden");
-        panel.classList.remove("sliding");
-        panel.style.transform = "";
-        panel.style.opacity = "";
+        panel.classList.add("hidden"); panel.classList.remove("sliding"); panel.style.transform = ""; panel.style.opacity = "";
         panel.querySelectorAll(".scroll-area").forEach((area) => { area.scrollTop = 0; });
       });
-      const mainScroll = document.getElementById("mainScroll");
-      if (mainScroll) mainScroll.scrollTop = 0;
-
-      if (targetTab && pages[targetTab]) {
-        currentPage = targetTab;
-        mainView.classList.add("hidden");
-        pages[targetTab].classList.remove("hidden");
-      } else {
-        currentPage = null;
-        mainView.classList.remove("hidden");
-      }
+      document.getElementById("mainScroll").scrollTop = 0;
+      if (targetTab && pages[targetTab]) { currentPage = targetTab; mainView.classList.add("hidden"); pages[targetTab].classList.remove("hidden"); }
+      else { currentPage = null; mainView.classList.remove("hidden"); }
     }
 
     function attachDownDrag(el, shouldIgnore, onDismiss) {
       let startY = 0, deltaY = 0, dragging = false;
       el.addEventListener("pointerdown", (e) => {
         if (shouldIgnore(e)) return;
-        e.preventDefault();
-        try { el.setPointerCapture(e.pointerId); } catch {}
+        e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
         dragging = true; startY = e.clientY; deltaY = 0;
-        el.classList?.add("sliding");
-        el.style.transition = "none";
+        el.classList?.add("sliding"); el.style.transition = "none";
       });
       window.addEventListener("pointermove", (e) => {
         if (!dragging) return;
@@ -927,73 +565,41 @@
       });
       const finish = () => {
         if (!dragging) return;
-        dragging = false;
-        el.classList?.remove("sliding");
-        el.style.transition = "";
-        const dismissed = deltaY > 75;
-        el.style.transform = "";
-        el.style.opacity = "";
-        deltaY = 0;
+        dragging = false; el.classList?.remove("sliding"); el.style.transition = "";
+        const dismissed = deltaY > 75; el.style.transform = ""; el.style.opacity = ""; deltaY = 0;
         if (dismissed) onDismiss();
       };
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", finish);
+      window.addEventListener("pointerup", finish); window.addEventListener("pointercancel", finish);
     }
 
     attachDownDrag(modalCard, (e) => Boolean(e.target.closest("button, .pattern-box, .pin-keypad")), closeModal);
 
     class PatternPad {
       constructor(container, { onComplete } = {}) {
-        this.container = container;
-        this.onComplete = onComplete;
-        this.nodes = [];
-        this.selected = [];
-        this.dragging = false;
-        this.pointerPos = null;
-        this.build();
+        this.container = container; this.onComplete = onComplete;
+        this.nodes = []; this.selected = []; this.dragging = false; this.pointerPos = null; this.build();
       }
-
       build() {
         this.container.innerHTML = "";
-        const box = document.createElement("div");
-        box.className = "pattern-box";
+        const box = document.createElement("div"); box.className = "pattern-box";
         this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        this.svg.setAttribute("class", "pattern-svg");
-        this.svg.setAttribute("viewBox", "0 0 222 222");
-        const grid = document.createElement("div");
-        grid.className = "pattern-grid";
+        this.svg.setAttribute("class", "pattern-svg"); this.svg.setAttribute("viewBox", "0 0 222 222");
+        const grid = document.createElement("div"); grid.className = "pattern-grid";
         for (let i = 0; i < 9; i++) {
-          const node = document.createElement("div");
-          node.className = "pattern-node";
-          node.innerHTML = `<div class="pattern-dot"></div>`;
-          grid.appendChild(node);
-          this.nodes.push(node);
+          const node = document.createElement("div"); node.className = "pattern-node";
+          node.innerHTML = `<div class="pattern-dot"></div>`; grid.appendChild(node); this.nodes.push(node);
         }
-        box.append(this.svg, grid);
-        this.container.appendChild(box);
-        this.box = box;
-
-        box.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          box.setPointerCapture(e.pointerId);
-          this.clearState();
-          this.dragging = true;
-          this.handlePointer(e);
-        });
+        box.append(this.svg, grid); this.container.appendChild(box); this.box = box;
+        box.addEventListener("pointerdown", (e) => { e.preventDefault(); box.setPointerCapture(e.pointerId); this.clearState(); this.dragging = true; this.handlePointer(e); });
         box.addEventListener("pointermove", (e) => { if (this.dragging) this.handlePointer(e); });
         const finish = () => {
           if (!this.dragging) return;
-          this.dragging = false;
-          this.pointerPos = null;
-          this.drawLines();
+          this.dragging = false; this.pointerPos = null; this.drawLines();
           if (this.selected.length > 0 && this.onComplete) this.onComplete(this.selected.join("-"), this.selected.length);
         };
-        box.addEventListener("pointerup", finish);
-        box.addEventListener("pointercancel", finish);
+        box.addEventListener("pointerup", finish); box.addEventListener("pointercancel", finish);
       }
-
       getNodeCenter(idx) { return { x: 37 + (idx % 3) * 74, y: 37 + Math.floor(idx / 3) * 74 }; }
-
       getIntermediateNode(a, b) {
         const r1 = Math.floor(a / 3), c1 = a % 3, r2 = Math.floor(b / 3), c2 = b % 3;
         if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) {
@@ -1002,29 +608,22 @@
         }
         return null;
       }
-
       activateNode(idx) {
         if (this.selected.includes(idx)) return;
         if (this.selected.length > 0) {
           const mid = this.getIntermediateNode(this.selected[this.selected.length - 1], idx);
           if (mid !== null && !this.selected.includes(mid)) { this.selected.push(mid); this.nodes[mid].classList.add("active"); }
         }
-        this.selected.push(idx);
-        this.nodes[idx].classList.add("active");
+        this.selected.push(idx); this.nodes[idx].classList.add("active");
       }
-
       handlePointer(e) {
         const rect = this.box.getBoundingClientRect();
         const x = ((e.clientX - rect.left) / rect.width) * 222;
         const y = ((e.clientY - rect.top) / rect.height) * 222;
         this.pointerPos = { x, y };
-        for (let i = 0; i < 9; i++) {
-          const c = this.getNodeCenter(i);
-          if (Math.hypot(x - c.x, y - c.y) <= 24) this.activateNode(i);
-        }
+        for (let i = 0; i < 9; i++) { const c = this.getNodeCenter(i); if (Math.hypot(x - c.x, y - c.y) <= 24) this.activateNode(i); }
         this.drawLines();
       }
-
       drawLines(isError = false) {
         this.svg.innerHTML = "";
         if (!this.selected.length) return;
@@ -1039,17 +638,8 @@
           this.svg.appendChild(line);
         }
       }
-
-      showError() {
-        this.nodes.forEach((n) => { if (n.classList.contains("active")) n.classList.add("error"); });
-        this.drawLines(true);
-        setTimeout(() => this.clearState(), 450);
-      }
-
-      clearState() {
-        this.selected = []; this.pointerPos = null; this.svg.innerHTML = "";
-        this.nodes.forEach((n) => n.classList.remove("active", "error"));
-      }
+      showError() { this.nodes.forEach((n) => { if (n.classList.contains("active")) n.classList.add("error"); }); this.drawLines(true); setTimeout(() => this.clearState(), 450); }
+      clearState() { this.selected = []; this.pointerPos = null; this.svg.innerHTML = ""; this.nodes.forEach((n) => n.classList.remove("active", "error")); }
     }
 
     function renderModalPinPad(container, onFourDigits) {
@@ -1059,15 +649,12 @@
       const keypad = document.createElement("div"); keypad.className = "pin-keypad";
       const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < buffer.length));
       ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach((k) => {
-        const btn = document.createElement("button"); btn.type = "button";
-        btn.className = k === "" ? "pin-key empty" : "pin-key"; btn.textContent = k;
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = k === "" ? "pin-key empty" : "pin-key"; btn.textContent = k;
         btn.addEventListener("click", () => {
           if (k === "⌫") { buffer = buffer.slice(0, -1); updateDots(); return; }
           if (buffer.length >= 4) return;
           buffer += k; updateDots();
-          if (buffer.length === 4 && !onFourDigits(buffer)) {
-            setTimeout(() => { buffer = ""; updateDots(); }, 220);
-          }
+          if (buffer.length === 4 && !onFourDigits(buffer)) setTimeout(() => { buffer = ""; updateDots(); }, 220);
         });
         keypad.appendChild(btn);
       });
@@ -1077,18 +664,13 @@
     function promptVerifyCurrentSecurity(reasonText, onVerified) {
       const s = latestSnapshot?.settings;
       if (!s || s.securityType === "none" || !s.securitySecret) return onVerified();
-      modalIcon.classList.remove("hidden");
-      modalTitle.textContent = s.securityType === "pattern" ? "Potwierdź wzór" : "Potwierdź PIN";
+      modalIcon.classList.remove("hidden"); modalTitle.textContent = s.securityType === "pattern" ? "Potwierdź wzór" : "Potwierdź PIN";
       modalSub.textContent = reasonText; modalSub.classList.remove("error"); modalBody.innerHTML = "";
-      modalActions.className = "modal-actions single";
-      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelVerify">Anuluj</button>`;
+      modalActions.className = "modal-actions single"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelVerify">Anuluj</button>`;
       modalBackdrop.classList.remove("hidden");
       document.getElementById("mCancelVerify").addEventListener("click", closeModal);
-
       if (s.securityType === "pattern") {
-        const pad = new PatternPad(modalBody, {
-          onComplete: (seq) => seq === s.securitySecret ? (closeModal(), onVerified()) : (modalSub.textContent = "Nieprawidłowy wzór.", modalSub.classList.add("error"), pad.showError())
-        });
+        const pad = new PatternPad(modalBody, { onComplete: (seq) => seq === s.securitySecret ? (closeModal(), onVerified()) : (modalSub.textContent = "Nieprawidłowy wzór.", modalSub.classList.add("error"), pad.showError()) });
       } else {
         renderModalPinPad(modalBody, (entered) => entered === s.securitySecret ? (closeModal(), onVerified(), true) : (modalSub.textContent = "Nieprawidłowy PIN.", modalSub.classList.add("error"), false));
       }
@@ -1096,24 +678,16 @@
 
     function openPatternSetupFlow() {
       let firstPattern = null;
-      modalIcon.classList.add("hidden"); modalTitle.textContent = "Ustaw wzór";
-      modalSub.textContent = "Połącz co najmniej 4 punkty"; modalSub.classList.remove("error");
-      modalBody.innerHTML = ""; modalActions.className = "modal-actions single";
-      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelSetup">Anuluj</button>`;
+      modalIcon.classList.add("hidden"); modalTitle.textContent = "Ustaw wzór"; modalSub.textContent = "Połącz co najmniej 4 punkty"; modalSub.classList.remove("error");
+      modalBody.innerHTML = ""; modalActions.className = "modal-actions single"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelSetup">Anuluj</button>`;
       modalBackdrop.classList.remove("hidden");
       document.getElementById("mCancelSetup").addEventListener("click", closeModal);
-
       const pad = new PatternPad(modalBody, {
         onComplete: (seq, count) => {
           if (count < 4) { modalSub.textContent = "Połącz minimum 4 punkty"; modalSub.classList.add("error"); pad.showError(); return; }
-          if (!firstPattern) {
-            firstPattern = seq; modalTitle.textContent = "Potwierdź wzór"; modalSub.textContent = "Narysuj ten sam wzór ponownie"; modalSub.classList.remove("error");
-            setTimeout(() => pad.clearState(), 160);
-          } else if (seq === firstPattern) {
-            sendSettingPatch({ securityType: "pattern", securitySecret: seq }); closeModal();
-          } else {
-            firstPattern = null; modalTitle.textContent = "Ustaw wzór"; modalSub.textContent = "Wzory nie są zgodne."; modalSub.classList.add("error"); pad.showError();
-          }
+          if (!firstPattern) { firstPattern = seq; modalTitle.textContent = "Potwierdź wzór"; modalSub.textContent = "Narysuj ten sam wzór ponownie"; modalSub.classList.remove("error"); setTimeout(() => pad.clearState(), 160); }
+          else if (seq === firstPattern) { sendSettingPatch({ securityType: "pattern", securitySecret: seq }); closeModal(); }
+          else { firstPattern = null; modalTitle.textContent = "Ustaw wzór"; modalSub.textContent = "Wzory nie są zgodne."; modalSub.classList.add("error"); pad.showError(); }
         }
       });
     }
@@ -1121,38 +695,28 @@
     function openPinSetupFlow() {
       let firstPin = null;
       const renderStep = () => {
-        modalIcon.classList.add("hidden");
-        modalTitle.textContent = firstPin ? "Potwierdź PIN" : "Ustaw PIN";
-        modalSub.textContent = firstPin ? "Wpisz ten sam PIN ponownie" : "Wpisz 4 cyfry";
-        modalSub.classList.remove("error"); modalBody.innerHTML = "";
-        modalActions.className = "modal-actions single";
-        modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelPin">Anuluj</button>`;
+        modalIcon.classList.add("hidden"); modalTitle.textContent = firstPin ? "Potwierdź PIN" : "Ustaw PIN"; modalSub.textContent = firstPin ? "Wpisz ten sam PIN ponownie" : "Wpisz 4 cyfry"; modalSub.classList.remove("error");
+        modalBody.innerHTML = ""; modalActions.className = "modal-actions single"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mCancelPin">Anuluj</button>`;
         modalBackdrop.classList.remove("hidden");
         document.getElementById("mCancelPin").addEventListener("click", closeModal);
         renderModalPinPad(modalBody, (digits) => {
           if (!firstPin) { firstPin = digits; setTimeout(renderStep, 140); return true; }
           if (digits === firstPin) { sendSettingPatch({ securityType: "pin", securitySecret: digits }); closeModal(); return true; }
-          firstPin = null;
-          setTimeout(() => { renderStep(); modalSub.textContent = "Kody PIN nie są zgodne."; modalSub.classList.add("error"); }, 200);
-          return false;
+          firstPin = null; setTimeout(() => { renderStep(); modalSub.textContent = "Kody PIN nie są zgodne."; modalSub.classList.add("error"); }, 200); return false;
         });
       };
       renderStep();
     }
 
     function openFactoryResetConfirm() {
-      modalIcon.classList.remove("hidden"); modalTitle.textContent = "Przywrócić ustawienia fabryczne?";
-      modalSub.textContent = "Wszystkie ustawienia oraz blokada ekranu zostaną zresetowane.";
-      modalSub.classList.remove("error"); modalBody.innerHTML = "";
-      modalActions.className = "modal-actions";
-      modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mResetNo">Anuluj</button><button type="button" class="btn-danger" id="mResetYes">Resetuj</button>`;
+      modalIcon.classList.remove("hidden"); modalTitle.textContent = "Przywrócić ustawienia fabryczne?"; modalSub.textContent = "Wszystkie ustawienia oraz blokada ekranu zostaną zresetowane."; modalSub.classList.remove("error");
+      modalBody.innerHTML = ""; modalActions.className = "modal-actions"; modalActions.innerHTML = `<button type="button" class="btn-secondary" id="mResetNo">Anuluj</button><button type="button" class="btn-danger" id="mResetYes">Resetuj</button>`;
       modalBackdrop.classList.remove("hidden");
       document.getElementById("mResetNo").addEventListener("click", closeModal);
       document.getElementById("mResetYes").addEventListener("click", () => {
         closeModal();
         promptVerifyCurrentSecurity("Potwierdź blokadę, aby zresetować ustawienia", () => {
-          try { localStorage.removeItem(LG_MODE_KEY); } catch {}
-          syncPresetButtons("subtle");
+          try { localStorage.removeItem(LG_MODE_KEY); localStorage.removeItem(SETTINGS_KEY); } catch {}
           window.parent.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*");
         });
       });
@@ -1181,13 +745,10 @@
     function normalizeWpPath(p) { return typeof p === "string" ? p.replace(/^(\.\.\/)+/, "") : ""; }
 
     function renderWallpaperPicker(currentPath) {
-      const grid = document.getElementById("wallpaperGrid");
-      if (!grid) return;
-      grid.innerHTML = "";
+      const grid = document.getElementById("wallpaperGrid"); if (!grid) return; grid.innerHTML = "";
       const normCurrent = normalizeWpPath(currentPath);
       WALLPAPERS.forEach((wpPath) => {
-        const card = document.createElement("button");
-        card.type = "button";
+        const card = document.createElement("button"); card.type = "button";
         card.className = "wallpaper-item" + (normCurrent && normCurrent === normalizeWpPath(wpPath) ? " selected" : "");
         card.innerHTML = `<img class="wallpaper-thumb" src="${wpPath}" alt="" loading="lazy" />`;
         card.querySelector("img").addEventListener("error", () => card.classList.add("broken"));
@@ -1196,46 +757,23 @@
       });
     }
 
-    function openSubpage(name) {
-      if (!pages[name]) return;
-      currentPage = name;
-      mainView.classList.add("hidden");
-      Object.values(pages).forEach((el) => el.classList.add("hidden"));
-      pages[name].classList.remove("hidden");
-    }
+    function openSubpage(name) { if (!pages[name]) return; currentPage = name; mainView.classList.add("hidden"); Object.values(pages).forEach((el) => el.classList.add("hidden")); pages[name].classList.remove("hidden"); }
+    function goBackInApp() { if (!modalBackdrop.classList.contains("hidden")) { closeModal(); return; } if (!currentPage) return; currentPage = null; Object.values(pages).forEach((el) => el.classList.add("hidden")); mainView.classList.remove("hidden"); }
 
-    function goBackInApp() {
-      if (!modalBackdrop.classList.contains("hidden")) { closeModal(); return; }
-      if (!currentPage) return;
-      currentPage = null;
-      Object.values(pages).forEach((el) => el.classList.add("hidden"));
-      mainView.classList.remove("hidden");
-    }
-
-    Object.values(pages).forEach((panel) => {
-      const header = panel?.querySelector(".sub-header");
-      if (header) attachDownDrag(panel, (e) => Boolean(e.target.closest(".back-btn")), goBackInApp);
-    });
+    Object.values(pages).forEach((panel) => { const header = panel?.querySelector(".sub-header"); if (header) attachDownDrag(panel, (e) => Boolean(e.target.closest(".back-btn")), goBackInApp); });
 
     function applyThemeVarsToTarget(doc, settings) {
       if (!doc?.documentElement) return;
       const activeTheme = settings.theme || "dark";
       const root = doc.documentElement;
       root.setAttribute("data-theme", activeTheme);
-      root.setAttribute("data-lg-mode", getActiveLgMode());
+      root.setAttribute("data-lg-mode", getLgMode());
       if (doc.body) doc.body.setAttribute("data-theme", activeTheme);
       root.style.setProperty("--bar-opacity", String((settings.barGlassOpacity ?? 68) / 100));
       root.style.setProperty("--bar-blur", `${settings.barGlassBlur ?? 22}px`);
       root.style.setProperty("--bar-saturate", `${settings.barGlassSaturate ?? 150}%`);
       root.style.setProperty("--bar-specular", String((settings.barGlassSpecular ?? 22) / 100));
       if (settings.accent) root.style.setProperty("--accent", settings.accent);
-      if (activeTheme === "light") {
-        root.style.setProperty("--lg-bg", "#eef1f6"); root.style.setProperty("--lg-card-rgb", "255, 255, 255");
-        root.style.setProperty("--lg-text", "#111318"); root.style.setProperty("--lg-muted", "rgba(17, 19, 24, 0.62)");
-      } else {
-        root.style.setProperty("--lg-bg", "#050608"); root.style.setProperty("--lg-card-rgb", "22, 24, 30");
-        root.style.setProperty("--lg-text", "#f3f5f8"); root.style.setProperty("--lg-muted", "rgba(243, 245, 248, 0.60)");
-      }
     }
 
     function sendSettingPatch(patch) {
@@ -1245,7 +783,7 @@
         const bridged = bridge.applySettings(nextSettings, { broadcast: true });
         if (bridged && typeof bridged === "object") nextSettings = { ...nextSettings, ...bridged };
       } else {
-        try { localStorage.setItem("glassos_settings_v1", JSON.stringify(nextSettings)); } catch {}
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings)); } catch {}
       }
       latestSnapshot = { ...(latestSnapshot || {}), settings: nextSettings };
       applyThemeVarsToTarget(document, nextSettings);
@@ -1256,10 +794,20 @@
       try { if (window.top && window.top !== window.parent) window.top.postMessage(outMsg, "*"); } catch {}
     }
 
-    function setSwitchState(btn, isOn) {
-      btn.classList.toggle("on", Boolean(isOn));
-      btn.setAttribute("aria-checked", String(Boolean(isOn)));
+    function applyGlassPreset(mode) {
+      const preset = GLASS_PRESETS[mode];
+      if (!preset) return;
+      try { localStorage.setItem(LG_MODE_KEY, mode); } catch {}
+      try {
+        if (window.parent && window.parent !== window && window.parent.ZeniLiquidGlass?.setMode) {
+          window.parent.ZeniLiquidGlass.setMode(mode);
+        }
+      } catch {}
+      try { window.parent?.postMessage({ source: "GLASS_OS", type: "LG_MODE_UPDATED", mode }, "*"); } catch {}
+      sendSettingPatch(preset);
     }
+
+    function setSwitchState(btn, isOn) { btn.classList.toggle("on", Boolean(isOn)); btn.setAttribute("aria-checked", String(Boolean(isOn))); }
 
     function renderSnapshot(snap) {
       if (!snap) return;
@@ -1268,27 +816,20 @@
       const battery = snap.battery || {};
       const network = snap.network || { online: Boolean(navigator.onLine) };
       const activeTheme = settings.theme || "dark";
+      const lgMode = getLgMode();
 
       applyThemeVarsToTarget(document, settings);
-      syncPresetButtons(getActiveLgMode());
+      document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
       document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.classList.toggle("active", btn.dataset.themeChoice === activeTheme));
+      document.querySelectorAll("[data-preset]").forEach((btn) => btn.classList.toggle("active", btn.dataset.preset === lgMode));
 
-      document.getElementById("valNetwork").textContent = network.online
-        ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online")
-        : "Offline";
-
+      document.getElementById("valNetwork").textContent = network.online ? (network.effectiveType ? network.effectiveType.toUpperCase() : "Online") : "Offline";
       const hasRealBattery = Boolean(battery && battery.supported && typeof battery.level === "number");
       document.getElementById("valBattery").textContent = hasRealBattery ? `${battery.level}%` : NO_DATA;
       document.getElementById("batLevelText").textContent = hasRealBattery ? `${battery.level}%` : NO_DATA;
-      document.getElementById("batChargingText").textContent = typeof battery.charging === "boolean"
-        ? (battery.charging ? "Tak" : "Nie")
-        : NO_DATA;
-
+      document.getElementById("batChargingText").textContent = typeof battery.charging === "boolean" ? (battery.charging ? "Tak" : "Nie") : NO_DATA;
       const remSec = battery.charging ? battery.chargingTime : battery.dischargingTime;
-      document.getElementById("batRemainText").textContent = (typeof remSec === "number" && Number.isFinite(remSec) && remSec > 0)
-        ? formatDurationPl(remSec * 1000)
-        : NO_DATA;
-
+      document.getElementById("batRemainText").textContent = (typeof remSec === "number" && Number.isFinite(remSec) && remSec > 0) ? formatDurationPl(remSec * 1000) : NO_DATA;
       updateRealActiveDisplay();
 
       setSliderVisual(Number(settings.barGlassOpacity ?? 68), 15, 92, document.getElementById("fillBarOpacity"), document.getElementById("barOpacityLabel"), "%");
@@ -1319,12 +860,8 @@
       renderSystemInfo(snap);
     }
 
-    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
-      btn.addEventListener("click", () => sendSettingPatch({ theme: btn.dataset.themeChoice, accent: btn.dataset.accentChoice || "#0a84ff" }));
-    });
-    document.querySelectorAll("[data-open]").forEach((btn) => {
-      btn.addEventListener("click", () => openSubpage(btn.dataset.open));
-    });
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.addEventListener("click", () => sendSettingPatch({ theme: btn.dataset.themeChoice, accent: btn.dataset.accentChoice || "#0a84ff" })));
+    document.querySelectorAll("[data-open]").forEach((btn) => btn.addEventListener("click", () => openSubpage(btn.dataset.open)));
     document.querySelectorAll("[data-back]").forEach((btn) => btn.addEventListener("click", goBackInApp));
 
     [
@@ -1339,9 +876,7 @@
       });
     });
 
-    document.querySelectorAll("[data-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => applyLiquidGlassPreset(btn.dataset.preset));
-    });
+    document.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => applyGlassPreset(btn.dataset.preset)));
 
     document.getElementById("btnClearWallpaper").addEventListener("click", () => sendSettingPatch({ wallpaper: null }));
     document.getElementById("btnSetPattern").addEventListener("click", () => promptVerifyCurrentSecurity("Potwierdź obecne zabezpieczenie", openPatternSetupFlow));
@@ -1381,7 +916,6 @@
 
     const initialBridgeSettings = window.LiquidThemeBridge?.getSettings?.() || window.parent?.LiquidThemeBridge?.getSettings?.() || null;
     resetSettingsView("main");
-    syncPresetButtons(getActiveLgMode());
     renderWallpaperPicker(initialBridgeSettings?.wallpaper || null);
     renderSystemInfo(null);
     updateRealActiveDisplay();
