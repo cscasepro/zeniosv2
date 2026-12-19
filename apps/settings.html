@@ -295,9 +295,16 @@
       font-weight: 500;
       cursor: pointer;
       text-align: center;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
     }
 
-    .preset-btn:active { background: rgba(255, 255, 255, 0.12); }
+    .preset-btn.active {
+      border-color: var(--blue);
+      background: rgba(255, 255, 255, 0.13);
+      font-weight: 600;
+    }
+
+    .preset-btn:active { background: rgba(255, 255, 255, 0.18); }
 
     .wallpaper-grid {
       display: grid;
@@ -506,7 +513,7 @@
               <span class="icon-badge b-blue"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg></span>
               <span class="row-title">Motyw i szkło</span>
             </div>
-            <div class="row-right"><span id="valThemeShort">Ciemny</span><span class="chevron">›</span></div>
+            <div class="row-right"><span id="valThemeShort">Subtelne</span><span class="chevron">›</span></div>
           </button>
 
           <button type="button" class="row clickable" data-open="wallpaper">
@@ -612,6 +619,18 @@
     <div id="page-glassbars" class="subpage-panel hidden">
       <div class="sub-header"><button type="button" class="back-btn" data-back>‹</button><span class="sub-title">Motyw i szkło</span></div>
       <div class="scroll-area">
+        <div class="section-label">Styl Liquid Glass</div>
+        <div class="group-card">
+          <div class="preset-row" id="lgPresetRow">
+            <button type="button" class="preset-btn active" data-preset="clear">Subtelne</button>
+            <button type="button" class="preset-btn" data-preset="frosted">Mleczne</button>
+            <button type="button" class="preset-btn" data-preset="matte">Kryształ</button>
+          </div>
+          <div class="note-box" id="lgPresetDesc">
+            Subtelne: załamanie 28, rozmycie 0px, połysk 15%.
+          </div>
+        </div>
+
         <div class="section-label">Motyw</div>
         <div class="group-card">
           <div class="theme-grid">
@@ -639,14 +658,6 @@
           <div class="glass-slider-block" style="border-top:1px solid var(--divider)">
             <div class="glass-slider-head"><span>Połysk krawędzi</span><span class="glass-slider-val" id="barSpecularLabel">22%</span></div>
             <div class="pill-slider" id="sliderBarSpecular" data-min="0" data-max="100"><div class="pill-slider-fill" id="fillBarSpecular"></div></div>
-          </div>
-        </div>
-
-        <div class="group-card">
-          <div class="preset-row">
-            <button type="button" class="preset-btn" data-preset="clear">Lekkie szkło</button>
-            <button type="button" class="preset-btn" data-preset="frosted">Mocne rozmycie</button>
-            <button type="button" class="preset-btn" data-preset="matte">Ciemny mat</button>
           </div>
         </div>
       </div>
@@ -722,12 +733,90 @@
   <script>
     const WALLPAPERS = [1, 2, 3, 4, 5, 6].map((n) => `../WallPapers/Tapeta${n}.png`);
     const THEME_LABELS = { dark: "Ciemny", glass: "Liquid Glass", amoled: "AMOLED", light: "Jasny" };
+    const LG_MODE_KEY = "zenios_lg_mode";
+    const PRESETS = {
+      clear: {
+        mode: "subtle",
+        label: "Subtelne",
+        desc: "Subtelne: załamanie 28, rozmycie 0px, połysk 15%.",
+        theme: "glass",
+        accent: "#5ac8fa",
+        barGlassOpacity: 36,
+        barGlassBlur: 0,
+        glassBlur: 0,
+        barGlassSaturate: 145,
+        barGlassSpecular: 15
+      },
+      frosted: {
+        mode: "frosted",
+        label: "Mleczne",
+        desc: "Mleczne: załamanie 60, rozmycie 12px, połysk 45%.",
+        barGlassOpacity: 50,
+        barGlassBlur: 12,
+        glassBlur: 12,
+        barGlassSaturate: 165,
+        barGlassSpecular: 45
+      },
+      matte: {
+        mode: "crystal",
+        label: "Kryształ",
+        desc: "Kryształ: załamanie 60, rozmycie 0px, połysk 100%.",
+        theme: "dark",
+        accent: "#0a84ff",
+        barGlassOpacity: 80,
+        barGlassBlur: 0,
+        glassBlur: 0,
+        barGlassSaturate: 135,
+        barGlassSpecular: 100
+      }
+    };
     const NO_DATA = "Brak danych";
 
     let currentPage = null;
     let latestSnapshot = null;
     let activeAccumulatedMs = 0;
     let activeSegmentStart = !document.hidden ? performance.now() : null;
+
+    function getActiveLgMode() {
+      try {
+        const saved = localStorage.getItem(LG_MODE_KEY);
+        if (saved && Object.values(PRESETS).some((p) => p.mode === saved)) return saved;
+      } catch {}
+      return "subtle";
+    }
+
+    function syncPresetButtons(activeMode) {
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        const preset = PRESETS[btn.dataset.preset];
+        btn.classList.toggle("active", Boolean(preset && preset.mode === activeMode));
+      });
+      const entry = Object.values(PRESETS).find((p) => p.mode === activeMode) || PRESETS.clear;
+      const descEl = document.getElementById("lgPresetDesc");
+      if (descEl) descEl.textContent = entry.desc;
+      const shortEl = document.getElementById("valThemeShort");
+      if (shortEl) shortEl.textContent = entry.label;
+    }
+
+    function applyLiquidGlassPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      const { mode, label, desc, ...settingsPatch } = preset;
+
+      try { localStorage.setItem(LG_MODE_KEY, mode); } catch {}
+      document.documentElement.setAttribute("data-lg-mode", mode);
+      syncPresetButtons(mode);
+
+      try {
+        if (window.parent && window.parent !== window && window.parent.ZeniLiquidGlass) {
+          window.parent.ZeniLiquidGlass.setMode(mode);
+        }
+      } catch {}
+      try {
+        window.parent?.postMessage({ source: "GLASS_OS", type: "LG_MODE_UPDATED", mode }, "*");
+      } catch {}
+
+      sendSettingPatch(settingsPatch);
+    }
 
     function formatDurationPl(ms) {
       const sec = Math.max(0, Math.floor(ms / 1000));
@@ -1062,6 +1151,8 @@
       document.getElementById("mResetYes").addEventListener("click", () => {
         closeModal();
         promptVerifyCurrentSecurity("Potwierdź blokadę, aby zresetować ustawienia", () => {
+          try { localStorage.removeItem(LG_MODE_KEY); } catch {}
+          syncPresetButtons("subtle");
           window.parent.postMessage({ source: "SETTINGS_APP", type: "RESET_SETTINGS" }, "*");
         });
       });
@@ -1131,6 +1222,7 @@
       const activeTheme = settings.theme || "dark";
       const root = doc.documentElement;
       root.setAttribute("data-theme", activeTheme);
+      root.setAttribute("data-lg-mode", getActiveLgMode());
       if (doc.body) doc.body.setAttribute("data-theme", activeTheme);
       root.style.setProperty("--bar-opacity", String((settings.barGlassOpacity ?? 68) / 100));
       root.style.setProperty("--bar-blur", `${settings.barGlassBlur ?? 22}px`);
@@ -1178,7 +1270,7 @@
       const activeTheme = settings.theme || "dark";
 
       applyThemeVarsToTarget(document, settings);
-      document.getElementById("valThemeShort").textContent = THEME_LABELS[activeTheme] || activeTheme;
+      syncPresetButtons(getActiveLgMode());
       document.querySelectorAll("[data-theme-choice]").forEach((btn) => btn.classList.toggle("active", btn.dataset.themeChoice === activeTheme));
 
       document.getElementById("valNetwork").textContent = network.online
@@ -1247,13 +1339,8 @@
       });
     });
 
-    const PRESETS = {
-      clear: { theme: "glass", accent: "#5ac8fa", barGlassOpacity: 36, barGlassBlur: 22, glassBlur: 22, barGlassSaturate: 165, barGlassSpecular: 35 },
-      frosted: { barGlassOpacity: 50, barGlassBlur: 36, glassBlur: 36, barGlassSaturate: 185, barGlassSpecular: 28 },
-      matte: { theme: "dark", accent: "#0a84ff", barGlassOpacity: 80, barGlassBlur: 16, glassBlur: 16, barGlassSaturate: 125, barGlassSpecular: 14 }
-    };
     document.querySelectorAll("[data-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => { if (PRESETS[btn.dataset.preset]) sendSettingPatch(PRESETS[btn.dataset.preset]); });
+      btn.addEventListener("click", () => applyLiquidGlassPreset(btn.dataset.preset));
     });
 
     document.getElementById("btnClearWallpaper").addEventListener("click", () => sendSettingPatch({ wallpaper: null }));
@@ -1294,6 +1381,7 @@
 
     const initialBridgeSettings = window.LiquidThemeBridge?.getSettings?.() || window.parent?.LiquidThemeBridge?.getSettings?.() || null;
     resetSettingsView("main");
+    syncPresetButtons(getActiveLgMode());
     renderWallpaperPicker(initialBridgeSettings?.wallpaper || null);
     renderSystemInfo(null);
     updateRealActiveDisplay();
