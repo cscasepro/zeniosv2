@@ -63,15 +63,30 @@
   }
 
 
-  // ===== LIQUID GLASS (refrakcja krawędzi + odblask) =====
-  // Działa w main doc, w parent i w każdym iframe (aplikacje), bo ten sam
-  // styl + filtr SVG są wstrzykiwane do każdego dokumentu.
-  // Refrakcja (url() w backdrop-filter) działa w Chromium; w innych
-  // przeglądarkach zostaje blur + odblask (bez załamania).
-  const LG_FILTER_ID = "cc-lg-refract";
+  // ===== LIQUID GLASS (port shadera z biblioteki liquidglass) =====
+  // Profil załamania (biconvex pill, ior 1.5, bevel z półokręgu) jest wzięty 1:1
+  // z FS_GLASS i zamieniony na mapę przesunięć dla feDisplacementMap. Dzięki temu
+  // działa na dowolnym elemencie, także w iframe'ach (aplikacjach).
+  // Refrakcja (url() w backdrop-filter) działa w Chromium; gdzie indziej
+  // zostaje blur + odblask. Trzy tryby jak w demie: Frost, Dark, Clear.
+  const LG_MODE_KEY = "zenios_lg_mode";
+  const LG_MODES = {
+    frost: { label: "Frost", blur: 8,   bright: 1.08, sat: 170, tint: "rgba(255,255,255,0.10)", rim: 0.9, refract: 0.69 },
+    dark:  { label: "Dark",  blur: 8,   bright: 0.70, sat: 150, tint: "rgba(0,0,0,0.24)",       rim: 0.6, refract: 0.69 },
+    clear: { label: "Clear", blur: 0.8, bright: 1.04, sat: 135, tint: "rgba(255,255,255,0.03)", rim: 1.0, refract: 0.90 }
+  };
+  const LG_MODE_ORDER = ["frost", "dark", "clear"];
+  const LG_Z_RADIUS = 40;
+  const LG_MAX_DISP = 40;
+  const LG_FILTER_SUPPORTED = /(Chrome|Chromium|Edg)\//.test(navigator.userAgent);
   const LG_SELECTORS = [
     ".lg-auto",
     ".lg-glass",
+    ".app-tile-icon",
+    ".lock-pill",
+    ".auth-cancel-btn",
+    ".switcher-card",
+    ".sys-glass-bar",
     ".cc-top-btn",
     ".cc-top-pill",
     ".cc-card",
@@ -87,60 +102,217 @@
     ".cc-glass-theme .settings-section",
     ".cc-glass-theme .settings-row"
   ];
+  const LG_SELECTOR_LIST = LG_SELECTORS.join(",");
   const LG_SKIP_CLASSES = ["cc-sheet", "cc-backdrop", "cc-exp-overlay", "lg-skip"];
+  const lgMapCache = new Map();
+  let lgMode = "frost";
+  try {
+    const saved = localStorage.getItem(LG_MODE_KEY);
+    if (saved && LG_MODES[saved]) lgMode = saved;
+  } catch {}
 
-  function buildLiquidDisplacementMap() {
-    const svg =
-      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" +
-      "<defs>" +
-      "<linearGradient id='l' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='rgb(255,128,128)'/><stop offset='1' stop-color='rgb(128,128,128)'/></linearGradient>" +
-      "<linearGradient id='r' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(0,128,128)'/></linearGradient>" +
-      "<linearGradient id='t' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgb(128,255,128)'/><stop offset='1' stop-color='rgb(128,128,128)'/></linearGradient>" +
-      "<linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgb(128,128,128)'/><stop offset='1' stop-color='rgb(128,0,128)'/></linearGradient>" +
-      "</defs>" +
-      "<rect width='100' height='100' fill='rgb(128,128,128)'/>" +
-      "<rect width='14' height='100' fill='url(#l)'/>" +
-      "<rect x='86' width='14' height='100' fill='url(#r)'/>" +
-      "<rect width='100' height='14' fill='url(#t)'/>" +
-      "<rect y='86' width='100' height='14' fill='url(#b)'/>" +
-      "</svg>";
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  function lgRRSDF(px, py, hx, hy, r) {
+    const qx = Math.abs(px) - hx + r;
+    const qy = Math.abs(py) - hy + r;
+    return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
   }
 
-  function ensureLiquidGlassSvg(doc) {
-    if (!doc || !doc.body) return;
-    if (doc.getElementById(`${LG_FILTER_ID}-svg`)) return;
-    const holder = doc.createElement("div");
-    holder.id = `${LG_FILTER_ID}-svg`;
+  function lgBevel(d, zR) {
+    if (d <= 0) return 0;
+    if (d >= zR) return zR;
+    return Math.sqrt(d * (2 * zR - d));
+  }
+
+  function lgSmoothstep(a, b, x) {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+
+  // Zwraca mapę przesunięć (R = x, G = y, 128 = brak) dla panelu W×H.
+  function lgComputeMap(W, H, radius, zR, refract) {
+    const step = Math.max(1, Math.max(W, H) / 160);
+    const mw = Math.max(2, Math.round(W / step));
+    const mh = Math.max(2, Math.round(H / step));
+    const hx = W / 2;
+    const hy = H / 2;
+    const r = Math.min(radius, hx, hy);
+    const e = 2;
+    const S = LG_MAX_DISP;
+    const refrPow = 1 - 1 / 1.5;
+    const data = new Uint8ClampedArray(mw * mh * 4);
+    const enc = (d) => Math.round(255 * Math.min(1, Math.max(0, 0.5 + d / (2 * S))));
+
+    for (let j = 0; j < mh; j++) {
+      for (let i = 0; i < mw; i++) {
+        const px = ((i + 0.5) / mw - 0.5) * W;
+        const py = ((j + 0.5) / mh - 0.5) * H;
+        const inside = -lgRRSDF(px, py, hx, hy, r);
+        let dx = 0;
+        let dy = 0;
+        if (inside > 0) {
+          const hC = lgBevel(inside, zR);
+          const hR = lgBevel(-lgRRSDF(px + e, py, hx, hy, r), zR);
+          const hL = lgBevel(-lgRRSDF(px - e, py, hx, hy, r), zR);
+          const hU = lgBevel(-lgRRSDF(px, py + e, hx, hy, r), zR);
+          const hD = lgBevel(-lgRRSDF(px, py - e, hx, hy, r), zR);
+          const gx = (hR - hL) / (2 * e);
+          const gy = (hU - hD) / (2 * e);
+          const thickNorm = (hC * 2) / Math.max(zR * 2, 1);
+          const k = refrPow * (2 + 0.5 * thickNorm) * refract * 30;
+          const depth = lgSmoothstep(0, zR, inside);
+          dx = gx * k + (-px / Math.max(hx, 1)) * refract * 4 * depth;
+          dy = gy * k + (-py / Math.max(hy, 1)) * refract * 4 * depth;
+        }
+        const o = (j * mw + i) * 4;
+        data[o] = enc(dx);
+        data[o + 1] = enc(dy);
+        data[o + 2] = 128;
+        data[o + 3] = 255;
+      }
+    }
+    return { data, mw, mh };
+  }
+
+  function lgMapDataUrl(key, W, H, radius, zR, refract) {
+    if (lgMapCache.has(key)) return lgMapCache.get(key);
+    const { data, mw, mh } = lgComputeMap(W, H, radius, zR, refract);
+    const canvas = document.createElement("canvas");
+    canvas.width = mw;
+    canvas.height = mh;
+    canvas.getContext("2d").putImageData(new ImageData(data, mw, mh), 0, 0);
+    const url = canvas.toDataURL("image/png");
+    lgMapCache.set(key, url);
+    return url;
+  }
+
+  function lgHolder(doc) {
+    if (!doc || !doc.body) return null;
+    let holder = doc.getElementById("cc-lg-svg");
+    if (holder) return holder;
+    holder = doc.createElement("div");
+    holder.id = "cc-lg-svg";
     holder.setAttribute("aria-hidden", "true");
     holder.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;";
-    holder.innerHTML =
-      `<svg width="0" height="0" xmlns="http://www.w3.org/2000/svg">` +
-      `<filter id="${LG_FILTER_ID}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-      `<feImage href="${buildLiquidDisplacementMap()}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>` +
-      `<feDisplacementMap in="SourceGraphic" in2="map" scale="38" xChannelSelector="R" yChannelSelector="G"/>` +
-      `</filter></svg>`;
+    holder.innerHTML = `<svg width="0" height="0" xmlns="http://www.w3.org/2000/svg"><defs></defs></svg>`;
     doc.body.appendChild(holder);
+    return holder;
   }
 
-  function tagGlassElement(win, el) {
-    if (!el || el.nodeType !== 1 || el.classList.contains("lg-auto")) return;
-    for (const c of LG_SKIP_CLASSES) if (el.classList.contains(c)) return;
+  function lgEnsureFilter(doc, id, href) {
+    if (doc.getElementById(id)) return true;
+    const holder = lgHolder(doc);
+    const defs = holder && holder.querySelector("defs");
+    if (!defs) return false;
+    const NS = "http://www.w3.org/2000/svg";
+    const f = doc.createElementNS(NS, "filter");
+    f.setAttribute("id", id);
+    f.setAttribute("filterUnits", "objectBoundingBox");
+    f.setAttribute("x", "0");
+    f.setAttribute("y", "0");
+    f.setAttribute("width", "1");
+    f.setAttribute("height", "1");
+    f.setAttribute("color-interpolation-filters", "sRGB");
+    const img = doc.createElementNS(NS, "feImage");
+    img.setAttribute("href", href);
+    img.setAttribute("preserveAspectRatio", "none");
+    img.setAttribute("result", "map");
+    const disp = doc.createElementNS(NS, "feDisplacementMap");
+    disp.setAttribute("in", "SourceGraphic");
+    disp.setAttribute("in2", "map");
+    disp.setAttribute("scale", String(LG_MAX_DISP * 2));
+    disp.setAttribute("xChannelSelector", "R");
+    disp.setAttribute("yChannelSelector", "G");
+    f.appendChild(img);
+    f.appendChild(disp);
+    defs.appendChild(f);
+    return true;
+  }
+
+  function lgApplyRefraction(doc, el) {
+    if (!LG_FILTER_SUPPORTED) return;
+    const win = doc.defaultView;
+    if (!win) return;
+    const W = el.offsetWidth;
+    const H = el.offsetHeight;
+    if (W < 8 || H < 8 || W > 900 || H > 1400) {
+      if (el.__lgKey) {
+        el.style.removeProperty("backdrop-filter");
+        el.__lgKey = null;
+      }
+      return;
+    }
     const cs = win.getComputedStyle(el);
-    const bf = cs.backdropFilter || cs.webkitBackdropFilter;
-    if (!bf || bf === "none") return;
-    const r = el.getBoundingClientRect();
-    if (r.width < 8 || r.height < 8) return;
-    // pełnoekranowe nakładki zostawiamy bez refrakcji (drogie i brzydkie)
-    if (r.width >= win.innerWidth * 0.95 && r.height >= win.innerHeight * 0.9) return;
-    el.classList.add("lg-auto");
+    const rawRadius = cs.borderTopLeftRadius || "0";
+    let radius = parseFloat(rawRadius) || 0;
+    if (rawRadius.indexOf("%") >= 0) radius = (radius / 100) * Math.min(W, H);
+    radius = Math.min(radius, W / 2, H / 2);
+    const zR = Math.max(1, Math.min(LG_Z_RADIUS, Math.min(W, H) / 2));
+    const key = `${W}x${H}r${Math.round(radius)}z${Math.round(zR)}m${lgMode}`;
+    if (el.__lgKey === key) return;
+    const mode = LG_MODES[lgMode];
+    const id = "lgf-" + key.replace(/[^a-z0-9]/gi, "_");
+    const href = lgMapDataUrl(key, W, H, radius, zR, mode.refract);
+    if (!lgEnsureFilter(doc, id, href)) return;
+    el.__lgKey = key;
+    el.style.setProperty(
+      "backdrop-filter",
+      `url(#${id}) blur(${mode.blur}px) saturate(${mode.sat}%) brightness(${mode.bright})`,
+      "important"
+    );
+  }
+
+  function lgDocState(doc) {
+    if (doc.__lgState) return doc.__lgState;
+    const win = doc.defaultView;
+    const state = { ro: null, queued: new Set(), raf: 0 };
+    if (win && win.ResizeObserver) {
+      state.ro = new win.ResizeObserver((entries) => {
+        entries.forEach((en) => state.queued.add(en.target));
+        if (state.raf) return;
+        state.raf = win.requestAnimationFrame(() => {
+          state.raf = 0;
+          state.queued.forEach((el) => { try { lgApplyRefraction(doc, el); } catch {} });
+          state.queued.clear();
+        });
+      });
+    }
+    doc.__lgState = state;
+    return state;
   }
 
   function scanLiquidGlass(doc) {
     const win = doc && doc.defaultView;
     if (!win || !doc.body) return;
+    const state = lgDocState(doc);
+    const listed = new Set(doc.body.querySelectorAll(LG_SELECTOR_LIST));
     const all = doc.body.querySelectorAll("*");
-    for (let i = 0; i < all.length; i++) tagGlassElement(win, all[i]);
+    for (let i = 0; i < all.length; i++) {
+      const el = all[i];
+      if (el.closest && el.closest("#cc-lg-svg")) continue;
+      let skip = false;
+      for (const c of LG_SKIP_CLASSES) if (el.classList.contains(c)) { skip = true; break; }
+      if (skip) continue;
+
+      let isGlass = listed.has(el);
+      if (!isGlass) {
+        if (el.__lgChecked) continue;
+        if (el.offsetWidth < 8 || el.offsetHeight < 8) continue;
+        el.__lgChecked = true;
+        const cs = win.getComputedStyle(el);
+        const bf = cs.backdropFilter || cs.webkitBackdropFilter;
+        if (!bf || bf === "none") continue;
+        const r = el.getBoundingClientRect();
+        // pełnoekranowe nakładki zostawiamy bez refrakcji
+        if (r.width >= win.innerWidth * 0.95 && r.height >= win.innerHeight * 0.9) continue;
+        el.classList.add("lg-auto");
+        isGlass = true;
+      }
+      if (!el.__lgGlass) {
+        el.__lgGlass = true;
+        if (state.ro) state.ro.observe(el);
+      }
+      lgApplyRefraction(doc, el);
+    }
   }
 
   function watchLiquidGlass(doc) {
@@ -159,24 +331,105 @@
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["class", "style"]
+        attributeFilter: ["class"]
       });
     } catch {}
     schedule();
   }
 
+  function prepareLiquidGlassDoc(doc) {
+    if (!doc || !doc.documentElement) return;
+    if (doc.documentElement.getAttribute("data-lg-mode") !== lgMode) {
+      doc.documentElement.setAttribute("data-lg-mode", lgMode);
+    }
+    lgHolder(doc);
+    watchLiquidGlass(doc);
+  }
+
+  function lgAllDocs() {
+    const docs = [document];
+    try {
+      if (window.parent && window.parent !== window && window.parent.document) docs.push(window.parent.document);
+    } catch {}
+    document.querySelectorAll("iframe").forEach((frame) => {
+      try { if (frame.contentDocument) docs.push(frame.contentDocument); } catch {}
+    });
+    return docs;
+  }
+
+  function lgUpdateModeButton() {
+    const label = LG_MODES[lgMode].label;
+    const scope = (typeof sheetEl !== "undefined" && sheetEl) ? sheetEl : document;
+    const btn = scope.querySelector("#ccGlassMode");
+    if (btn) btn.title = `Szkło: ${label}`;
+    const txt = scope.querySelector("#ccGlassModeLabel");
+    if (txt) txt.textContent = label;
+  }
+
+  function setLiquidGlassMode(mode) {
+    if (!LG_MODES[mode]) return lgMode;
+    lgMode = mode;
+    try { localStorage.setItem(LG_MODE_KEY, mode); } catch {}
+    lgAllDocs().forEach((doc) => {
+      try {
+        doc.documentElement.setAttribute("data-lg-mode", mode);
+        const holder = doc.getElementById("cc-lg-svg");
+        const defs = holder && holder.querySelector("defs");
+        if (defs) defs.textContent = "";
+        doc.querySelectorAll(".lg-auto, " + LG_SELECTOR_LIST).forEach((el) => {
+          el.__lgKey = null;
+          lgApplyRefraction(doc, el);
+        });
+      } catch {}
+    });
+    lgUpdateModeButton();
+    return lgMode;
+  }
+
+  function cycleLiquidGlassMode() {
+    const next = LG_MODE_ORDER[(LG_MODE_ORDER.indexOf(lgMode) + 1) % LG_MODE_ORDER.length];
+    return setLiquidGlassMode(next);
+  }
+
+  window.ZeniLiquidGlass = {
+    modes: LG_MODE_ORDER.slice(),
+    getMode: () => lgMode,
+    setMode: setLiquidGlassMode,
+    cycleMode: cycleLiquidGlassMode,
+    refresh: () => lgAllDocs().forEach((d) => { try { scanLiquidGlass(d); } catch {} })
+  };
+
   function getLiquidGlassCss() {
     const sel = LG_SELECTORS.join(",\n      ");
+    const vars = (name, m) => `
+      html[data-lg-mode="${name}"] {
+        --lg-blur: ${m.blur}px;
+        --lg-bright: ${m.bright};
+        --lg-sat: ${m.sat}%;
+        --lg-tint: ${m.tint};
+        --lg-rim: ${m.rim};
+      }`;
     return `
+      :root {
+        --lg-blur: ${LG_MODES.frost.blur}px;
+        --lg-bright: ${LG_MODES.frost.bright};
+        --lg-sat: ${LG_MODES.frost.sat}%;
+        --lg-tint: ${LG_MODES.frost.tint};
+        --lg-rim: ${LG_MODES.frost.rim};
+      }
+      ${vars("frost", LG_MODES.frost)}
+      ${vars("dark", LG_MODES.dark)}
+      ${vars("clear", LG_MODES.clear)}
+
       ${sel} {
-        -webkit-backdrop-filter: blur(14px) saturate(170%) !important;
-        backdrop-filter: blur(14px) saturate(170%) !important;
-        backdrop-filter: url(#${LG_FILTER_ID}) blur(7px) saturate(175%) brightness(1.07) !important;
+        -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) !important;
+        backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright)) !important;
         box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.60),
-          inset 0 -1px 1px rgba(255, 255, 255, 0.20),
-          inset 1px 0 1px rgba(255, 255, 255, 0.16),
-          inset 0 0 22px rgba(255, 255, 255, 0.08),
+          inset 0 0 0 999px var(--lg-tint),
+          inset 0 1px 1px rgba(255, 255, 255, calc(0.60 * var(--lg-rim))),
+          inset 0 -1px 1px rgba(255, 255, 255, calc(0.20 * var(--lg-rim))),
+          inset 1px 0 1px rgba(255, 255, 255, calc(0.16 * var(--lg-rim))),
+          inset 0 0 22px rgba(255, 255, 255, calc(0.08 * var(--lg-rim))),
           0 10px 28px rgba(0, 0, 0, 0.28) !important;
       }
     `;
@@ -965,8 +1218,7 @@
     injectStylesIntoDocument(doc, suffix);
     doc.documentElement?.classList.add("cc-glass-theme");
     doc.body?.classList.add("cc-glass-theme");
-    ensureLiquidGlassSvg(doc);
-    watchLiquidGlass(doc);
+    prepareLiquidGlassDoc(doc);
   }
 
   function syncGlassThemeEverywhere() {
@@ -1761,6 +2013,11 @@
           <svg class="cc-svg" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
         </button>
 
+        <button type="button" class="cc-round" id="ccGlassMode" title="Szkło: Frost" style="flex-direction:column;gap:3px;">
+          <svg class="cc-svg" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M12 3 3 9l9 12 9-12z"></path><path d="M3 9h18"></path></svg>
+          <span id="ccGlassModeLabel" style="font-size:10px;font-weight:700;letter-spacing:0.2px;">Frost</span>
+        </button>
+
         <button type="button" class="cc-round" id="ccSettingsRound" title="Ustawienia">
           <svg class="cc-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>
@@ -2000,6 +2257,8 @@
 
     sheetEl.querySelector("#ccWallpaperQuick")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
     sheetEl.querySelector("#ccNotesRound")?.addEventListener("click", () => goToSettingsOrWallpaper(true));
+    sheetEl.querySelector("#ccGlassMode")?.addEventListener("click", () => cycleLiquidGlassMode());
+    lgUpdateModeButton();
 
     const toggleFocus = () => {
       state.focusMode = !state.focusMode;
